@@ -15,6 +15,26 @@ Many numbers, each in its own colour and its own window. A fraction of the memor
 
 > **Please read before you link a number.** WhatsappFx is an independent open-source project. It is **not affiliated with, endorsed by or connected to WhatsApp or Meta**; "WhatsApp" is their trademark. It is an *unofficial* client: it joins your account as a linked device through [whatsmeow], a reverse-engineered implementation of the WhatsApp protocol, not through any API WhatsApp offers. **Using an unofficial client is against WhatsApp's terms and your number can be restricted or banned for it.** Use it with a number you can afford to lose, link only accounts that are yours, keep your activity human (never bulk, never unsolicited, never fast loops of messages), and treat every automation you connect as a way to get banned if it misbehaves. Read *Staying on the right side of WhatsApp* below.
 
+## New in 0.3.0-beta.1 (a preview, Windows)
+
+- **Voice calls on the PC**, answered and placed in a call window, **recorded**, with a **live transcript** of both sides (see *Voice calls on the PC* below).
+- **A new look**, closer to the WhatsApp you know, and a **light theme** beside the dark one (Settings, General, **F6**; it changes at once).
+- **WhatsApp formatting**: bold, italic, strikethrough, monospace, lists and quotes are drawn in the bubbles, and the reply box writes them (**Shift+Enter** for the next line of a list).
+- **Colour emoji** in the chats, and an emoji button with a picker in the reply box.
+- **Forward** one or many messages (right-click a message, Forward…; Space ticks a chat, Enter forwards).
+- **Voice messages**: the microphone at the end of the empty reply box records one and sends it as WhatsApp does.
+- **Show pictures**: one button downloads and shows every picture of a chat, or always does for that chat.
+- **Delete for everyone** for your own messages, after asking.
+- **Contact names from Google**: names from your own Google address books, through an OAuth client of your own (see *Contact names from Google* below).
+
+Please read these before your first call:
+
+- **Use headphones.** There is no echo cancelling yet: through speakers the other person hears their own voice back. The call window says so when the sound goes to speakers.
+- **Calls are untested on a Mac.** The Mac download is still the v0.1.0 tarball, which has none of the above.
+- **Recording and transcription are on by default.** Every call answered or placed on the PC is recorded (both voices) into your attachments folder. When transcription keys are present, the audio of both sides is streamed to **Deepgram** while the call runs, and each finished sentence goes to **Groq** for a second, more accurate pass, together with a list of names to spell right (the other person's name, your own list, and the names of your 30 busiest chats). Nothing is sent without a key. **F6** in the call window turns the transcript off for that call; Settings, Calls and transcription turns transcription (**F3**), recording (**F4**) or calls on the PC (**F2**) off for every call.
+- **The law is yours to follow.** Recording or transcribing a call is regulated in many countries and states; many require you to tell the other person first, some require their consent. Tell them.
+- **Keys are your own** and live in the speech key files this PC's speech tools share (`~/speechfx/keys`); speechfx's key manager adds, switches off and removes them (Settings, Calls and transcription, **F9**). WhatsappFx never writes a key into its settings, its log or its command line.
+
 ## Why this exists
 
 Three reasons, in this order:
@@ -32,7 +52,11 @@ Three reasons, in this order:
   <img src="docs/screenshots/chats-family.png" width="49%" alt="The amber Family number">
 </p>
 
-**Pictures, videos, files, voice notes: you see them.** A photo shows as a thumbnail the moment it arrives, and one you send appears at once. Anything else (a PDF, a voice note) is a card with its name and size. Click to open: if the file is not on your machine yet it is downloaded into the folder you chose, then opened. Paste a screenshot with Ctrl+V (Cmd+V on a Mac), drop files on the chat, or press **F6**; a preview shows what will go, Enter sends, Esc cancels. Calls cannot be answered here, so their buttons are struck through rather than pretending.
+**Pictures, videos, files, voice notes: you see them.** A photo shows as a thumbnail the moment it arrives, and one you send appears at once. Anything else (a PDF, a voice note) is a card with its name and size. Click to open: if the file is not on your machine yet it is downloaded into the folder you chose, then opened. Paste a screenshot with Ctrl+V (Cmd+V on a Mac), drop files on the chat, or press **F6**; a preview shows what will go, Enter sends, Esc cancels.
+
+**Voice calls on the PC.** One-to-one voice calls are answered and placed here: **F7** on the ringing call card (it arms after two seconds, so a keystroke meant for something else never answers), or **F7** (or the phone icon) in a chat. The call window shows the clock, **F2** mutes, **F4** hangs up. Every call answered or placed here is recorded into your attachments folder, with a live transcript beside it (Deepgram and Groq when their keys are in `~/speechfx/keys`; F6 in the call window turns the transcript off for that call; recording laws in many places require telling the other person). There is no echo cancelling yet: use headphones, and the window says so when the sound goes to speakers. Group and video calls ring here but are answered on the phone. To leave every call to the phone, turn off "Calls on this PC" in Settings, Calls and transcription (**F2** there), and start the app again.
+
+**Transcription keys, and what is sent where.** Live transcription uses two speech services with keys of your own: Deepgram (the live text; a key from console.deepgram.com) and Groq (a more accurate second pass with Whisper, and the live text when Deepgram fails; a key from console.groq.com). The keys live in the key files that speech tools on this PC share, `~/speechfx/keys/deepgram_keys.xml` and `groq_keys.xml`, one line per key: `<deepgram_key account="you@example.org" enabled="y">THE-KEY</deepgram_key>` inside `<deepgram_keys>` (any `enabled` other than `y` switches a key off); speechfx's key manager edits them, or the environment variables `DEEPGRAM_API_KEY` and `GROQ_API_KEY` take their place. Keys are never written into WhatsappFx's settings, its log or its command line. Settings, Calls and transcription shows where the keys come from and how many are usable, **F8** tests them with a small signed-in request (no audio) and **F9** opens the folder. During a call the audio of both sides goes to Deepgram, and each finished sentence to Groq, together with names to spell right (the other person's name, your own list from **F7** in that section, and the names of your 30 busiest chats). Without any key the call still works and is still recorded; the call window says to add a key. Recording and transcribing a call is regulated in many places, and the law may require telling the other person first.
 
 **Notifications that match.** A new message appears as a clean, solid card in the colour of the number it came to, so you know which inbox to answer without reading a word.
 
@@ -88,7 +112,7 @@ These are numbers from one machine, measured once; your machine will differ. The
     whatsappcli --account studio send --chat <jid> --file proof.pdf     # a document, or a picture as a picture
     whatsappcli --account studio send --chat <jid> --text "..." --draft # sends nothing: puts a link in your own chat
 
-With several numbers every command names one (`--account` takes the short name, the name you gave it, or the last digits of the phone number); without it the command is refused and told what exists, so an agent can never answer from the wrong number by accident. It also reads (chats, contacts, messages, search, read-only SQL over the index), replies, edits, deletes, reacts, stars, downloads attachments, rejects calls and manages numbers. [The full reference is below.](#the-command-line)
+With several numbers every command names one (`--account` takes the short name, the name you gave it, or the last digits of the phone number); without it the command is refused and told what exists, so an agent can never answer from the wrong number by accident. It also reads (chats, contacts, messages, search, read-only SQL over the index), replies, edits, deletes, reacts, stars, downloads attachments, answers, places and rejects voice calls (the call window always opens on the PC) and manages numbers. [The full reference is below.](#the-command-line)
 
 ### The lease: a lot of power, with enough safety
 
@@ -126,15 +150,15 @@ WhatsApp does not allow unofficial clients and can restrict or ban numbers that 
 **Windows.** Two small programs, `whatsappfx.exe` (the app) and `whatsappcli.exe` (the command line for agents), one file each, no installer, no zip. In PowerShell (`curl.exe` ships with Windows 10 and 11):
 
     mkdir $env:LOCALAPPDATA\Programs\whatsappfx -Force; cd $env:LOCALAPPDATA\Programs\whatsappfx
-    curl.exe -fLO https://github.com/chatsgate/whatsappfx/releases/download/v0.2.0-beta.1/whatsappfx.exe
-    curl.exe -fLO https://github.com/chatsgate/whatsappfx/releases/download/v0.2.0-beta.1/whatsappcli.exe
+    curl.exe -fLO https://github.com/chatsgate/whatsappfx/releases/download/v0.3.0-beta.1/whatsappfx.exe
+    curl.exe -fLO https://github.com/chatsgate/whatsappfx/releases/download/v0.3.0-beta.1/whatsappcli.exe
     .\whatsappfx.exe
 
-The first run of each fetches its program from the release and checks it against the SHA-256 baked into the exe, and, if the PC has no Java 25, offers to download one (a Temurin JDK, into your own profile, no administrator rights). The app opens a window with a QR code; scan it from the phone (WhatsApp, Settings, Linked devices, Link a device). The connector that speaks WhatsApp travels inside the app and is put next to your data by itself. `whatsappcli.exe` only works while the app is running (with the app closed it answers "WhatsappFx is not running", so start `whatsappfx.exe` first); the two are one build, and the command line says so if it ever meets an app of another build. Put that folder on your `PATH` (`[Environment]::SetEnvironmentVariable('Path', [Environment]::GetEnvironmentVariable('Path','User') + ';' + "$env:LOCALAPPDATAProgramswhatsappfx", 'User')`, then open a new terminal) to type `whatsappfx` and `whatsappcli` from anywhere, and run `whatsappcli autostart --set on` (it finds `whatsappfx` on the `PATH`) so the app starts at logon (leave it running: a PC that stays off for about two weeks is unlinked by WhatsApp).
+The first run of each fetches its program from the release and checks it against the SHA-256 baked into the exe, and, if the PC has no Java 25, offers to download one (a Temurin JDK, into your own profile, no administrator rights). The app opens a window with a QR code; scan it from the phone (WhatsApp, Settings, Linked devices, Link a device). The connector that speaks WhatsApp travels inside the app and is put next to your data by itself. `whatsappcli.exe` only works while the app is running (with the app closed it answers "WhatsappFx is not running", so start `whatsappfx.exe` first); the two are one build, and the command line says so if it ever meets an app of another build. Put that folder on your `PATH` (`[Environment]::SetEnvironmentVariable('Path', [Environment]::GetEnvironmentVariable('Path','User') + ';' + "$env:LOCALAPPDATA\Programs\whatsappfx", 'User')`, then open a new terminal) to type `whatsappfx` and `whatsappcli` from anywhere, and run `whatsappcli autostart --set on` (it finds `whatsappfx` on the `PATH`) so the app starts at logon (leave it running: a PC that stays off for about two weeks is unlinked by WhatsApp).
 
 Update both with `whatsappfx -Xjr:update` and `whatsappcli -Xjr:update` (`-Xjr:update-check` only asks). The release is a **preview**, so the exes follow the `beta` channel of the update files in [`update/`](update). Each release page lists the SHA-256 of every file in `SHA256SUMS`. To build it yourself: `mvn install` and `cd connector && go build -o wa-connector.exe .` (JDK 25, Go 1.26+); `release.ps1` is how the release is made.
 
-**macOS (Apple silicon).** The Mac is not on the launchers yet. From the [v0.1.0 release](https://github.com/chatsgate/whatsappfx/releases/tag/v0.1.0) download `whatsappfx-mac.tar.gz` and, in Terminal, with Java 25 installed (a JDK from [adoptium.net](https://adoptium.net) is fine):
+**macOS (Apple silicon).** The Mac is not on the launchers yet, and it does not have the calls, the new look or anything else new in 0.3.0-beta.1. From the [v0.1.0 release](https://github.com/chatsgate/whatsappfx/releases/tag/v0.1.0) download `whatsappfx-mac.tar.gz` and, in Terminal, with Java 25 installed (a JDK from [adoptium.net](https://adoptium.net) is fine):
 
     tar -xzf whatsappfx-mac.tar.gz && sh whatsappfx-mac/install.sh
     ~/.local/bin/whatsappfx --background
@@ -156,6 +180,9 @@ This installs both `whatsappfx` and `whatsappcli` into `~/.local/bin`; the comma
 - **WhatsApp** and its design are the work of WhatsApp LLC / Meta. The look here is our own interpretation; WhatsApp's own artwork, icon font and sounds are not copied or shipped.
 - **[leasegate](https://github.com/leasegate)** for the approval windows, window frame and the lease idea.
 - ArcadeDB for the index, JavaFX for the windows, picocli for the command line, Material Design icons (Apache-2.0) and Roboto (Apache-2.0).
+- **[Noto Emoji](https://github.com/googlefonts/noto-emoji)** by Google (Apache-2.0) for the colour emoji, through the sprite sheet and data of [emoji-data](https://github.com/iamcal/emoji-data) by Cal Henderson (MIT).
+- **[Concentus](https://github.com/lostromb/concentus)** (BSD-3-Clause), a pure Java Opus encoder, for voice messages; **[TwelveMonkeys ImageIO](https://github.com/haraldk/TwelveMonkeys)** (BSD-3-Clause) for WebP stickers and pictures.
+- **[Deepgram](https://deepgram.com)** and **[Groq](https://groq.com)** (Whisper) are the speech services the call transcript uses, with your own keys.
 - The app is Apache-2.0; the connector is GPL-3.0. See *Licence* below.
 
 WhatsappFx is **not affiliated with, authorised by or endorsed by WhatsApp, Meta, or the whatsmeow authors**. Product names belong to their owners and are used only to say what this works with.
@@ -534,12 +561,17 @@ Two licences, because the two programs are separate works that talk only through
   go.mau.fi/util (MPL-2.0) and go.mau.fi/libsignal (GPL-3.0); a binary that contains a GPL-3.0 library is distributed
   under the GPL-3.0, with its source. Its other dependencies are MIT, BSD or Apache licensed; `connector/go.mod` lists them.
   The session store uses github.com/ncruces/go-sqlite3 (MIT) with SQLite itself (public domain).
-- **Fonts**: the app bundles Roboto (Regular and Bold, unchanged), Apache-2.0, from github.com/googlefonts/roboto-3-classic; see `ui/src/main/resources/chatsgate/whatsappfx/ui/fonts/ROBOTO-LICENSE.txt`.
+- **Fonts**: the app bundles Roboto (Regular, Bold, Italic and Bold Italic, unchanged), Apache-2.0, from github.com/googlefonts/roboto-3-classic; see `ui/src/main/resources/chatsgate/whatsappfx/ui/fonts/ROBOTO-LICENSE.txt`.
+- **Emoji**: `emoji-32.png` is the 32 px sheet of Noto Emoji images by Google, unchanged, Apache-2.0; `emoji.tsv` is made from emoji-data by Cal Henderson, MIT. See `ui/src/main/resources/chatsgate/whatsappfx/ui/emoji/EMOJI-LICENSE.txt`.
+- **WebP pictures** are read with TwelveMonkeys ImageIO (`com.twelvemonkeys.imageio:imageio-webp`), BSD-3-Clause.
+- **Voice messages** are encoded with Concentus (`com.plasmoverse:concentus`), a pure Java port of the Opus codec (libopus 1.1.2), BSD-3-Clause; see `ui/src/main/resources/chatsgate/whatsappfx/ui/voice/CONCENTUS-LICENSE.txt`.
 - **App icon**: the handset in the icon is the "whatsapp" glyph of Font Awesome Free 6.5.2 (fontawesome.com), licensed CC BY 4.0, Copyright 2024 Fonticons, Inc.; the ring around it is redrawn as a plain circle. `ui/icons/MakeIcons.java` draws every size and every account colour. The icon is not WhatsApp's logo, and this project is not affiliated with WhatsApp.
 
 ## Sending files and pictures
 
-In a chat, **F6** (or the paperclip) chooses files; you can also **paste** a screenshot or copied files (Ctrl+V, Cmd+V on a Mac), or **drop** files on the chat. A small card above the write box shows what will go: a thumbnail for one picture, the names otherwise. **Enter** sends, **Esc** cancels, and whatever is in the write box goes as the caption of the first. Pictures go as pictures, everything else as a document. Voice and video calls are not supported: their buttons are struck through.
+In a chat, **F6** (or the paperclip) chooses files; you can also **paste** a screenshot or copied files (Ctrl+V, Cmd+V on a Mac), or **drop** files on the chat. A small card above the write box shows what will go: a thumbnail for one picture, the names otherwise. **Enter** sends, **Esc** cancels, and whatever is in the write box goes as the caption of the first. Pictures go as pictures, everything else as a document. The phone icon in the chat header places a voice call (see "Voice calls on the PC" above); the video button stays struck through.
+
+**Voice messages.** When the write box is empty, its right end is a microphone: click it (or press **Shift+F3**) and speak. The microphone opens only then (the one set for calls, else the system default); the box shows a red dot, the time and the level. **Enter** (or the send arrow) sends it as a WhatsApp voice message, with its length and the bars WhatsApp draws, as a reply when you were replying; **Esc** (or the bin) deletes it. Under a second is not sent; at 15 minutes it stops and waits. If it cannot be sent it stays on the box: Enter tries again, Esc deletes it. The recording is kept only until it is sent or deleted. Opening another chat or closing the window deletes it. This is not the writer's **F3** dictation, which types what you say into the box.
 
 ### First things a Mac user meets
 
@@ -557,3 +589,20 @@ In a chat, **F6** (or the paperclip) chooses files; you can also **paste** a scr
 2. Move it to the Mac without a browser (curl, or a copy over the local network), check `shasum -a 256`, then `tar -xzf whatsappfx-mac.tar.gz && sh whatsappfx-mac/install.sh`. It needs a Java 25 (`/usr/libexec/java_home -v 25`), installs under the home folder only (no sudo), and puts `whatsappfx` and `whatsappcli` in `~/.local/bin`.
 3. `~/.local/bin/whatsappfx --background` starts it; with no number linked it opens the QR window. The first start creates the session key (a Keychain item): the app shows its recovery code once, to be written down.
 - What was different from the runner: the Mac was reached through a shared cfucli shell whose invite had expired once (ask for a new one); the Mac could not pull from a Windows PC (the PC's firewall blocks inbound), but a push from the PC to a listener on the Mac (`nc -l 9000 > file`) worked; the shell of that session reports `x86_64` (it runs under Rosetta) while Java is arm64, which is fine.
+
+## Sounds
+
+The app ships only its own neutral chimes. To use the sounds of the WhatsApp Desktop installed on your own PC, run `whatsappcli sounds list` (shows what it found and which event each file is for), then `whatsappcli sounds import` (copies or converts them into your own `<home>/sounds` folder; needs `ffmpeg` on the PATH for anything that is not a .wav). `--from <folder-or-file>` looks elsewhere, `--map event=file` overrides a guess, `sounds reset` goes back to the built-in chimes. A `[sounds]` table in the settings file can point any event at a file. Nothing is downloaded or redistributed, and it works without the app running.
+
+## Contact names from Google
+
+WhatsappFx can show the names from your Google address books instead of bare numbers. It is not a registered Google app, so you bring your own OAuth client; it is free and takes about five minutes:
+
+1. In the Google Cloud console (console.cloud.google.com), create a project (any name).
+2. APIs and Services, Library: enable the **People API**.
+3. APIs and Services, OAuth consent screen: External; fill in the app name and your address; leave it in Testing and add every Google account you will connect under Test users.
+4. Data access (scopes): add `.../auth/contacts.readonly` and `.../auth/userinfo.email`, and `.../auth/contacts.other.readonly` if you also want people you only emailed.
+5. Credentials, Create credentials, OAuth client ID, application type **Desktop app**; download its JSON.
+6. In WhatsappFx: Settings, Google contacts, **F2** chooses that file (a copy is kept in the app's folder), **F4** adds an account: the browser opens, you approve, and the tab says "Connected".
+
+In Testing, Google shows an "unverified app" warning (Advanced, continue) and ends the sign-in after 7 days, so add the account again then; moving the consent screen to "In production" (still unverified, for your own use) avoids that. Several accounts can be added; the first one added wins when two have the same number, and saved contacts beat "other contacts". Numbers saved without a country code need your calling code (**F9**). A name is chosen in this order: Google, your WhatsApp saved name, the person's own name (shown with `~`), the number. The sign-in is kept sealed with the app's session key (Windows data protection, the macOS Keychain) and never logged; removing an account deletes its cached contacts.
