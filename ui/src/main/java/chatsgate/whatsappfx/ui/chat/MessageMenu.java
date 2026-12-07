@@ -14,12 +14,13 @@ import javafx.scene.input.ClipboardContent;
 final class MessageMenu {
 
     static final String[] REACTIONS = {"👍", "❤️", "😂", "😮", "😢", "🙏"};
-    static final long EDIT_WINDOW_S = 15 * 60;
+    static final long EDIT_WINDOW_S = 15 * 60, DELETE_WINDOW_S = 60 * 3600;
 
     private MessageMenu() {}
 
     static ContextMenu of(ChatWindow w, Msg m) {
         var menu = new ContextMenu();
+        menu.setStyle(chatsgate.whatsappfx.ui.theme.Theme.css(w.hub.colour()));
         menu.getItems().add(item("Copy text", () -> copy(m.plain())));
         var links = RichText.linksIn(m.plain());
         for (var link : links.stream().limit(3).toList()) {
@@ -29,6 +30,7 @@ final class MessageMenu {
         }
         menu.getItems().add(new SeparatorMenuItem());
         menu.getItems().add(item("Reply", () -> w.startReply(m)));
+        menu.getItems().add(item("Forward…", () -> w.pane.select.start(m)));
         var react = new Menu("React");
         for (var r : REACTIONS) react.getItems().add(item(r, () -> w.react(m, r)));
         if (m.reaction() != null && !m.reaction().isBlank()) react.getItems().add(item("Remove my reaction", () -> w.react(m, "")));
@@ -36,8 +38,20 @@ final class MessageMenu {
         menu.getItems().add(item(m.starred() ? "Unstar" : "Star", () -> w.star(m, !m.starred())));
         var age = System.currentTimeMillis() / 1000 - m.ts();
         if (m.fromMe() && !m.plain().startsWith("📎") && age < EDIT_WINDOW_S) menu.getItems().add(item("Edit", () -> w.startEdit(m)));
+        if (deletable(m, age)) {
+            menu.getItems().add(new SeparatorMenuItem());
+            menu.getItems().add(item("Delete for everyone…", () -> w.confirmDelete(m)));
+        }
         menu.getItems().forEach(i -> i.setMnemonicParsing(false));
         return menu;
+    }
+
+    /**
+     * Delete for everyone: only our own messages (the connector revokes as the sender; deleting someone else's as a group admin is
+     * not built), and only while WhatsApp still allows it, about 60 hours after sending. A refusal shows in the status line.
+     */
+    static boolean deletable(Msg m, long ageSeconds) {
+        return m.fromMe() && m.actionable() && ageSeconds < DELETE_WINDOW_S;
     }
 
     static MenuItem item(String text, Runnable action) {

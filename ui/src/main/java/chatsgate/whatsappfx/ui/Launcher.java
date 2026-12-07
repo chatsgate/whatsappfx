@@ -14,6 +14,7 @@ import java.util.Map;
 public final class Launcher {
 
     public static void main(String[] args) {
+        littlejlib.vertbar.VertBar.prepare(); // before JavaFX starts, however the app is launched: the chats window is an EXTENDED stage
         // An agent asking a GUI what it does should not be answered by a window opening on somebody's
         // screen, so --help prints and exits instead of launching.
         for (var a : args) {
@@ -61,20 +62,23 @@ public final class Launcher {
 
                   whatsappfx                start it and open the chats (if running: just open the chats)
                   whatsappfx --background   start it in the tray only (how start-at-logon runs it)
+                  whatsappfx --wallet-open[=hours]   start with command-line approvals open (default and maximum 4 h; for test runs)
                   whatsappcli status                 check it is up and linked
                   whatsappcli quit                   stop it cleanly, from anywhere
 
                 Chats window: F1 settings, F2 search, F3 write, F5 refresh, F8 older messages,
                 F11 maximize, Esc back / close. Enter opens a chat, then sends; Shift+Enter new line.
+                Shift+F3 records a voice message (or the microphone in the write box): Enter sends it, Esc deletes it.
 
                 Settings window (F1, or the tray menu): this PC's link, approved programs, attachments, and
                   F3 link by code (type the number first)   F4 link by QR
                   F5 programs approved to use whatsappcli    F6 revoke all approvals
                   F7 start at logon on/off                  F8 copy the state
                   F10 unlink this PC (press it twice)
+                  General: F6 dark or light theme (also in the tray menu). About: F5 check for updates.
 
                 Tray: left click opens the chats (with several numbers it asks which one, or all); right click opens the menu
-                (a number's chats and settings, approved programs, sound, test notification, quit). A notice for a new
+                (a number's chats and settings, dark or light, approved programs, sound, test notification, check for updates, quit). A notice for a new
                 message or call opens that chat when clicked.
 
                 Several numbers: each has its own window, name and colour (settings, "This number": F2 name, F3 colour,

@@ -115,12 +115,13 @@ public final class Cards {
         stage.initOwner(owner);
         stage.setAlwaysOnTop(true);
         stage.setTitle(TITLE);
-        stack = new VBox(3);
-        stack.setPadding(new Insets(2));
-        stack.setPrefWidth(WIDTH + 4);
-        stack.setStyle("-fx-background-color: #111212;");
+        stack = new VBox(1); // a hairline between stacked cards
+        stack.setPadding(Insets.EMPTY); // the card IS the window: any padding showed as a light box round it
+        stack.setPrefWidth(WIDTH);
+        stack.getStyleClass().add("stack");
         var scene = new Scene(stack); // no explicit size: sizeToScene must follow the cards
-        scene.setFill(Color.web("#111212"));
+        restyle(scene);
+        chatsgate.whatsappfx.ui.theme.Theme.onChange(() -> { restyle(scene); for (var c : cards) c.restyle(); });
         scene.getStylesheets().add(Cards.class.getResource("cards.css").toExternalForm());
         // Only a click into a text box takes the keyboard. Taking it on every press changed the window's activation in the
         // middle of the click, and JavaFX then dropped the click: the close button and the chips did nothing (2026-10-27).
@@ -137,8 +138,16 @@ public final class Cards {
         stage.show();
         hwnd = Win.find(TITLE);
         Win.noActivate(hwnd, true);
+        Win.roundCorners(hwnd);
         stage.focusedProperty().addListener((o, was, now) -> { if (!now) deactivate(); });
         Win.restore(before);
+    }
+
+    /** The stack behind the cards in the theme of the moment (any number's names will do: the stack uses only neutral ones). */
+    private static void restyle(Scene scene) {
+        var any = chatsgate.whatsappfx.daemon.Palette.COLOURS.getFirst();
+        stack.setStyle(chatsgate.whatsappfx.ui.theme.Theme.css(any));
+        scene.setFill(Color.web(chatsgate.whatsappfx.ui.theme.Theme.role(any, "cardStack")));
     }
 
     static javafx.scene.control.TextInputControl textBox(Object target) {

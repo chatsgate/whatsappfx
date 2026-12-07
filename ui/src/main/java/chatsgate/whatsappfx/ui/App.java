@@ -14,6 +14,8 @@ import chatsgate.whatsappfx.daemon.DaemonMain;
 import chatsgate.whatsappfx.daemon.Accounts;
 import chatsgate.whatsappfx.daemon.Hub;
 import chatsgate.whatsappfx.daemon.WaRules;
+import chatsgate.whatsappfx.daemon.call.CallOps;
+import chatsgate.whatsappfx.ui.call.CallWindow;
 import chatsgate.whatsappfx.ui.chat.ChatWindow;
 import chatsgate.whatsappfx.ui.chat.Live;
 import chatsgate.whatsappfx.ui.link.LinkWindow;
@@ -39,14 +41,21 @@ public final class App extends Application {
     private Accounts accounts;
 
     public static void main(String[] args) {
+        littlejlib.vertbar.VertBar.prepare();
         launch(args);
+    }
+
+    /** Roboto in its four faces: _italic_ in a message needs a real italic (PRP 0014). FX thread. */
+    public static void fonts() {
+        for (var f : new String[]{"Roboto-Regular", "Roboto-Bold", "Roboto-Italic", "Roboto-BoldItalic"})
+            try (var in = App.class.getResourceAsStream("/chatsgate/whatsappfx/ui/fonts/" + f + ".ttf")) { javafx.scene.text.Font.loadFont(in, 14); } catch (Exception e) { Log.warn("font " + f + ": " + e.getMessage()); }
     }
 
     @Override
     public void start(Stage unused) throws Exception {
         accounts = DaemonMain.start();
-        for (var f : new String[]{"Roboto-Regular", "Roboto-Bold"})
-            try (var in = App.class.getResourceAsStream("/chatsgate/whatsappfx/ui/fonts/" + f + ".ttf")) { javafx.scene.text.Font.loadFont(in, 14); } catch (Exception e) { Log.warn("font " + f + ": " + e.getMessage()); }
+        chatsgate.whatsappfx.ui.theme.Theme.init(accounts.config);
+        fonts();
         // The green window wears the colour (and the icon) of the number that is asked about: one window per colour, made when first needed.
         var rules = new WaRules();
         var windows = new java.util.concurrent.ConcurrentHashMap<String, FxApproval<chatsgate.whatsappfx.daemon.WaScope>>();
@@ -61,6 +70,9 @@ public final class App extends Application {
         }
         // So `whatsappcli quit` unwinds the FX lifecycle rather than halting the VM under it.
         accounts.quitHook = () -> Platform.runLater(Platform::exit);
+        // The system shutting down (or anything else ending the VM without halting it): calls in progress are hung up and their
+        // recordings closed; the few seconds a shutdown allows may not be enough to file them, which the next start does (PRP 0013).
+        Runtime.getRuntime().addShutdownHook(Thread.ofPlatform().name("wa-calls-at-exit").unstarted(() -> chatsgate.whatsappfx.daemon.call.LiveCalls.endAndFinish(Duration.ofSeconds(4))));
         // A second launch finds this one running and asks it to come forward (Launcher): with several numbers, which one.
         accounts.showHook = () -> Platform.runLater(Tray::chooseCentred);
         accounts.onAdded = h -> Platform.runLater(() -> { wire(h); Look.restyleAll(); LinkWindow.show(h); });
@@ -68,10 +80,18 @@ public final class App extends Application {
         accounts.onChanged = h -> Platform.runLater(() -> Look.restyle(h));
         accounts.onRemoved = h -> Platform.runLater(() -> { ChatWindow.close(h); Look.restyleAll(); });
         Tray.install(accounts);
+        chatsgate.whatsappfx.core.google.GoogleContacts.shared().defaultCountry(accounts.config.googleDefaultCountry());
+        chatsgate.whatsappfx.core.google.GoogleContacts.shared().startBackground();
         if (chatsgate.whatsappfx.core.KeyStore.createdThisRun()) Platform.runLater(RecoveryCodeDialog::show);
         for (var h : accounts.all()) wire(h);
         watch();
         IdleTrim.start("whatsappfx", Activity::last, Duration.ofMinutes(2));
+        // Started by a person from a terminal: "--wallet-open[=hours]" starts in wallet open mode (up to 4 h, not kept across a restart), so a test run is not interrupted by approval windows. The command line cannot ask for it.
+        for (var raw : getParameters().getRaw()) if (raw.equals("--wallet-open") || raw.startsWith("--wallet-open=")) {
+            int h = 4;
+            try { if (raw.contains("=")) h = Integer.parseInt(raw.substring(raw.indexOf('=') + 1)); } catch (NumberFormatException ignored) { }
+            accounts.walletOpen(h);
+        }
         if (getParameters().getRaw().contains("--background")) trimWhenHidden();
         else if (accounts.count() == 1) ChatWindow.show(accounts.primary());
         else Tray.chooseCentred();
@@ -113,8 +133,11 @@ public final class App extends Application {
         hub.draftHook = (chat, text) -> Platform.runLater(() -> ChatWindow.draft(hub, chat, text));
         hub.cliNoticeHook = (title, text) -> Platform.runLater(() -> chatsgate.whatsappfx.ui.notify.Notices.message(hub, title, text, null));
         hub.onLinkLost = () -> Tray.linkLost(hub);
-        hub.onCall = d -> chatsgate.whatsappfx.ui.notify.Notices.call(hub, d);
+        hub.onCall = d -> { chatsgate.whatsappfx.ui.notify.Notices.call(hub, d); Live.callChanged(hub, chatsgate.whatsappfx.core.Json.str(d, "chat")); };
+        // every call answered or placed here, from a card, the chats window or whatsappcli, gets its window: the microphone is never open unseen
+        hub.onCallSession = s -> { var who = CallOps.nameOf(hub, s.chat()); Platform.runLater(() -> CallWindow.show(hub, who, s)); };
         hub.testNoticeHook = kind -> Platform.runLater(() -> { if ("call".equals(kind)) Tray.testCall(hub); else Tray.testMessage(hub); });
+        chatsgate.whatsappfx.daemon.CallVocabulary.warm(hub);
         Live.install(hub, (title, text, chat) -> {
             chatsgate.whatsappfx.ui.notify.Notices.message(hub, title, text, chat);
             Sound.chime();
@@ -145,6 +168,8 @@ public final class App extends Application {
     public void stop() {
         Log.info("fx stop: removing tray");
         Tray.remove();
+        // a stop that did not come through Accounts.requestQuit still ends a call cleanly and files it first (PRP 0013)
+        chatsgate.whatsappfx.daemon.call.LiveCalls.endAndFinish(Duration.ofMinutes(1));
         if (accounts != null) accounts.shutdown();
         Log.info("fx stop: halting");
         Runtime.getRuntime().halt(0);

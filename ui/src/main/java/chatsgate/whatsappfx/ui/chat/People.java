@@ -1,6 +1,9 @@
 package chatsgate.whatsappfx.ui.chat;
 
 import chatsgate.whatsappfx.core.Log;
+import chatsgate.whatsappfx.core.google.GoogleContacts;
+import chatsgate.whatsappfx.core.google.NameRules;
+import chatsgate.whatsappfx.core.google.Phones;
 import chatsgate.whatsappfx.daemon.Hub;
 
 import java.util.Collection;
@@ -23,6 +26,10 @@ final class People {
 
     /** digits of a jid → a name; "" once asked and nothing was found. */
     private static final Map<String, String> names = new ConcurrentHashMap<>();
+    /** digits of a LID → the phone number's digits: the address book knows numbers only. */
+    private static final Map<String, String> phones = new ConcurrentHashMap<>();
+    /** group jid → its subject; "" once asked and nothing was found. */
+    private static final Map<String, String> groups = new ConcurrentHashMap<>();
 
     private People() {}
 
@@ -33,8 +40,51 @@ final class People {
     /** The known name for this jid, or null. Never blocks. */
     static String name(String jid) {
         if (jid == null) return null;
-        var n = names.get(digits(jid));
+        return lookup(digits(jid));
+    }
+
+    /** Precedence like a phone: your Google address book, then WhatsApp's saved name, then the person's own "~name"; null when none. */
+    private static String lookup(String d) {
+        var g = GoogleContacts.shared().nameFor(phones.getOrDefault(d, d));
+        if (g != null) return g;
+        var n = names.get(d);
         return n == null || n.isEmpty() ? null : n;
+    }
+
+    /** The address-book name for a chat's number (digits or jid, whichever form is known), or null. */
+    static String addressBook(String... jidsOrDigits) {
+        for (var j : jidsOrDigits) {
+            var d = Phones.ofJid(j);
+            if (d == null) continue;
+            var g = GoogleContacts.shared().nameFor(phones.getOrDefault(d, d));
+            if (g != null) return g;
+        }
+        return null;
+    }
+
+    /** A group's subject if it has been asked for; null before that. */
+    static String group(String jid) {
+        var n = groups.get(jid);
+        return n == null || n.isEmpty() ? null : n;
+    }
+
+    /** Asks WhatsApp for the subjects of groups whose name is not stored. One connector call; io thread only. */
+    static void learnGroups(Hub hub, Collection<String> jids) {
+        var ask = jids.stream().filter(j -> j != null && j.endsWith("@g.us") && !groups.containsKey(j)).toList();
+        if (ask.isEmpty()) return;
+        try {
+            var reply = hub.connector.call("resolve", Map.of("jids", ask), 60);
+            if (reply.get("ok").getAsBoolean())
+                for (var e : reply.getAsJsonArray("result")) {
+                    var row = e.getAsJsonObject();
+                    var jid = str(row, "jid");
+                    var name = str(row, "name");
+                    if (jid != null && name != null && !name.isBlank()) groups.put(jid, name);
+                }
+        } catch (Exception ex) {
+            Log.warn("group names not resolved: " + ex.getMessage());
+        }
+        for (var j : ask) groups.putIfAbsent(j, "");
     }
 
     /**
@@ -44,7 +94,7 @@ final class People {
      */
     static void learn(Hub hub, Collection<String> senders, Collection<String> texts, Map<String, String> pushNames) {
         var ask = new LinkedHashSet<String>();
-        for (var s : senders) if (s != null && !names.containsKey(digits(s))) ask.add(s);
+        for (var s : senders) if (s != null && !names.containsKey(digits(s)) && !phones.containsKey(digits(s))) ask.add(s);
         for (var t : texts) {
             if (t == null || t.indexOf('@') < 0) continue;
             var m = MENTION.matcher(t);
@@ -62,9 +112,17 @@ final class People {
                 for (var e : reply.getAsJsonArray("result")) {
                     var row = e.getAsJsonObject();
                     var jid = str(row, "jid");
+                    var pn = str(row, "pn");
+                    if (jid != null && pn != null && !digits(pn).equals(digits(jid))) phones.put(digits(jid), digits(pn));
+                    var push = str(row, "pushName");
+                    var saved = str(row, "fullName");
+                    var business = str(row, "businessName");
                     var name = str(row, "name");
-                    if (name == null || name.isBlank()) name = str(row, "pushName");
-                    if (jid != null && name != null && !name.isBlank()) names.put(digits(jid), name);
+                    // an older connector sends only "name", the best of the four: when it is not the push name it is a saved one
+                    if (saved == null && business == null && name != null && !name.equals(push)) saved = name;
+                    if (saved == null && business == null && push == null && name != null) push = name;
+                    var shown = NameRules.display(null, saved, business, push, null);
+                    if (jid != null && shown != null) names.put(digits(jid), shown);
                 }
             }
         } catch (Exception ex) {
@@ -74,7 +132,7 @@ final class People {
             var d = digits(jid);
             if (names.containsKey(d)) continue;
             var push = pushNames.get(jid);
-            if (push != null && !push.isBlank()) names.put(d, push);
+            if (push != null && !push.isBlank()) names.put(d, NameRules.display(null, null, null, push, null));
             else if (jid.endsWith("@s.whatsapp.net")) names.putIfAbsent(d, "");
         }
         // a mention that matched nothing under either form is settled as unknown, so it is not asked again
@@ -87,7 +145,7 @@ final class People {
         var m = MENTION.matcher(text);
         var out = new StringBuilder();
         while (m.find()) {
-            var n = names.get(m.group(1));
+            var n = lookup(m.group(1));
             m.appendReplacement(out, java.util.regex.Matcher.quoteReplacement(
                     n == null || n.isEmpty() ? m.group() : OPEN + "@" + n + CLOSE));
         }

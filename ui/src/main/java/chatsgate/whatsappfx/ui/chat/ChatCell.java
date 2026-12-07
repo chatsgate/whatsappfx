@@ -14,15 +14,16 @@ import javafx.scene.layout.VBox;
 final class ChatCell extends ListCell<ChatRow> {
 
     final ChatData data;
-    final Avatar avatar = new Avatar(49);
-    final RichText name = new RichText(22);
+    final Avatar avatar;
+    final OneLine name = new OneLine(22);
     final Label time = new Label();
-    final RichText snippet = new RichText(20);
+    final OneLine snippet = new OneLine(20);
     final Label badge = new Label();
     final HBox root;
 
     ChatCell(ChatData data) {
         this.data = data;
+        this.avatar = new Avatar(46, data.pictures);
         time.getStyleClass().add("chat-time");
         badge.getStyleClass().add("unread-badge");
         badge.setMinWidth(javafx.scene.layout.Region.USE_PREF_SIZE);
@@ -41,7 +42,7 @@ final class ChatCell extends ListCell<ChatRow> {
         HBox.setHgrow(text, Priority.ALWAYS);
         root = new HBox(12, avatar, text);
         root.setAlignment(Pos.CENTER_LEFT);
-        root.setPadding(new Insets(11.5, 14, 11.5, 12));
+        root.setPadding(new Insets(9, 10, 9, 10));
         root.getStyleClass().add("chat-row");
         setPrefWidth(0); // the list sets the width; the row must not widen it
         setText(null);
@@ -63,7 +64,7 @@ final class ChatCell extends ListCell<ChatRow> {
         badge.setText(String.valueOf(unread));
         badge.setVisible(unread > 0);
         badge.setManaged(unread > 0);
-        snippet.set(row.snippet == null ? "" : row.snippet, "-fx-fill: -wa-muted; -fx-font-size: 13px;");
+        snippet.set(row.snippet == null ? "" : row.snippet, "-fx-fill: -wa-frame-muted; -fx-font-size: 13.5px;");
         if (!row.asked) fetchSnippet(row);
         setGraphic(root);
     }
@@ -74,7 +75,10 @@ final class ChatCell extends ListCell<ChatRow> {
         data.io.submit(() -> {
             row.snippet = data.snippet(row.jid);
             Platform.runLater(() -> {
-                if (getItem() == row) snippet.set(row.snippet, "-fx-fill: -wa-muted; -fx-font-size: 13px;");
+                if (getItem() == row) snippet.set(row.snippet, "-fx-fill: -wa-frame-muted; -fx-font-size: 13.5px;");
+                // the cell that asked was meant for another row by now (the list makes and drops cells as it first sizes itself): the
+                // one that shows this row asked no more, and stayed blank until the next refresh
+                else if (getListView() != null) getListView().refresh();
             });
         });
     }

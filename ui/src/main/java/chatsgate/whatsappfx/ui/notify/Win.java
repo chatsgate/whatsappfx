@@ -29,6 +29,21 @@ final class Win {
 
     private Win() {}
 
+    /** Windows 11 rounds this window's corners itself, so the window stays opaque (a transparent JavaFX window showed a light box round the card). Ignored where unsupported. */
+    static void roundCorners(MemorySegment hwnd) {
+        if (!WINDOWS || hwnd == null) return;
+        try (var arena = Arena.ofConfined()) {
+            var set = Linker.nativeLinker().downcallHandle(SymbolLookup.libraryLookup("dwmapi", Arena.global()).findOrThrow("DwmSetWindowAttribute"),
+                    FunctionDescriptor.of(JAVA_INT, ADDRESS, JAVA_INT, ADDRESS, JAVA_INT));
+            var round = arena.allocate(JAVA_INT);
+            round.set(JAVA_INT, 0, 2); // DWMWCP_ROUND
+            var hr = (int) set.invoke(hwnd, 33 /* DWMWA_WINDOW_CORNER_PREFERENCE */, round, 4);
+            if (hr != 0) Log.warn("rounded corners not set: " + hr);
+        } catch (Throwable t) {
+            Log.warn("rounded corners unavailable: " + t);
+        }
+    }
+
     private static synchronized boolean load() {
         if (!WINDOWS) return false;
         if (find != null) return true;

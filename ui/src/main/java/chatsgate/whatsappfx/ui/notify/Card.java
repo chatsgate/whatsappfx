@@ -18,7 +18,6 @@ import chatsgate.whatsappfx.core.Log;
 import chatsgate.whatsappfx.daemon.Hub;
 import chatsgate.whatsappfx.ui.AccountBrand;
 import chatsgate.whatsappfx.ui.App;
-import chatsgate.whatsappfx.ui.Look;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -47,13 +46,11 @@ abstract class Card {
         var mark = new ImageView(AccountBrand.of(hub).icons().header());
         mark.setFitWidth(16);
         mark.setFitHeight(16);
-        // The card is in its number's colour: a deep shade of it behind, the colour itself on the left edge. The name says which number.
+        // The card wears its number's colour on the left edge and in its name line, in the theme of the moment (cards.css). The name says which number.
         var several = hub.accounts.count() > 1;
         var app = new Label(several ? "WhatsappFx  ·  " + hub.title() : "WhatsappFx");
         app.getStyleClass().add("app");
-        var colour = javafx.scene.paint.Color.web(hub.colour());
-        node.setStyle("-fx-background-color: " + Look.hex(Look.mix(javafx.scene.paint.Color.web("#161717"), colour, 0.30)) + "; -fx-border-color: " + hub.colour() + "; -fx-border-width: 0 0 0 6;");
-        app.setStyle("-fx-text-fill: " + Look.hex(Look.mix(colour, javafx.scene.paint.Color.WHITE, 0.55)) + ";");
+        restyle();
         var gap = new Region();
         HBox.setHgrow(gap, Priority.ALWAYS);
         var close = new Button("✕");
@@ -76,8 +73,20 @@ abstract class Card {
         node.getChildren().addAll(head, title, text, chips, reply, status);
         timer = new PauseTransition(Duration.seconds(seconds));
         timer.setOnFinished(e -> { if (!busy()) dismiss(); else timer.playFromStart(); });
-        node.hoverProperty().addListener((o, was, now) -> { if (!now) timer.playFromStart(); });
+        // Only a card that closes itself restarts its countdown when the pointer leaves: a card made with 0 seconds (a ringing call) stays until it is dealt with.
+        node.hoverProperty().addListener((o, was, now) -> { if (!now && timer.getDuration().greaterThan(Duration.ZERO)) timer.playFromStart(); });
         if (seconds > 0) timer.play();
+    }
+
+    /** The colours of its number in the current theme; again when the theme switches. */
+    void restyle() {
+        node.setStyle(chatsgate.whatsappfx.ui.theme.Theme.css(hub.colour()));
+    }
+
+    /** From now on the card closes itself after {@code seconds} (waiting while it is in use). For a card that was made to stay. */
+    void linger(double seconds) {
+        timer.setDuration(Duration.seconds(seconds));
+        timer.playFromStart();
     }
 
     /** A chip that runs {@code action} on click or on its F-key. */

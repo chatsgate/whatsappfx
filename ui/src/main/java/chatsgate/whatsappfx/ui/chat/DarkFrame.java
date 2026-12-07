@@ -30,6 +30,11 @@ public final class DarkFrame {
     }
 
     public static void paint(Stage stage, int caption, int text, int border) {
+        paint(stage, caption, text, border, true);
+    }
+
+    /** {@code dark} false asks for the light frame (the caption colour is set either way). */
+    public static void paint(Stage stage, int caption, int text, int border, boolean dark) {
         if (!System.getProperty("os.name", "").startsWith("Windows")) return;
         var title = stage.getTitle();
         // found by title, so for that instant the title is made unique
@@ -49,7 +54,7 @@ public final class DarkFrame {
                 Log.warn("chat window: dark title bar, window not found");
                 return;
             }
-            attribute(set, arena, hwnd, DARK_MODE, 1);
+            attribute(set, arena, hwnd, DARK_MODE, dark ? 1 : 0);
             attribute(set, arena, hwnd, CAPTION_COLOR, colorref(caption));
             attribute(set, arena, hwnd, TEXT_COLOR, colorref(text));
             attribute(set, arena, hwnd, BORDER_COLOR, colorref(border));

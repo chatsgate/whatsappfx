@@ -1,0 +1,18 @@
+/* The tray menu in the blend theme (PRP 000Z, sketch 4a / 4b): a band in the number's colour with the app's mark on a white plate,
+   then the rows on the theme's card. Colours are looked-up names Theme sets on the root (TrayCard.java). */
+.root { -fx-font-family: "Segoe UI", "Roboto", sans-serif; }
+.tray-root { -fx-background-color: transparent; }
+.tray-card { -fx-background-color: -tray-border, -tray-card; -fx-background-insets: 0, 1; -fx-background-radius: 10, 9; -fx-padding: 0 0 4 0; }
+.tray-band { -fx-background-color: linear-gradient(to bottom, -tray-band-top, -tray-band-bottom); -fx-background-radius: 10 10 0 0; -fx-padding: 9 14 9 12; -fx-border-color: rgba(255,255,255,0.35) transparent transparent transparent; -fx-border-width: 1 0 0 0; -fx-border-radius: 10 10 0 0; }
+.tray-plate { -fx-background-color: white; -fx-background-radius: 7; -fx-padding: 2; }
+.tray-name { -fx-font-size: 15; -fx-font-weight: bold; -fx-text-fill: -tray-band-text; }
+.tray-state { -fx-font-size: 11; -fx-text-fill: -tray-band-text; }
+.tray-row { -fx-padding: 6 16 6 16; }
+.tray-row.sel { -fx-background-color: -tray-sel; }
+.tray-text { -fx-font-size: 13; -fx-text-fill: -tray-text; }
+.tray-text.off { -fx-text-fill: -tray-dim; -fx-opacity: 0.7; }
+.tray-line { -fx-background-color: -tray-line; -fx-min-height: 1; -fx-max-height: 1; }
+.tray-legend { -fx-font-size: 10.5; -fx-text-fill: -tray-dim; -fx-padding: 4 16 2 16; }
+.theme-switch { -fx-background-color: -wa-search; -fx-background-radius: 9; -fx-padding: 2; -fx-spacing: 2; -fx-effect: innershadow(gaussian, -wa-inner, 3, 0, 0, 1); }
+.theme-choice { -fx-text-fill: -tray-text; -fx-font-weight: bold; -fx-font-size: 12px; -fx-padding: 2 12 2 12; -fx-background-radius: 7; -fx-cursor: hand; }
+.theme-choice.on { -fx-background-color: linear-gradient(to bottom, -wa-accent-top, -wa-accent); -fx-text-fill: -wa-on-accent; }

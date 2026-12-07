@@ -75,9 +75,11 @@ public final class CliAccessWindow {
         form.setMaxHeight(Region.USE_PREF_SIZE);
         var center = new StackPane(form);
         center.setPadding(new Insets(24, 40, 0, 40));
-        var keys = new FKeys().bind(KeyCode.F6, "Wallet open, 4 hours / off", "#555", this::walletOpen);
-        if (Unlocks.REQUIRED) keys.bind(KeyCode.F2, "Switch: sending / groups", "#555", this::switchFeature).bind(KeyCode.F4, "Unlock", "#555", this::unlock);
-        keys.bind(KeyCode.ESCAPE, "Close", "#555", stage::hide);
+        var dark = chatsgate.whatsappfx.ui.theme.Theme.dark();
+        var ink = dark ? "#aab4ba" : "#46484c";
+        var keys = (dark ? new FKeys().dark() : new FKeys()).bind(KeyCode.F6, "Wallet open, 4 hours / off", ink, this::walletOpen);
+        if (Unlocks.REQUIRED) keys.bind(KeyCode.F2, "Switch: sending / groups", ink, this::switchFeature).bind(KeyCode.F4, "Unlock", ink, this::unlock);
+        keys.bind(KeyCode.ESCAPE, "Close", ink, stage::hide);
         var legend = new HBox(keys.bar);
         legend.setPadding(new Insets(12, 40, 16, 40));
         var root = new VBox(center, legend);
@@ -88,7 +90,7 @@ public final class CliAccessWindow {
         scene.getStylesheets().add(CliAccessWindow.class.getResource("/chatsgate/whatsappfx/ui/settings.css").toExternalForm());
         keys.install(scene);
         stage.setScene(scene);
-        stage.setOnShown(e -> chatsgate.whatsappfx.ui.chat.DarkFrame.paint(stage, 0x161717, 0xfafafa, 0x262828));
+        Look.dress(hub, stage, root, () -> "Command-line access", true);
         stage.setOnHidden(e -> { open = null; App.trimWhenHidden(); });
     }
 

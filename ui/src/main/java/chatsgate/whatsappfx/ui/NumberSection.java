@@ -52,9 +52,9 @@ final class NumberSection {
         var box = new HBox(8);
         for (var i = 0; i < Palette.COLOURS.size(); i++) {
             var hex = Palette.COLOURS.get(i);
-            var dot = new Circle(11, Color.web(hex));
+            var dot = new Circle(11, Color.web(chatsgate.whatsappfx.ui.theme.Theme.accent(hex)));
             var other = w.hub.accounts.all().stream().filter(h -> h != w.hub && hex.equals(h.colour())).findFirst().orElse(null);
-            if (hex.equals(w.hub.colour())) { dot.setStroke(Color.web("#fafafa")); dot.setStrokeWidth(2.5); }
+            if (hex.equals(w.hub.colour())) { dot.setStroke(Color.web(chatsgate.whatsappfx.ui.theme.Theme.role(w.hub.colour(), "text"))); dot.setStrokeWidth(2.5); }
             if (other != null) dot.setOpacity(0.25);
             Tooltip.install(dot, new Tooltip(Palette.NAMES.get(i) + (other != null ? "  (" + other.title() + ")" : hex.equals(w.hub.colour()) ? "  (this one)" : "")));
             dot.setStyle("-fx-cursor: hand;");
@@ -66,6 +66,7 @@ final class NumberSection {
 
     static ContextMenu colours(SettingsWindow w) {
         var menu = new ContextMenu();
+        menu.setStyle(chatsgate.whatsappfx.ui.theme.Theme.css(w.hub.colour()));
         for (var i = 0; i < Palette.COLOURS.size(); i++) {
             var hex = Palette.COLOURS.get(i);
             var other = w.hub.accounts.all().stream().filter(h -> h != w.hub && hex.equals(h.colour())).findFirst().orElse(null);

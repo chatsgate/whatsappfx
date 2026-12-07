@@ -13,7 +13,7 @@ final class MessageCard extends Card {
     MessageCard(Hub hub, String title, String body, String chat) {
         super(hub, chat == null ? "msg:" + hub.account + ":*" : "msg:" + hub.account + ":" + chat, chat, SECONDS);
         this.title.setText(title);
-        this.text.setText(body);
+        this.text.setText(chatsgate.whatsappfx.ui.format.WhatsappFormat.plain(body));
         action(KeyCode.F5, "Open chat", "blue", () -> { dismiss(); ChatWindow.show(hub, chat); });
         if (chat == null) {
             reply.setVisible(false);
@@ -24,7 +24,7 @@ final class MessageCard extends Card {
     void more(String title, String body) {
         count++;
         this.title.setText(title + (count > 1 ? "  (" + count + " new)" : ""));
-        this.text.setText(body);
+        this.text.setText(chatsgate.whatsappfx.ui.format.WhatsappFormat.plain(body));
         timer.playFromStart();
         Cards.place();
     }

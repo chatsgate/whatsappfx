@@ -5,144 +5,77 @@ import javafx.geometry.Pos;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListCell;
 import javafx.scene.control.ListView;
-import javafx.scene.image.Image;
-import javafx.scene.image.ImageView;
-import javafx.scene.layout.HBox;
-import javafx.scene.layout.StackPane;
-import javafx.scene.layout.VBox;
+import javafx.scene.layout.*;
+import javafx.scene.shape.SVGPath;
 
-/** A message bubble: ours right and green-tinted, theirs left and grey; a day chip over the first of a day. */
+/**
+ * A message the way WhatsApp draws it: a flat bubble, ours right in the outgoing tint, theirs left in white (dark: slate); the first
+ * of a run from one sender has a tail and, in a group, the sender's name; the time sits inside the bubble at the end of the last line
+ * ("Edited" before it); a reply carries its quote; reactions hang off the bottom as a pill; a call is one row; a deleted message
+ * says so. A day chip over the first message of a day.
+ */
 final class MessageCell extends ListCell<Msg> {
 
     final MessagePane pane;
     final Label day = new Label();
     final HBox dayRow = new HBox(day);
-    final Label who = new Label();
-    final RichText body = new RichText(0);
-    final Label time = new Label();
-    final HBox timeRow = new HBox(time);
-    /** The picture of a picture, video or sticker message: its thumbnail at once, the file when it is here. */
-    static final double MAX = 300;
-    final ImageView picView = new ImageView();
-    final javafx.scene.control.Label play = new javafx.scene.control.Label("▶");
-    final StackPane pic = new StackPane(picView, play);
-    /** An attachment without a picture (a document, a voice note, a picture whose thumbnail did not come): what it is, how big, and what a click does. */
-    final Label cardIcon = new Label();
-    final Label cardName = new Label();
-    final Label cardSub = new Label();
-    final HBox card = new HBox(10, cardIcon, new VBox(1, cardName, cardSub));
-    final VBox bubble = new VBox(2, who, pic, card, body, timeRow);
-    final HBox line = new HBox(bubble);
-    final VBox root = new VBox(4, dayRow, line);
+    final Label who = new Label(), forwarded = new Label();
+    final QuoteBox quote = new QuoteBox();
+    final AttachView attach;
+    final CallBox call;
+    final MessageBody body = new MessageBody();
+    /**
+     * The room the time needs at the end of the last line: invisible text as wide as the corner's words (measured by the font, so it
+     * is right at the first layout), one unbreakable word that moves to a line of its own when the last line is full.
+     */
+    final javafx.scene.text.Text spacer = new javafx.scene.text.Text();
+    final Meta meta = new Meta();
+    final StackPane text = new StackPane(body);
+    final VBox bubble;
+    final ReactionPill pill = new ReactionPill();
+    final HBox pillRow = new HBox(pill);
+    final VBox column;
+    final SVGPath tailIn = Tail.of(false), tailOut = Tail.of(true);
+    final HBox line;
+    final VBox root;
+    /** Shown while messages are being ticked to forward (PRP 001A). */
+    final javafx.scene.control.CheckBox tick = Selection.tick();
 
     MessageCell(MessagePane pane, ListView<Msg> view) {
         this.pane = pane;
+        attach = new AttachView(pane);
+        call = new CallBox(t -> javafx.application.Platform.runLater(() -> { var w = ChatWindow.current(pane.data.hub); if (w != null) w.status.setText(t); }));
         day.getStyleClass().add("day-chip");
         dayRow.setAlignment(Pos.CENTER);
-        dayRow.setPadding(new Insets(8, 0, 6, 0));
+        dayRow.setPadding(new Insets(10, 0, 8, 0));
         who.getStyleClass().add("msg-who");
-        picView.setPreserveRatio(true);
-        picView.setSmooth(true);
-        play.setStyle("-fx-text-fill: white; -fx-font-size: 30px; -fx-background-color: rgba(0,0,0,0.45); -fx-background-radius: 30; -fx-padding: 4 12 4 14;");
-        pic.setAlignment(Pos.CENTER);
-        pic.setMaxSize(javafx.scene.layout.Region.USE_PREF_SIZE, javafx.scene.layout.Region.USE_PREF_SIZE);
-        var round = new javafx.scene.shape.Rectangle();
-        round.setArcWidth(10);
-        round.setArcHeight(10);
-        round.widthProperty().bind(pic.widthProperty());
-        round.heightProperty().bind(pic.heightProperty());
-        pic.setClip(round);
-        card.setPadding(new Insets(8, 10, 8, 10));
-        card.setAlignment(Pos.CENTER_LEFT);
-        card.setMinWidth(230);
-        card.setStyle("-fx-background-color: rgba(255,255,255,0.07); -fx-background-radius: 6; -fx-cursor: hand;");
-        cardIcon.setStyle("-fx-font-size: 26px; -fx-text-fill: -wa-text;");
-        cardName.setStyle("-fx-text-fill: -wa-text; -fx-font-size: 14px; -fx-font-weight: bold;");
-        cardSub.setStyle("-fx-text-fill: -wa-muted; -fx-font-size: 12px;");
-        // one click on a picture or a card opens the file; when it is not here yet it is downloaded first, into the Folder of Settings, Attachments
-        pic.setOnMouseClicked(e -> { if (e.getClickCount() == 1 && e.getButton() == javafx.scene.input.MouseButton.PRIMARY) open(); });
-        card.setOnMouseClicked(e -> { if (e.getClickCount() == 1 && e.getButton() == javafx.scene.input.MouseButton.PRIMARY) open(); });
-        time.getStyleClass().add("msg-time");
-        timeRow.setAlignment(Pos.CENTER_RIGHT);
-        bubble.setPadding(new Insets(6, 9, 5, 9));
-        bubble.maxWidthProperty().bind(view.widthProperty().multiply(0.66));
-        bubble.setMinWidth(70);
-        root.setPadding(new Insets(1, 56, 1, 56));
+        forwarded.getStyleClass().add("msg-forwarded");
+        spacer.setStyle("-fx-font-size: 11px; -fx-fill: transparent;");
+        StackPane.setAlignment(body, Pos.TOP_LEFT);
+        text.setAlignment(Pos.BOTTOM_RIGHT);
+        bubble = new VBox(3, who, forwarded, quote, attach.pic, attach.card, call, text);
+        bubble.setPadding(new Insets(6, 8, 6, 9));
+        bubble.maxWidthProperty().bind(view.widthProperty().multiply(0.65));
+        // never wider than its share of the list: long words wrap inside it (a minimum of its own width let a long line run off the
+        // bubble's edge, PRP 0015)
+        bubble.setMinWidth(0);
+        pillRow.setPadding(new Insets(0, 10, 0, 10));
+        column = new VBox(bubble, pillRow);
+        VBox.setMargin(pillRow, new Insets(-6, 0, 0, 0));
+        line = new HBox(tailIn, column, tailOut);
+        root = new VBox(dayRow, Selection.row(tick, line));
+        quote.setOnMouseClicked(e -> jumpToQuoted());
         setPrefWidth(0);
         setText(null);
-        // right click (or the Menu key) on a bubble: the actions for that message
+        // right click (or the Menu key) on a bubble: the actions for that message; a call or a deleted message has none
         setOnContextMenuRequested(e -> {
             var m = getItem();
             var w = ChatWindow.current(pane.data.hub);
-            if (m == null || m.id() == null || w == null) return;
+            if (m == null || !m.actionable() || w == null) return;
             MessageMenu.of(w, m).show(bubble, e.getScreenX(), e.getScreenY());
             e.consume();
         });
-    }
-
-    private void showCard(Msg.Pic p) {
-        cardIcon.setText(switch (p.kind()) { case "image", "sticker" -> "🖼"; case "video" -> "🎞"; case "audio" -> "🎧"; default -> "📄"; });
-        var named = p.name() != null && !p.name().isBlank();
-        cardName.setText(named ? p.name() : switch (p.kind()) { case "image" -> "Photo"; case "video" -> "Video"; case "audio" -> "Audio"; case "sticker" -> "Sticker"; default -> "File"; });
-        cardSub.setText((p.size() > 0 ? size(p.size()) + "  ·  " : "") + (p.file() != null ? "Click to open" : "Click to download and open"));
-    }
-
-    /** A picture file JavaFX can draw (not webp, not a video). */
-    static boolean drawable(Msg.Pic p) {
-        return p.file() != null && "image".equals(p.kind()) && p.file().toLowerCase().matches(".*[.](png|jpe?g|gif|bmp)");
-    }
-
-    static String size(long b) {
-        if (b < 1024) return b + " B";
-        if (b < 1024 * 1024) return (b / 1024) + " KB";
-        return String.format("%.1f MB", b / 1048576.0);
-    }
-
-    /** Opens the attachment of this bubble in the system viewer, fetching it first when it is not on this machine. */
-    private void open() {
-        var m = getItem();
-        if (m == null || m.pic() == null) return;
-        var p = m.pic();
-        var w = ChatWindow.current(pane.data.hub);
-        java.util.function.Consumer<String> say = t -> javafx.application.Platform.runLater(() -> { if (w != null) w.status.setText(t); });
-        say.accept(p.file() != null ? "opening …" : "downloading into " + pane.data.hub.config.mediaRoot() + " …");
-        pane.data.io.submit(() -> {
-            try {
-                var f = pane.data.fileOf(p);
-                java.awt.Desktop.getDesktop().open(f.toFile());
-                say.accept(p.file() != null ? "" : "saved in " + f.getParent());
-            } catch (Exception ex) {
-                chatsgate.whatsappfx.core.Log.warn("could not open the attachment: " + ex.getMessage());
-                say.accept("could not open it: " + ex.getMessage());
-            }
-        });
-    }
-
-    /** The thumbnail first (it is inside the message, so it is there at once), then the file in its place when it has loaded. */
-    private void showPic(Msg m) {
-        var p = m.pic();
-        var drawn = p != null && (p.thumb() != null || drawable(p));
-        card.setVisible(p != null && !drawn);
-        card.setManaged(card.isVisible());
-        pic.setVisible(drawn);
-        pic.setManaged(drawn);
-        if (p != null && !drawn) { showCard(p); picView.setImage(null); return; }
-        if (p == null) { picView.setImage(null); return; }
-        play.setVisible("video".equals(p.kind()));
-        Image thumb = p.thumb() == null ? null : new Image(new java.io.ByteArrayInputStream(p.thumb()));
-        picView.setImage(thumb);
-        double w = p.w() > 0 ? p.w() : thumb != null ? thumb.getWidth() * 2.4 : MAX;
-        double h = p.h() > 0 ? p.h() : thumb != null ? thumb.getHeight() * 2.4 : MAX;
-        var scale = Math.min(MAX / w, MAX / h);
-        picView.setFitWidth(Math.max(40, w * scale));
-        picView.setFitHeight(Math.max(40, h * scale));
-        pic.setCursor(p.file() != null ? javafx.scene.Cursor.HAND : javafx.scene.Cursor.DEFAULT);
-        if (drawable(p)) {
-            var full = new Image(new java.io.File(p.file()).toURI().toString(), MAX * 2, MAX * 2, true, true, true);
-            full.progressProperty().addListener((o, was, now) -> {
-                if (now.doubleValue() >= 1 && !full.isError() && getItem() == m) picView.setImage(full);
-            });
-        }
+        pane.select.attach(this);
     }
 
     @Override
@@ -152,23 +85,64 @@ final class MessageCell extends ListCell<Msg> {
             setGraphic(null);
             return;
         }
+        show(dayRow, m.day() != null);
         day.setText(m.day());
-        dayRow.setVisible(m.day() != null);
-        dayRow.setManaged(m.day() != null);
-        var showWho = pane.group && !m.fromMe() && m.who() != null && !m.who().isBlank();
+        var showWho = pane.group && !m.fromMe() && m.first() && m.who() != null && !m.who().isBlank() && m.call() == null;
+        show(who, showWho);
         who.setText(showWho ? m.who() : "");
-        who.setVisible(showWho);
-        who.setManaged(showWho);
         if (showWho) who.setStyle("-fx-text-fill: " + Avatar.COLORS[Math.floorMod(m.who().hashCode(), Avatar.COLORS.length)] + ";");
-        showPic(m);
-        var caption = m.text() != null && !m.text().isBlank();
-        body.setVisible(caption || m.pic() == null);
-        body.setManaged(body.isVisible());
-        body.set(m.text(), "-fx-font-size: 14px;");
-        time.setText(m.id() == null ? "sending…"
-                : (m.starred() ? "★ " : "") + (m.reaction() == null || m.reaction().isBlank() ? "" : m.reaction() + "  ") + Times.clock(m.ts()));
-        bubble.getStyleClass().setAll(m.fromMe() ? "bubble-out" : "bubble-in");
-        line.setAlignment(m.fromMe() ? Pos.CENTER_RIGHT : Pos.CENTER_LEFT);
+        show(forwarded, m.forwarded() > 0);
+        forwarded.setText(m.forwarded() >= 5 ? "↪ Forwarded many times" : "↪ Forwarded");
+        show(quote, m.quoteId() != null);
+        if (m.quoteId() != null) quote.set(m);
+        var drawn = attach.set(m);
+        show(call, m.call() != null);
+        if (m.call() != null) call.set(m);
+        var words = m.call() == null && m.text() != null && !m.text().isBlank();
+        body.setVisible(words);
+        body.setManaged(words);
+        if (m.deleted()) body.set("⊘  " + m.text(), "-fx-font-size: 14px; -fx-font-style: italic; -fx-fill: -wa-deleted-ink;", false);
+        else body.set(m.text(), "-fx-font-size: 14.2px;", true);
+        if (words) {
+            var corner = (m.edited() ? "Edited " : "") + (m.starred() ? "★ " : "") + (m.id() == null ? "sending…" : Times.clock(m.ts()));
+            spacer.setText("    " + corner.replace(' ', ' ') + " ");
+            body.corner(spacer, m.text());
+        }
+        var over = drawn && !words;
+        meta.set(m, over);
+        move(meta, over ? attach.pic : text, over);
+        show(text, words || !drawn);
+        show(pillRow, !m.deleted() && pill.set(m.reactions(), m.myReaction()));
+        bubble.getStyleClass().setAll("bubble", m.fromMe() ? "bubble-out" : "bubble-in");
+        if (m.first()) bubble.getStyleClass().add("first");
+        tailIn.setVisible(!m.fromMe() && m.first());
+        tailOut.setVisible(m.fromMe() && m.first());
+        line.setAlignment(m.fromMe() ? Pos.TOP_RIGHT : Pos.TOP_LEFT);
+        pillRow.setAlignment(m.fromMe() ? Pos.CENTER_RIGHT : Pos.CENTER_LEFT);
+        root.setPadding(new Insets(m.first() ? 6 : 1, 52, m.reactions().isEmpty() || m.deleted() ? 1 : 3, 52));
+        pane.select.paint(this);
         setGraphic(root);
+    }
+
+    /** The time goes over a picture without a caption, else into the text's corner. */
+    static void move(Meta meta, Pane to, boolean over) {
+        if (meta.getParent() == to) return;
+        if (meta.getParent() instanceof Pane from) from.getChildren().remove(meta);
+        StackPane.setAlignment(meta, Pos.BOTTOM_RIGHT);
+        StackPane.setMargin(meta, over ? new Insets(0, 6, 5, 0) : Insets.EMPTY);
+        to.getChildren().add(meta);
+    }
+
+    /** A click on a quote scrolls to the quoted message when it is among those loaded. */
+    void jumpToQuoted() {
+        var m = getItem();
+        if (m == null || m.quoteId() == null) return;
+        for (var i = 0; i < pane.items.size(); i++)
+            if (m.quoteId().equals(pane.items.get(i).id())) { pane.view.scrollTo(Math.max(0, i - 1)); return; }
+    }
+
+    static void show(javafx.scene.Node n, boolean on) {
+        n.setVisible(on);
+        n.setManaged(on);
     }
 }

@@ -1,27 +1,32 @@
-/* Notification cards: plain opaque rectangles (a transparent window renders as a white box on Windows, and macOS differs again). The colours come from the number's colour, set on each card in Card.java; these are the fallbacks. */
+/* Notification cards in the blend theme (PRP 000Z): a raised card with a soft gradient, the number's colour as a 4 px edge on the
+   left and in its name line, chips in the number's colour (answer green, decline red). The window behind them is an opaque
+   rectangle (a transparent window renders as a white box on Windows, and macOS differs again), in the theme's stack colour.
+   Each card carries its own number's colour names (Card.java); the stack carries the theme's. */
+.root { -fx-font-family: "Segoe UI", "Roboto", sans-serif; }
+.stack { -fx-background-color: -wa-card-stack; }
 .card {
-    -fx-background-color: #1f2c33;
-    -fx-border-color: #2a3942;
-    -fx-padding: 10 12 12 12;
-    -fx-pref-width: 380;
+    -fx-background-color: linear-gradient(to bottom, -wa-accent-top, -wa-accent), linear-gradient(to bottom, -wa-card-top, -wa-card-bottom);
+    -fx-background-insets: 0, 0 0 0 4; -fx-background-radius: 0; /* square: Windows rounds the window itself (Win.roundCorners) */
+    -fx-padding: 10 12 12 16; -fx-pref-width: 380;
 }
-.app { -fx-text-fill: #8696a0; -fx-font-size: 11; }
-.close { -fx-background-color: transparent; -fx-text-fill: #8696a0; -fx-padding: 0 4; -fx-cursor: hand; }
-.close:hover { -fx-text-fill: #e9edef; }
-.title { -fx-text-fill: #e9edef; -fx-font-size: 14; -fx-font-weight: bold; }
-.text { -fx-text-fill: #d1d7db; -fx-font-size: 13; }
-.status { -fx-text-fill: #8696a0; -fx-font-size: 11; }
-.locked { -fx-text-fill: #f0b429; -fx-font-size: 12; }
+.app { -fx-text-fill: -wa-card-label; -fx-font-size: 11; }
+.close { -fx-background-color: transparent; -fx-text-fill: -wa-card-dim; -fx-padding: 0 4 0 4; -fx-cursor: hand; }
+.close:hover { -fx-text-fill: -wa-card-title; }
+.title { -fx-text-fill: -wa-card-title; -fx-font-size: 14; -fx-font-weight: bold; }
+.text { -fx-text-fill: -wa-card-text; -fx-font-size: 13; }
+.status { -fx-text-fill: -wa-card-dim; -fx-font-size: 11; }
+.locked { -fx-text-fill: -wa-warn-text; -fx-font-size: 12; }
 .reply {
-    -fx-background-color: rgba(0,0,0,0.32); -fx-background-radius: 3; -fx-text-fill: #e9edef;
-    -fx-prompt-text-fill: #8696a0; -fx-font-size: 13; -fx-padding: 6 10;
+    -fx-background-color: -wa-reply; -fx-background-radius: 4; -fx-text-fill: -wa-card-title; -fx-highlight-fill: -wa-accent; -fx-highlight-text-fill: -wa-on-accent;
+    -fx-prompt-text-fill: -wa-card-dim; -fx-font-size: 13; -fx-padding: 6 10 6 10;
 }
-.chip { -fx-background-radius: 6; -fx-font-size: 11; -fx-padding: 4 9; -fx-cursor: hand; }
-.chip.green { -fx-background-color: rgba(26,163,122,0.25); -fx-text-fill: #7fe0c0; }
-.chip.green:hover { -fx-background-color: rgba(26,163,122,0.45); }
-.chip.red { -fx-background-color: rgba(234,0,56,0.25); -fx-text-fill: #ff8fa6; }
-.chip.red:hover { -fx-background-color: rgba(234,0,56,0.45); }
-.chip.blue { -fx-background-color: rgba(83,189,235,0.22); -fx-text-fill: #9fdcf6; }
-.chip.blue:hover { -fx-background-color: rgba(83,189,235,0.42); }
-.chip.grey { -fx-background-color: rgba(134,150,160,0.22); -fx-text-fill: #c0cbd1; }
-.chip.grey:hover { -fx-background-color: rgba(134,150,160,0.42); }
+.chip { -fx-background-radius: 6; -fx-font-size: 11.5; -fx-padding: 4 9 4 9; -fx-cursor: hand; -fx-background-color: -wa-cc; -fx-text-fill: -wa-cc-text; }
+.chip:hover { -fx-background-color: -wa-cc, -wa-cc; }
+.chip.green { -fx-background-color: -wa-ok; -fx-text-fill: -wa-ok-text; }
+.chip.green:hover { -fx-background-color: -wa-ok, -wa-ok; }
+.chip.red { -fx-background-color: -wa-no; -fx-text-fill: -wa-no-text; }
+.chip.red:hover { -fx-background-color: -wa-no, -wa-no; }
+.chip.blue { -fx-background-color: -wa-cc; -fx-text-fill: -wa-cc-text; }
+.chip.grey { -fx-background-color: -wa-reply; -fx-text-fill: -wa-card-dim; }
+.chip.grey:hover { -fx-background-color: -wa-hover; }
+.chip:disabled { -fx-opacity: 0.55; }

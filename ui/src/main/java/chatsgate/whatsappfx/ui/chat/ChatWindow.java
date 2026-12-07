@@ -1,33 +1,35 @@
 package chatsgate.whatsappfx.ui.chat;
 
 import javafx.application.Platform;
-import javafx.geometry.Insets;
-import javafx.geometry.Pos;
-import javafx.scene.control.ContextMenu;
-import javafx.scene.control.MenuItem;
-import javafx.scene.control.Tooltip;
-import javafx.scene.layout.Region;
 import javafx.scene.Scene;
+import javafx.scene.control.ContextMenu;
 import javafx.scene.control.Label;
+import javafx.scene.control.MenuItem;
 import javafx.scene.control.TextField;
+import javafx.scene.control.Tooltip;
+import javafx.scene.image.Image;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.layout.HBox;
-import javafx.scene.layout.Priority;
-import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
 import javafx.stage.Screen;
 import javafx.stage.Stage;
+import javafx.stage.StageStyle;
 import chatsgate.whatsappfx.core.Activity;
 import chatsgate.whatsappfx.core.Log;
 import chatsgate.whatsappfx.daemon.Hub;
+import chatsgate.whatsappfx.daemon.call.CallEngines;
+import chatsgate.whatsappfx.daemon.call.CallOps;
 import chatsgate.whatsappfx.ui.Look;
+import chatsgate.whatsappfx.ui.call.CallWindow;
+import chatsgate.whatsappfx.ui.theme.Theme;
 
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
 
 /**
- * The WhatsApp-like chat window: chats on the left, the open chat on the right, function keys along the bottom.
+ * The WhatsApp-like chat window: one title bar over the rail and the chats on the left, the open chat as a card on the right,
+ * function keys along the bottom, all in the number's colour (see {@link ChatFrame}).
  * Made on demand and dropped whole when closed (no timeline, no listener left on the hub), so idle trim gets the
  * memory back. Letters belong to the search and compose boxes; every action is a function key.
  */
@@ -40,10 +42,12 @@ public final class ChatWindow {
     final ChatData data;
     final ChatList list;
     final MessagePane pane;
+    /** The microphone of the pill: WhatsApp's voice message (PRP 0017). */
+    final VoiceMessage voice;
     final TextField search = new TextField();
     final Label status = new Label();
-    /** The other numbers, as coloured buttons on the rail: a click jumps to that number's window. Hidden with one number. */
-    final VBox numberRail = new VBox(8);
+    /** The bar, the rail with the numbers (a click jumps to that number's window; hidden with one number), the card and the keys line. */
+    final ChatFrame frame;
     javafx.scene.Node numbersChip;
     final Stage stage = new Stage();
     String pendingJid;
@@ -77,9 +81,8 @@ public final class ChatWindow {
     public static void draft(Hub hub, String jid, String text) {
         show(hub, jid);
         var w = OPEN.get(hub);
-        w.pane.compose.setText(text);
-        w.pane.compose.positionCaret(text.length());
-        w.pane.compose.requestFocus();
+        w.pane.compose.set(text);
+        w.pane.compose.focus();
     }
 
     /** Opens this number's window, or brings it forward (un-minimised). FX thread. */
@@ -98,14 +101,17 @@ public final class ChatWindow {
 
     ChatWindow(Hub hub) {
         this.hub = hub;
+        chatsgate.whatsappfx.ui.emoji.EmojiImages.preload(); // the colour emoji are read while the window is made
+        stage.initStyle(StageStyle.EXTENDED);
         data = new ChatData(hub);
         list = new ChatList(data);
         pane = new MessagePane(data);
-        search.setPromptText("Search or start typing a name");
-        search.getStyleClass().add("search-box");
+        voice = new VoiceMessage(this);
+        search.setPromptText("Search or start a new chat");
         search.textProperty().addListener((o, was, now) -> list.filter(now));
         list.view.getSelectionModel().selectedItemProperty().addListener((o, was, now) -> {
             if (now == null || now.jid.equals(pane.jid)) return; // a live reload re-selects the same chat: not a read
+            if (voice.active()) voice.cancel("Voice message deleted: another chat was opened");
             cancelContext();
             pane.open(now);
             Live.of(hub).read(now.jid);
@@ -114,98 +120,53 @@ public final class ChatWindow {
         var keys = new Legend()
                 .bind(KeyCode.F1, "Settings", () -> chatsgate.whatsappfx.ui.SettingsWindow.show(hub))
                 .bind(KeyCode.F2, "Search", search::requestFocus)
-                .bind(KeyCode.F3, "Write", pane.compose::requestFocus)
+                .bind(KeyCode.F3, pane.compose.dictates() ? "Write, dictate" : "Write", this::write)
                 .bind(KeyCode.F4, "Numbers", this::nextNumber)
                 .bind(KeyCode.F6, "Attach", this::chooseFiles)
-                .bind(KeyCode.F5, "Refresh", this::reload)
+                .bind(KeyCode.F5, "Refresh", this::reload);
+        if (!"off".equals(hub.config.callsMode())) keys.bind(KeyCode.F7, "Call", this::placeCall);
+        keys
                 .bind(KeyCode.F8, "Older", () -> pane.older(status::setText))
                 .bind(KeyCode.F9, null, this::openOfficial)
                 .bind(KeyCode.F10, null, this::closeOfficial)
                 .bind(KeyCode.F11, "Maximize", () -> stage.setMaximized(!stage.isMaximized()))
+                .bind(KeyCode.F12, "Emoji", pane::toggleEmoji)
                 .bind(KeyCode.ESCAPE, "Back", this::escape);
-        var white = Color.web("#fafafa");
-        var title = new Label(hub.title());
-        title.getStyleClass().add("side-heading");
-        var grow = new Region();
-        HBox.setHgrow(grow, Priority.ALWAYS);
-        var newChat = Icons.button("new-chat", 22, Color.web("#0b1a12"), "New chat: type a name (F2)");
-        newChat.getStyleClass().add("new-chat-button");
-        newChat.setOnMouseClicked(e -> search.requestFocus());
-        var menu = Icons.button("more", 22, white, "Menu");
-        menu.setOnMouseClicked(e -> mainMenu(menu));
-        var sideHead = new HBox(6, title, grow, newChat, menu);
-        sideHead.setAlignment(Pos.CENTER_LEFT);
-        sideHead.setPadding(new Insets(0, 12, 0, 20));
-        sideHead.setMinHeight(64);
-        sideHead.setPrefHeight(64);
-        var chips = new HBox(8);
-        chips.setPadding(new Insets(10, 12, 8, 20));
-        for (var c : new String[][]{{"all", "All"}, {"unread", "Unread"}, {"groups", "Groups"}}) {
-            var chip = new Label(c[1]);
-            chip.getStyleClass().add("filter-chip");
-            if (c[0].equals("all")) chip.getStyleClass().add("on");
-            chip.setOnMouseClicked(e -> {
-                list.chip(c[0]);
-                for (var n : chips.getChildren()) n.getStyleClass().remove("on");
-                chip.getStyleClass().add("on");
-            });
-            chips.getChildren().add(chip);
-        }
-        var side = new VBox(0, sideHead, search, chips, list.view);
-        VBox.setMargin(search, new Insets(0, 12, 0, 12));
-        VBox.setVgrow(list.view, Priority.ALWAYS);
-        side.getStyleClass().add("side");
-        var chatsIcon = Icons.button("chat", 24, white, "Chats");
-        chatsIcon.getStyleClass().add("rail-on");
-        var settingsIcon = Icons.button("settings", 24, white, "Settings (F1)");
+        var side = ChatColumn.of(search, list, search::requestFocus, this::mainMenu);
+        var settingsIcon = Icons.button("settings", 24, "ink-frame", "Settings (F1)");
         settingsIcon.setOnMouseClicked(e -> chatsgate.whatsappfx.ui.SettingsWindow.show(hub));
-        var railGrow = new Region();
-        VBox.setVgrow(railGrow, Priority.ALWAYS);
-        numberRail.setAlignment(Pos.TOP_CENTER);
         numbersChip = keys.bar.getChildren().stream().filter(n -> n instanceof HBox b && b.getChildren().getFirst() instanceof Label l && "F4".equals(l.getText())).findFirst().orElse(null);
-        var rail = new VBox(8, chatsIcon, numberRail, railGrow, settingsIcon);
-        rail.setAlignment(Pos.TOP_CENTER);
-        rail.setPadding(new Insets(12, 0, 14, 0));
-        rail.setMinWidth(65);
-        rail.setPrefWidth(65);
-        rail.setMaxWidth(65);
-        rail.getStyleClass().add("rail");
-        pane.onSend = this::send;
+        pane.onSend = this::sendButton;
+        pane.onVoice = voice::start;
+        pane.onCall = this::placeCall;
         pane.onAttach = this::chooseFiles;
         pane.attach.onCancel = this::cancelAttach;
+        pane.show.say = status::setText;
         // files and pictures dropped on the chat go to the card, as pasted ones do
         pane.node.setOnDragOver(e -> { var d = e.getDragboard(); if (pane.jid != null && (d.hasFiles() || d.hasImage())) e.acceptTransferModes(javafx.scene.input.TransferMode.COPY); e.consume(); });
         pane.node.setOnDragDropped(e -> { var got = pane.jid == null ? java.util.List.<java.nio.file.Path>of() : Attach.from(e.getDragboard()); attach(got); e.setDropCompleted(!got.isEmpty()); e.consume(); });
-        var more = Icons.button("more", 22, white, "Menu");
+        var more = Icons.button("more", 22, "ink-muted", "Menu");
         more.setOnMouseClicked(e -> chatMenu(more));
         pane.tools.getChildren().add(more);
-        var panes = new HBox(rail, side, pane.node);
-        HBox.setHgrow(pane.node, Priority.ALWAYS);
-        VBox.setVgrow(panes, Priority.ALWAYS);
         status.getStyleClass().add("status-line");
         status.visibleProperty().bind(status.textProperty().isNotEmpty());
         status.managedProperty().bind(status.visibleProperty());
         // One quiet line: the keys on the left, the state on the right. The longer reminder is a tooltip, not a third row.
-        var footGrow = new Region();
-        HBox.setHgrow(footGrow, Priority.ALWAYS);
-        Tooltip.install(keys.bar, new Tooltip("F9 opens and F10 closes the WhatsApp app. F4 goes to the next number. Up and Down choose a chat. Enter opens it, then sends. Shift+Enter is a new line. PgUp and PgDn scroll."));
-        var foot = new HBox(16, keys.bar, footGrow, status);
-        foot.setAlignment(Pos.CENTER_LEFT);
-        foot.setMinHeight(34);
-        foot.setPadding(new Insets(5, 16, 5, 20));
-        foot.getStyleClass().add("foot");
-        var root = new VBox(panes, foot);
-        root.getStyleClass().add("wa-root");
+        Tooltip.install(keys.bar, new Tooltip("F9 opens and F10 closes the WhatsApp app. F4 goes to the next number. Up and Down choose a chat. Enter opens it, then sends. Shift+Enter is a new line. PgUp and PgDn scroll. Shift+F8 shows every picture of the open chat."
+                + " Shift+F3 records a voice message: Enter sends it, Esc deletes it."
+                + (pane.compose.dictates() ? " In the write box F3 dictates (again: pause, resume), Esc stops it, Shift+F7 checks spelling; Ctrl+B, Ctrl+I mark bold and italic." : "")));
+        frame = new ChatFrame(stage, icon(), title(), side, pane.node, keys.bar, status, settingsIcon);
+        frame.thickness(Theme.frameThickness());
 
-        var scene = new Scene(root, 1100, 740);
-        scene.setFill(Color.web("#161717"));
+        var scene = new Scene(frame.root, 1100, 740);
         scene.getStylesheets().add(ChatWindow.class.getResource("chat.css").toExternalForm());
+        scene.getStylesheets().add(ChatWindow.class.getResource("forward.css").toExternalForm());
         scene.addEventFilter(KeyEvent.KEY_PRESSED, e -> { if (!keys.handle(e)) keys(e); });
         scene.addEventFilter(javafx.event.Event.ANY, e -> Activity.touch());
         stage.setScene(scene);
         stage.setMinWidth(760);
         stage.setMinHeight(480);
-        Look.dress(hub, stage, root, hub::title, true, () -> { title.setText(hub.title()); refreshNumbers(); });
+        Look.dress(hub, stage, frame.root, this::title, true, this::redressed);
         stage.setOnHidden(e -> release());
         stage.focusedProperty().addListener((o, was, now) -> {
             if (now && pane.jid != null) { Live.of(hub).read(pane.jid); list.view.refresh(); }
@@ -216,13 +177,40 @@ public final class ChatWindow {
         reload();
     }
 
+    /** "WhatsappFx", and the number's name after it while there are several: the bar, the taskbar and Alt+Tab say the same. */
+    String title() {
+        return hub.accounts.count() > 1 ? "WhatsappFx - " + hub.title() : "WhatsappFx";
+    }
+
+    Image icon() {
+        return chatsgate.whatsappfx.ui.AccountBrand.of(hub).icons().header(28);
+    }
+
+    /** Again after a change of name, colour, number of numbers or theme: the bar, the rail, the frame's thickness, the scene behind. */
+    void redressed() {
+        frame.title(title());
+        frame.icon(icon());
+        frame.thickness(Theme.frameThickness());
+        refreshNumbers();
+        stage.getScene().setFill(Color.web(Theme.role(hub.colour(), "wash")));
+        pane.paintWall();
+        pane.compose.restyle(Theme.roles(hub.colour()), Theme.dark());
+    }
+
+    /** F3: to the write box; in it, dictation starts, pauses or resumes (the writer's own key, as in fxterm). */
+    void write() {
+        if (voice.active()) status.setText("A voice message is being recorded: Enter sends it, Esc deletes it");
+        else if (pane.compose.focused() && pane.compose.dictates()) pane.compose.dictate();
+        else pane.compose.focus();
+    }
+
     /** The rail's buttons for every number (this one ringed), and the F4 chip, shown only while there are several. FX thread. */
     void refreshNumbers() {
         var all = hub.accounts.all();
         var several = all.size() > 1;
-        numberRail.getChildren().setAll(all.stream().map(h -> Look.badge(h, h == hub, 34, () -> show(h))).toList());
-        numberRail.setVisible(several);
-        numberRail.setManaged(several);
+        frame.numbers.getChildren().setAll(all.stream().map(h -> NumberBadge.of(h, h == hub, 34, () -> show(h))).toList());
+        frame.numbers.setVisible(several);
+        frame.numbers.setManaged(several);
         if (numbersChip != null) { numbersChip.setVisible(several); numbersChip.setManaged(several); }
     }
 
@@ -233,9 +221,10 @@ public final class ChatWindow {
         show(all.get((all.indexOf(hub) + 1) % all.size()));
     }
 
-    /** The menu on the chats list's heading: what the F-keys do, for someone using the mouse. */
+    /** The menu at the end of the filter chips: what the F-keys do, for someone using the mouse. */
     void mainMenu(javafx.scene.Node at) {
         var m = new ContextMenu();
+        m.setStyle(Theme.css(hub.colour()));
         var settings = new MenuItem("Settings");
         settings.setOnAction(e -> chatsgate.whatsappfx.ui.SettingsWindow.show(hub));
         var refresh = new MenuItem("Refresh");
@@ -246,19 +235,27 @@ public final class ChatWindow {
         close.setOnAction(e -> closeOfficial());
         m.getItems().addAll(settings, refresh, new javafx.scene.control.SeparatorMenuItem(), official, close);
         var b = at.localToScreen(at.getBoundsInLocal());
-        m.show(at, b.getMinX() - 150, b.getMaxY());
+        m.show(at, b.getMinX(), b.getMaxY());
     }
 
     /** The menu on the open chat's header. */
     void chatMenu(javafx.scene.Node at) {
         var m = new ContextMenu();
+        m.setStyle(Theme.css(hub.colour()));
         var older = new MenuItem("Older messages");
         older.setOnAction(e -> pane.older(status::setText));
         var refresh = new MenuItem("Refresh");
         refresh.setOnAction(e -> reload());
         var official = new MenuItem("Open this chat in the WhatsApp app");
         official.setOnAction(e -> openOfficial());
-        m.getItems().addAll(older, refresh, official);
+        var pictures = new MenuItem(pane.show.running() ? "Stop showing pictures (" + PicBar.KEY + ")" : "Show pictures (" + PicBar.KEY + ")");
+        pictures.setOnAction(e -> pane.show.toggle());
+        var always = new javafx.scene.control.CheckMenuItem("Always show pictures in this chat");
+        always.setSelected(pane.show.always.has(pane.jid));
+        always.setOnAction(e -> pane.show.always(always.isSelected()));
+        pictures.setDisable(pane.jid == null);
+        always.setDisable(pane.jid == null);
+        m.getItems().addAll(older, refresh, official, pictures, always);
         var b = at.localToScreen(at.getBoundsInLocal());
         m.show(at, b.getMinX() - 190, b.getMaxY());
     }
@@ -268,7 +265,7 @@ public final class ChatWindow {
         search.clear();
         pendingJid = jid;
         if (list.rows.stream().anyMatch(r -> r.jid.equals(jid))) { list.select(jid); pendingJid = null; }
-        pane.compose.requestFocus();
+        pane.compose.focus();
     }
 
     void reload() {
@@ -313,14 +310,46 @@ public final class ChatWindow {
             if (!got.isEmpty()) { attach(got); e.consume(); }
             return;
         }
-        if (c == KeyCode.ENTER && pane.compose.isFocused() && !e.isShiftDown() && pane.attach.pending()) { sendAttachments(); e.consume(); return; }
-        if (c == KeyCode.ENTER && pane.compose.isFocused() && !e.isShiftDown()) send();
-        else if (c == KeyCode.ENTER && pane.compose.isFocused()) pane.compose.insertText(pane.compose.getCaretPosition(), "\n");
-        else if (c == KeyCode.ENTER && search.isFocused() && list.selected() != null) pane.compose.requestFocus();
+        if (pane.emoji.isFocusWithin()) return; // the emoji panel's own keys: arrows, Enter, PgUp, PgDn
+        // Shift+F3 records a voice message (all twelve F-keys are taken); while one is recorded, Enter sends it from wherever the focus is
+        if (c == KeyCode.F3 && e.isShiftDown() && !e.isShortcutDown() && !e.isAltDown()) { voice.start(); e.consume(); return; }
+        if (c == KeyCode.ENTER && !e.isShiftDown() && voice.active()) { voice.send(); e.consume(); return; }
+        if (pane.select.key(e)) return; // the messages from the keyboard, and ticking them to forward (PRP 001A)
+        var inBox = pane.compose.focused();
+        // Enter while dictating stops it (its last words are still on their way) instead of sending half a sentence
+        if (c == KeyCode.ENTER && inBox && !e.isShiftDown() && pane.compose.busy()) { pane.compose.stop(); status.setText("Dictation stopped. Enter sends."); e.consume(); return; }
+        if (c == KeyCode.ENTER && inBox && !e.isShiftDown() && pane.attach.pending()) { sendAttachments(); e.consume(); return; }
+        if (c == KeyCode.ENTER && inBox && e.isShiftDown() && !pane.compose.newline()) return; // the editor makes the line break itself
+        if (c == KeyCode.ENTER && inBox && !e.isShiftDown()) send();
+        else if (c == KeyCode.ENTER && inBox) { }
+        else if (c == KeyCode.F7 && inBox && e.isShiftDown()) pane.compose.nextIssue();
+        else if (c == KeyCode.F8 && e.isShiftDown() && !e.isControlDown() && !e.isAltDown()) pane.show.toggle();
+        else if (c == KeyCode.ENTER && search.isFocused() && list.selected() != null) pane.compose.focus();
         else if ((c == KeyCode.UP || c == KeyCode.DOWN) && search.isFocused()) list.move(c == KeyCode.UP ? -1 : 1);
         else if (c == KeyCode.PAGE_UP || c == KeyCode.PAGE_DOWN) Flows.page(pane.view, c == KeyCode.PAGE_UP ? -1 : 1);
         else return;
         e.consume();
+    }
+
+    /** F7 and the phone in the chat's header: a voice call to the open chat. The call window opens from the engine. */
+    void placeCall() {
+        var jid = pane.jid;
+        if (jid == null) { status.setText("Choose a chat to call"); return; }
+        if (pane.group) { status.setText("Group calls are not built yet"); return; }
+        var engine = CallEngines.of(hub);
+        if (!engine.canPlace()) { status.setText(CallOps.why(hub)); return; }
+        hub.app.allow("place a call");
+        status.setText("Calling…");
+        Thread.ofVirtual().start(() -> {
+            try {
+                var s = engine.place(jid, false);
+                var who = CallOps.nameOf(hub, jid);
+                Platform.runLater(() -> { status.setText(""); CallWindow.show(hub, who, s); });
+            } catch (Exception e) {
+                var err = e.getMessage() == null ? e.toString() : e.getMessage();
+                Platform.runLater(() -> status.setText("Not called: " + err));
+            }
+        });
     }
 
     /** F6 and the paperclip: choose files to send to the open chat. */
@@ -337,21 +366,22 @@ public final class ChatWindow {
         if (files.isEmpty()) return;
         if (pane.jid == null) { status.setText("choose a chat first"); return; }
         pane.attach.set(files);
-        pane.compose.requestFocus();
+        pane.compose.focus();
         status.setText(files.size() + (files.size() == 1 ? " file" : " files") + " ready: Enter sends, Esc cancels");
     }
 
     void cancelAttach() {
         pane.attach.clear();
         status.setText("attachment cancelled");
-        pane.compose.requestFocus();
+        pane.compose.focus();
     }
 
     /** Enter with files waiting: the text in the box is the caption of the first; each file goes as its own message. */
     void sendAttachments() {
         var jid = pane.jid;
         var files = java.util.List.copyOf(pane.attach.files);
-        var caption = pane.compose.getText().strip();
+        var caption = pane.compose.outgoing();
+        var draft = pane.compose.draft();
         if (jid == null || files.isEmpty()) return;
         pane.attach.clear();
         pane.compose.clear();
@@ -370,7 +400,7 @@ public final class ChatWindow {
                 if (failed.isEmpty()) status.setText("sent");
                 else {
                     status.setText("NOT sent (" + String.join("; ", failed) + ")");
-                    if (!caption.isEmpty()) pane.compose.setText(caption);
+                    if (!caption.isEmpty()) pane.compose.restore(draft);
                 }
             });
             CompletableFuture.delayedExecutor(1500, TimeUnit.MILLISECONDS)
@@ -378,8 +408,18 @@ public final class ChatWindow {
         });
     }
 
+    /** The send arrow does what Enter in the box does: sends a voice message being recorded, stops dictation, sends files waiting, else the text. */
+    void sendButton() {
+        if (voice.active()) voice.send();
+        else if (pane.compose.busy()) { pane.compose.stop(); status.setText("Dictation stopped. Enter sends."); }
+        else if (pane.attach.pending()) sendAttachments();
+        else send();
+    }
+
+    /** Enter: what the box holds, as WhatsApp text; if it does not go, the box gets back exactly what it held. */
     void send() {
-        var text = pane.compose.getText().strip();
+        var text = pane.compose.outgoing();
+        var draft = pane.compose.draft();
         var jid = pane.jid;
         if (text.isEmpty() || jid == null) return;
         if (editing != null) {
@@ -414,7 +454,7 @@ public final class ChatWindow {
             var err = result;
             Platform.runLater(() -> {
                 status.setText(err == null ? "sent" : "NOT sent (" + err + "): the text is back in the box");
-                if (err != null) pane.compose.setText(text);
+                if (err != null) pane.compose.restore(draft);
             });
             // the connector echoes the sent message into the index a moment later
             CompletableFuture.delayedExecutor(1500, TimeUnit.MILLISECONDS)
@@ -469,16 +509,15 @@ public final class ChatWindow {
         var who = m.fromMe() ? "yourself" : m.who() == null ? "them" : m.who();
         var line = m.plain().replace('\n', ' ');
         pane.showContext("Replying to " + who + ":  " + (line.length() > 90 ? line.substring(0, 90) + "…" : line) + "      Esc cancels");
-        pane.compose.requestFocus();
+        pane.compose.focus();
     }
 
     void startEdit(Msg m) {
         replyTo = null;
         editing = m;
-        pane.compose.setText(m.plain());
-        pane.compose.positionCaret(pane.compose.getText().length());
+        pane.compose.set(m.plain());
         pane.showContext("Editing your message: Enter saves, Esc cancels");
-        pane.compose.requestFocus();
+        pane.compose.focus();
     }
 
     void cancelContext() {
@@ -497,18 +536,42 @@ public final class ChatWindow {
         write(on ? "starring" : "unstarring", () -> data.star(jid, m.id(), on), () -> pane.load(jid));
     }
 
+    /** The menu's "Delete for everyone…": asked first (Enter deletes, Esc keeps it), as WhatsApp asks. */
+    void confirmDelete(Msg m) {
+        if (DeleteAsk.confirmed(stage, m.plain())) deleteForEveryone(m);
+    }
+
+    /** One of our own messages, gone for everyone; WhatsApp's refusal (too old, offline) shows in the status line. */
+    void deleteForEveryone(Msg m) {
+        var jid = pane.jid;
+        var id = m.id();
+        if (jid == null || id == null) return;
+        write("deleting for everyone", () -> data.delete(jid, id), () -> {
+            pane.load(jid);
+            CompletableFuture.delayedExecutor(1500, TimeUnit.MILLISECONDS).execute(() -> Platform.runLater(() -> { if (OPEN.get(hub) == this) pane.newer(); }));
+        });
+    }
+
     void escape() {
+        if (voice.active()) { voice.cancel(); return; }
+        if (pane.emoji.isOpen()) { pane.toggleEmoji(); return; }
+        if (pane.select.escape()) return;
+        if (pane.compose.stop()) return; // dictation, or the suggestions after it, first (as in fxterm)
         if (pane.attach.pending()) { cancelAttach(); return; }
-        if (pane.context.isVisible()) { if (editing != null) pane.compose.clear(); cancelContext(); pane.compose.requestFocus(); }
-        else if (pane.compose.isFocused()) search.requestFocus();
+        if (pane.context.isVisible()) { if (editing != null) pane.compose.clear(); cancelContext(); pane.compose.focus(); }
+        else if (pane.compose.focused()) search.requestFocus();
         else if (!search.getText().isEmpty()) search.clear();
         else stage.close();
     }
 
     void release() { // closed: drop everything so the memory can be trimmed
+        voice.release();
+        pane.compose.close();
+        pane.show.close();
         data.close();
         stage.setScene(null);
         OPEN.remove(hub, this);
+        if (OPEN.isEmpty()) chatsgate.whatsappfx.ui.emoji.EmojiImages.release();
         chatsgate.whatsappfx.ui.App.trimWhenHidden();
         Log.info("chat window closed and released");
     }

@@ -4,7 +4,6 @@ import javafx.application.Platform;
 import javafx.scene.control.MenuItem;
 import javafx.scene.control.SeparatorMenuItem;
 import leasegate.frame.TaskbarTheme;
-import leasegate.tray.TrayMenu;
 import chatsgate.whatsappfx.ui.link.LinkWindow;
 import littlejlib.traynotify.BalloonSender;
 import chatsgate.whatsappfx.core.Log;
@@ -12,6 +11,7 @@ import chatsgate.whatsappfx.daemon.Accounts;
 import chatsgate.whatsappfx.daemon.Hub;
 import chatsgate.whatsappfx.daemon.Palette;
 import chatsgate.whatsappfx.ui.chat.ChatWindow;
+import chatsgate.whatsappfx.ui.theme.Theme;
 
 import java.awt.SystemTray;
 import java.awt.TrayIcon;
@@ -37,14 +37,14 @@ public final class Tray {
 
     final Accounts accounts;
     final TrayIcon icon;
-    final TrayMenu menu, chooser;
+    final TrayCard menu, chooser;
     volatile Runnable noticeAction;
     volatile long noticeAt;
 
     private Tray(Accounts accounts) {
         this.accounts = accounts;
-        this.menu = new TrayMenu(App.BRAND.icon(), App.BRAND.product(), App.BRAND.keepCase(), App.BRAND.color(), this::headline, this::items);
-        this.chooser = new TrayMenu(App.BRAND.icon(), App.BRAND.product(), App.BRAND.keepCase(), App.BRAND.color(), () -> "Which number?", this::choices);
+        this.menu = new TrayCard(App.BRAND.icon(), App.BRAND.product(), () -> accounts.primary().colour(), this::headline, this::items);
+        this.chooser = new TrayCard(App.BRAND.icon(), App.BRAND.product(), () -> accounts.primary().colour(), () -> "Which number?", this::choices);
         this.icon = new TrayIcon(App.BRAND.icons().tray(TaskbarTheme.readDark()), TIP);
         icon.setImageAutoSize(true);
         icon.addMouseListener(new MouseAdapter() {
@@ -104,7 +104,7 @@ public final class Tray {
     /** What a click on the icon asks, with several numbers: which one to open, or all of them. */
     List<MenuItem> choices() {
         var out = new ArrayList<MenuItem>();
-        for (var h : accounts.all()) out.add(item("Open  " + h.title() + "   ·   " + Palette.nameOf(h.colour()) + (h.ownUser() == null ? "   ·   not linked" : "   ·   +" + h.ownUser()), () -> ChatWindow.show(h)));
+        for (var h : accounts.all()) out.add(dot(item("Open  " + h.title() + "   ·   " + Palette.nameOf(h.colour()) + (h.ownUser() == null ? "   ·   not linked" : "   ·   +" + h.ownUser()), () -> ChatWindow.show(h)), h));
         out.add(new SeparatorMenuItem());
         out.add(item("Open all", Tray::openAll));
         return out;
@@ -139,7 +139,7 @@ public final class Tray {
             out.add(item("Link a device…", () -> LinkWindow.show(first), Boolean.TRUE.equals(first.status().get("loggedIn"))));
         } else {
             out.add(item("Open all chats", Tray::openAll));
-            for (var h : all) out.add(item("Open  " + h.title(), () -> ChatWindow.show(h)));
+            for (var h : all) out.add(dot(item("Open  " + h.title(), () -> ChatWindow.show(h)), h));
             for (var h : all) out.add(item("Settings  -  " + h.title() + "…", () -> SettingsWindow.show(h)));
             for (var h : all) if (!Boolean.TRUE.equals(h.status().get("loggedIn"))) out.add(item("Link  " + h.title() + "…", () -> LinkWindow.show(h)));
         }
@@ -148,6 +148,9 @@ public final class Tray {
                 ? item("Close WhatsApp app (gives its memory back)", () -> Thread.ofVirtual().start(OfficialApp::close))
                 : item("Open WhatsApp app", () -> OfficialApp.open(null)));
         out.add(new SeparatorMenuItem());
+        var theme = item("Theme", Theme::toggle);
+        theme.setUserData(TrayCard.THEME);
+        out.add(theme);
         out.add(item(accounts.walletOpen() ? "Command-line access (WALLET OPEN)…" : "Command-line access…", () -> CliAccessWindow.show(first)));
         out.add(item("Programs approved to use whatsappcli…", () -> new leasegate.ui.AccessListWindow<>(accounts.callers.engine, App.NO_PASSPHRASE, App.BRAND).show()));
         out.add(item(accounts.callers.approvals() == 0 ? "No program approvals to revoke" : "Revoke every program approval (" + accounts.callers.approvals() + ")", accounts.callers::revokeAll, accounts.callers.approvals() == 0));
@@ -155,9 +158,16 @@ public final class Tray {
         out.add(item(Sound.ringOn() ? "Ring for incoming calls: on" : "Ring for incoming calls: off", () -> Sound.ringOn(!Sound.ringOn())));
         out.add(item("Test notification", () -> testMessage(first)));
         out.add(item("Test call notification", () -> testCall(first)));
+        out.add(item("Check for updates", () -> SelfUpdate.run(line -> notice("WhatsappFx", line, null))));
         out.add(new SeparatorMenuItem());
-        out.add(item("Quit WhatsappFx (stops receiving)", Platform::exit));
+        out.add(item("Quit WhatsappFx (stops receiving)", () -> QuitAsk.quit(accounts)));
         return out;
+    }
+
+    /** A row for a number, with its colour as a dot before it. */
+    static MenuItem dot(MenuItem m, Hub h) {
+        m.setGraphic(Look.swatch(h.colour(), 10));
+        return m;
     }
 
     static MenuItem item(String text, Runnable action) {

@@ -37,12 +37,44 @@ public final class Sound {
         }
     }
 
+    /**
+     * The file for an event: the settings TOML override ({@code [sounds]} table), else the imported
+     * {@code <home>/sounds/<event>.wav}, else null (the caller uses its built-in chime).
+     */
+    static Path resolve(String event) {
+        try {
+            var o = chatsgate.whatsappfx.core.Config.load().sounds().get(event);
+            if (o != null && !o.isBlank() && Files.isRegularFile(Path.of(o))) return Path.of(o);
+        } catch (RuntimeException e) {
+            Log.warn("sound override unreadable: " + e);
+        }
+        return chatsgate.whatsappfx.wire.SoundImport.file(event);
+    }
+
+    /** One-shot sound for an event that has an imported or configured file; silent when it has none (the built-in chimes cover message-in only). */
+    public static void play(String event) {
+        if (!on()) return;
+        var f = resolve(event);
+        if (f == null) return;
+        Thread.ofVirtual().name("sound-" + event).start(() -> {
+            try {
+                var clip = AudioSystem.getClip();
+                clip.open(AudioSystem.getAudioInputStream(f.toFile()));
+                clip.addLineListener(ev -> { if (ev.getType() == LineEvent.Type.STOP) clip.close(); });
+                clip.start();
+            } catch (Exception | LinkageError e) {
+                Log.warn("no sound " + event + ": " + e);
+            }
+        });
+    }
+
     /** Off the calling thread, and never throws: a machine without a sound device just stays quiet. */
     public static void chime() {
         if (!on()) return;
         Thread.ofVirtual().name("chime").start(() -> {
             try {
-                var in = Files.isRegularFile(CUSTOM) ? AudioSystem.getAudioInputStream(CUSTOM.toFile()) : synth();
+                var f = resolve("message-in");
+                var in = f != null ? AudioSystem.getAudioInputStream(f.toFile()) : Files.isRegularFile(CUSTOM) ? AudioSystem.getAudioInputStream(CUSTOM.toFile()) : synth();
                 var clip = AudioSystem.getClip();
                 clip.open(in);
                 clip.addLineListener(ev -> { if (ev.getType() == LineEvent.Type.STOP) clip.close(); });
@@ -90,7 +122,8 @@ public final class Sound {
         if (!ringOn()) return r;
         Thread.ofVirtual().name("ring").start(() -> {
             try {
-                var in = Files.isRegularFile(RING_CUSTOM) ? AudioSystem.getAudioInputStream(RING_CUSTOM.toFile()) : ringtone();
+                var f = resolve("call-ring");
+                var in = f != null ? AudioSystem.getAudioInputStream(f.toFile()) : Files.isRegularFile(RING_CUSTOM) ? AudioSystem.getAudioInputStream(RING_CUSTOM.toFile()) : ringtone();
                 var clip = AudioSystem.getClip();
                 clip.open(in);
                 r.clip = clip;

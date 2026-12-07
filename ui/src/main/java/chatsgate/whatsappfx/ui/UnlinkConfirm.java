@@ -36,11 +36,10 @@ final class UnlinkConfirm {
         stage.setResizable(false);
         stage.setOnHidden(e -> OPEN.remove(hub));
 
-        var accent = Look.hex(javafx.scene.paint.Color.web(hub.colour()));
         var number = hub.ownUser() == null ? "(not linked)" : "+" + hub.ownUser();
         var swatch = Look.swatch(hub.colour(), 22);
         var head = new Label("Unlink this number?");
-        head.setStyle("-fx-text-fill: white; -fx-font-size: 20px; -fx-font-weight: bold;");
+        head.setStyle("-fx-text-fill: -wa-text; -fx-font-size: 20px; -fx-font-weight: bold;");
         var top = new HBox(10, swatch, head);
         top.setAlignment(Pos.CENTER_LEFT);
 
@@ -50,15 +49,15 @@ final class UnlinkConfirm {
                 line("Colour", Palette.nameOf(hub.colour())));
         var warn = new Label("This also removes the link on the phone. Only the phone can link it again, and that costs a full history sync.");
         warn.setWrapText(true);
-        warn.setStyle("-fx-text-fill: #d8d9d9; -fx-font-size: 13px;");
+        warn.setStyle("-fx-text-fill: -wa-text; -fx-font-size: 13px;");
 
         var cancel = new Button("Cancel");
         var unlink = new Button("Unlink");
         for (var b : new Button[]{cancel, unlink}) b.setStyle("-fx-font-size: 14px; -fx-padding: 6 22 6 22; -fx-cursor: hand;");
-        cancel.setStyle(cancel.getStyle() + " -fx-background-color: " + accent + "; -fx-text-fill: " + Look.hex(Look.textOn(javafx.scene.paint.Color.web(hub.colour()))) + ";");
-        unlink.setStyle(unlink.getStyle() + " -fx-background-color: #5a2424; -fx-text-fill: white;");
+        cancel.setStyle(cancel.getStyle() + " -fx-background-color: linear-gradient(to bottom, -wa-accent-top, -wa-accent); -fx-text-fill: -wa-on-accent; -fx-background-radius: 6;");
+        unlink.setStyle(unlink.getStyle() + " -fx-background-color: -wa-danger; -fx-text-fill: -wa-danger-text; -fx-background-radius: 6;");
         var hint = new Label("Focus is on Cancel. Tab or an arrow moves to Unlink, Enter chooses, Esc cancels.");
-        hint.setStyle("-fx-text-fill: #8a8b8b; -fx-font-size: 12px;");
+        hint.setStyle("-fx-text-fill: -wa-muted; -fx-font-size: 12px;");
         var spacer = new Region();
         HBox.setHgrow(spacer, javafx.scene.layout.Priority.ALWAYS);
         for (var b : new Button[]{cancel, unlink}) b.setMinWidth(Region.USE_PREF_SIZE);
@@ -67,12 +66,12 @@ final class UnlinkConfirm {
 
         var box = new VBox(14, top, facts, warn, hint, buttons);
         box.setPadding(new Insets(20, 24, 18, 24));
-        box.setStyle("-fx-background-color: #161717;");
+        box.setStyle("-fx-background-color: -wa-chat-top;");
         box.setPrefWidth(620);
         // Look.dress sets the style of the root it is given, so the background sits one level in
         var root = new javafx.scene.layout.StackPane(box);
 
-        var scene = new Scene(root, javafx.scene.paint.Color.web("#161717"));
+        var scene = new Scene(root, javafx.scene.paint.Color.web(chatsgate.whatsappfx.ui.theme.Theme.role(hub.colour(), "chat")));
         stage.setScene(scene);
         cancel.setOnAction(e -> stage.close());
         unlink.setOnAction(e -> { stage.close(); yes.run(); });
@@ -93,9 +92,9 @@ final class UnlinkConfirm {
     private static HBox line(String name, String value) {
         var n = new Label(name);
         n.setMinWidth(70);
-        n.setStyle("-fx-text-fill: #8a8b8b; -fx-font-size: 14px;");
+        n.setStyle("-fx-text-fill: -wa-muted; -fx-font-size: 14px;");
         var v = new Label(value);
-        v.setStyle("-fx-text-fill: white; -fx-font-size: 14px; -fx-font-weight: bold;");
+        v.setStyle("-fx-text-fill: -wa-text; -fx-font-size: 14px; -fx-font-weight: bold;");
         return new HBox(8, n, v);
     }
 }

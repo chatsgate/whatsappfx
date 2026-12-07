@@ -1,0 +1,66 @@
+package chatsgate.whatsappfx.ui.chat;
+
+import javafx.geometry.Insets;
+import javafx.geometry.Pos;
+import javafx.scene.Node;
+import javafx.scene.control.Label;
+import javafx.scene.control.TextField;
+import javafx.scene.layout.*;
+
+import java.util.function.Consumer;
+
+/**
+ * The chat list column under the bar: the search box right under it (as Vivaldi's address field), the filter chips with new chat
+ * and the menu at the end of their row (the old "Personal" heading and its buttons are gone), then the list.
+ */
+final class ChatColumn {
+
+    private ChatColumn() {}
+
+    static VBox of(TextField search, ChatList list, Runnable newChat, Consumer<Node> menu) {
+        var chips = new HBox(6);
+        chips.setAlignment(Pos.CENTER_LEFT);
+        chips.setPadding(new Insets(4, 8, 8, 12));
+        var filters = new java.util.ArrayList<Label>();
+        for (var c : new String[][]{{"all", "All"}, {"unread", "Unread"}, {"groups", "Groups"}}) {
+            var chip = new Label(c[1]);
+            chip.getStyleClass().add("filter-chip");
+            if (c[0].equals("all")) chip.getStyleClass().add("on");
+            chip.setMinWidth(Region.USE_PREF_SIZE);
+            chip.setOnMouseClicked(e -> {
+                list.chip(c[0]);
+                for (var n : filters) n.getStyleClass().remove("on");
+                chip.getStyleClass().add("on");
+            });
+            filters.add(chip);
+        }
+        var grow = new Region();
+        HBox.setHgrow(grow, Priority.ALWAYS);
+        var add = Icons.button("plus", 18, "ink-on-accent", "New chat: type a name (F2)");
+        add.getStyleClass().add("new-chat-button");
+        square(add, 34);
+        add.setOnMouseClicked(e -> newChat.run());
+        var more = Icons.button("more", 20, "ink-text", "Menu");
+        more.setOnMouseClicked(e -> menu.accept(more));
+        square(more, 34);
+        chips.getChildren().addAll(filters);
+        chips.getChildren().addAll(grow, add, more);
+        search.getStyleClass().add("search-box");
+        var glass = Icons.of("search", 18, "ink-frame");
+        glass.setMouseTransparent(true);
+        var find = new StackPane(search, glass);
+        StackPane.setAlignment(glass, Pos.CENTER_LEFT);
+        StackPane.setMargin(glass, new Insets(0, 0, 0, 14));
+        var side = new VBox(0, find, chips, list.view);
+        VBox.setMargin(find, new Insets(4, 12, 6, 12));
+        VBox.setVgrow(list.view, Priority.ALWAYS);
+        side.getStyleClass().add("side");
+        return side;
+    }
+
+    static void square(Region r, double size) {
+        r.setMinSize(size, size);
+        r.setPrefSize(size, size);
+        r.setMaxSize(size, size);
+    }
+}

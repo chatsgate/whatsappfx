@@ -46,8 +46,10 @@ public final class SettingsWindow {
         NUMBER("This number", "Its name and colour; add another number"),
         PROGRAMS("Command line", "Programs approved to use whatsappcli"),
         ATTACHMENTS("Attachments", "What was filed, and where"),
-        GENERAL("General", "Start at logon, sounds"),
-        ABOUT("About", "Version, data, licences");
+        GOOGLE("Google contacts", "Names from your address book"),
+        CALLS("Calls and transcription", "Calls on this PC, transcription, keys"),
+        GENERAL("General", "Theme, start at logon, sounds"),
+        ABOUT("About", "Version, updates, data, licences");
 
         final String title, sub;
 
@@ -66,9 +68,15 @@ public final class SettingsWindow {
     List<Act> acts = List.of();
     String status = "";
     long removeAsked;
+    int googleSel;
 
     static boolean isOpen() {
         return !OPEN.isEmpty();
+    }
+
+    /** This number's open settings window, or null. */
+    static SettingsWindow window(Hub hub) {
+        return OPEN.get(hub);
     }
 
     /** FX thread. Opens this number's settings window, or brings it forward. */
@@ -178,14 +186,18 @@ public final class SettingsWindow {
             case NUMBER -> NumberSection.build(this, rows, list);
             case PROGRAMS -> programs(s, rows, list);
             case ATTACHMENTS -> attachments(s, rows, list);
+            case GOOGLE -> google(rows, list);
+            case CALLS -> CallsSection.build(this, rows, list);
             case GENERAL -> general(s, rows, list);
             case ABOUT -> about(rows, list);
         }
         acts = List.copyOf(list);
         content.getChildren().setAll(rows);
-        var keys = new FKeys().dark();
-        for (var a : acts) keys.bind(a.key(), a.label(), "#aab4ba", a.run());
-        keys.bind(KeyCode.ESCAPE, "Close", "#aab4ba", stage::hide);
+        var dark = chatsgate.whatsappfx.ui.theme.Theme.dark();
+        var keys = dark ? new FKeys().dark() : new FKeys();
+        var ink = dark ? "#aab4ba" : "#46484c";
+        for (var a : acts) keys.bind(a.key(), a.label(), ink, a.run());
+        keys.bind(KeyCode.ESCAPE, "Close", ink, stage::hide);
         legend.getChildren().setAll(keys.bar);
     }
 
@@ -225,15 +237,114 @@ public final class SettingsWindow {
         acts.add(new Act(KeyCode.F9, "Change folder", this::chooseMediaFolder));
     }
 
+    /** Names from Google address books (PRP 000S): the person's own credentials.json, any number of accounts, a cached copy matched by phone number. */
+    void google(List<Node> rows, List<Act> acts) {
+        var g = chatsgate.whatsappfx.core.google.GoogleContacts.shared();
+        var list = g.accounts();
+        if (googleSel >= list.size()) googleSel = 0;
+        rows.add(row("Credentials", g.hasCredentials() ? "credentials.json chosen (client " + g.clientId() + ")"
+                : "Not chosen. Create a Desktop-app OAuth client in your own Google Cloud project, download its credentials.json and choose it with F2 (the README's \"Contact names from Google\" says how)", null, !g.hasCredentials()));
+        if (list.isEmpty()) rows.add(row("Accounts", "None yet. Press F4 to sign in to a Google account in your browser", null, false));
+        for (var i = 0; i < list.size(); i++) {
+            var a = list.get(i);
+            var sync = a.lastSyncAt == 0 ? "never synced" : "synced " + StatusText.human((System.currentTimeMillis() - a.lastSyncAt) / 1000) + " ago";
+            rows.add(row((i == googleSel ? "> " : "") + (a.email == null ? a.id : a.email),
+                    a.contacts + " contacts, " + a.numbers + " numbers; " + sync + "; " + a.lastStatus + (a.includeOther ? "; with other contacts" : ""), null, !"ok".equals(a.lastStatus)));
+        }
+        rows.add(row("Matching", "By phone number. Numbers written the national way need your country code: "
+                + (hub.config.googleDefaultCountry().isBlank() ? "not set (F9)" : "+" + hub.config.googleDefaultCountry()) + ". Names: Google, then your WhatsApp saved name, then ~their own name, then the number", null, false));
+        rows.add(row("Other contacts", "People you only emailed: " + (hub.config.googleOtherContacts() ? "on" : "off") + " for accounts added from now on (F3)", null, false));
+        acts.add(new Act(KeyCode.F2, "Choose credentials.json", this::chooseCredentials));
+        acts.add(new Act(KeyCode.F4, "Add account", this::addGoogle));
+        if (!list.isEmpty()) {
+            acts.add(new Act(KeyCode.F5, "Remove selected", () -> { g.removeAccount(list.get(googleSel).id); googleSel = 0; say("Account removed and its cache deleted."); refresh(); }));
+            acts.add(new Act(KeyCode.F6, "Next account", () -> { googleSel = (googleSel + 1) % list.size(); refresh(); }));
+            acts.add(new Act(KeyCode.F7, "Sync now", () -> {
+                say("Syncing …");
+                Thread.ofVirtual().start(() -> { var r = g.syncAll(); Platform.runLater(() -> { say(r); refresh(); }); });
+            }));
+        }
+        acts.add(new Act(KeyCode.F3, "Other contacts on/off", () -> { hub.config.googleOtherContacts(!hub.config.googleOtherContacts()); refresh(); }));
+        acts.add(new Act(KeyCode.F9, "Country code", this::askCountry));
+    }
+
+    void chooseCredentials() {
+        var chooser = new javafx.stage.FileChooser();
+        chooser.setTitle("Your Google OAuth client file (credentials.json)");
+        chooser.getExtensionFilters().add(new javafx.stage.FileChooser.ExtensionFilter("JSON", "*.json"));
+        var f = chooser.showOpenDialog(stage);
+        if (f == null) { say("Credentials unchanged."); return; }
+        try {
+            chatsgate.whatsappfx.core.google.GoogleContacts.shared().setCredentials(f.toPath());
+            say("Credentials saved in the app's folder. Now add an account (F4).");
+        } catch (Exception e) {
+            say("Not used: " + e.getMessage());
+        }
+        refresh();
+    }
+
+    void addGoogle() {
+        var g = chatsgate.whatsappfx.core.google.GoogleContacts.shared();
+        if (!g.hasCredentials()) { say("Choose your credentials.json first (F2)."); return; }
+        say("Your browser opens to sign in to Google; finish there (up to 5 minutes) …");
+        Thread.ofVirtual().start(() -> {
+            try {
+                var a = g.addAccount(hub.config.googleOtherContacts(), chatsgate.whatsappfx.core.google.GoogleOAuth::openBrowser);
+                Platform.runLater(() -> { say("Added " + a.email + ": " + a.lastStatus + ", " + a.contacts + " contacts."); refresh(); });
+            } catch (Exception e) {
+                Log.warn("google sign-in failed: " + e.getMessage());
+                Platform.runLater(() -> { say("Sign-in did not finish: " + e.getMessage()); refresh(); });
+            }
+        });
+    }
+
+    void askCountry() {
+        var d = new javafx.scene.control.TextInputDialog(hub.config.googleDefaultCountry());
+        d.initOwner(stage);
+        d.setTitle("Country code");
+        d.setHeaderText("Calling code for numbers saved without one, no plus (91, 44, 1 ...). Blank skips them.");
+        d.showAndWait().ifPresent(v -> {
+            hub.config.googleDefaultCountry(v);
+            chatsgate.whatsappfx.core.google.GoogleContacts.shared().defaultCountry(v);
+            say("Country code set. Press F7 to sync again so numbers are re-read.");
+            refresh();
+        });
+    }
+
     void general(Map<String, Object> s, List<Node> rows, List<Act> acts) {
+        ThemeRow.add(this, rows, acts);
         var auto = Boolean.TRUE.equals(s.get("autostart"));
         rows.add(row("Start at logon", auto ? "On, in the tray" : "Off: a PC offline for about 14 days is unlinked by WhatsApp", toggle(auto, this::toggleAutostart), !auto));
         rows.add(row("Sound for new messages", "A short chime when a message arrives", toggle(Sound.on(), () -> { Sound.on(!Sound.on()); refresh(); }), false));
         rows.add(row("Ring for incoming calls", "Rings until you accept or reject", toggle(Sound.ringOn(), () -> { Sound.ringOn(!Sound.ringOn()); refresh(); }), false));
+        rows.add(row("Calls and transcription", "Calls on this PC, live transcription, recording, the language and the Deepgram and Groq keys have a section of their own (Down to it).", null, false));
         acts.add(new Act(KeyCode.F7, "Start at logon on/off", this::toggleAutostart));
         acts.add(new Act(KeyCode.F3, "Sound on/off", () -> { Sound.on(!Sound.on()); refresh(); }));
-        rows.add(row("Add a number", "Another phone number in its own window and colour (up to " + chatsgate.whatsappfx.daemon.Accounts.MAX + "). Press F6: its window opens with a QR to scan from that phone", null, false));
-        acts.add(new Act(KeyCode.F6, "Add a number", this::addNumber));
+        rows.add(row("WhatsApp sounds", "Use the sounds of the WhatsApp Desktop installed on this PC (copied to your own sounds folder, never shipped). F8 imports; 'whatsappcli sounds reset' goes back to the built-in chimes", null, false));
+        acts.add(new Act(KeyCode.F8, "Import WhatsApp sounds", this::importSounds));
+        rows.add(row("Add a number", "Another phone number in its own window and colour (up to " + chatsgate.whatsappfx.daemon.Accounts.MAX + "). Press F4: its window opens with a QR to scan from that phone", null, false));
+        acts.add(new Act(KeyCode.F4, "Add a number", this::addNumber));
+    }
+
+    /** Same as {@code whatsappcli sounds import}: pure file work, off the FX thread. */
+    void importSounds() {
+        Thread.ofVirtual().start(() -> {
+            String msg;
+            try {
+                var cs = chatsgate.whatsappfx.wire.SoundImport.find(chatsgate.whatsappfx.wire.SoundImport.defaultRoots());
+                var m = chatsgate.whatsappfx.wire.SoundImport.autoMap(cs);
+                if (m.isEmpty()) msg = "No WhatsApp sounds found on this PC. Point at a folder with: whatsappcli sounds import --from <folder>";
+                else {
+                    var sb = new StringBuilder();
+                    for (var e : m.entrySet()) sb.append(chatsgate.whatsappfx.wire.SoundImport.install(e.getKey(), e.getValue())).append("; ");
+                    msg = sb.toString();
+                }
+            } catch (Exception e) {
+                msg = "Sounds not imported: " + e.getMessage();
+            }
+            var out = msg;
+            javafx.application.Platform.runLater(() -> say(out));
+        });
     }
 
     /** A new number, named and coloured by default; its window opens unlinked with the QR (App opens it when the number is added). */
@@ -249,6 +360,8 @@ public final class SettingsWindow {
 
     void about(List<Node> rows, List<Act> acts) {
         rows.add(row("WhatsappFx " + chatsgate.whatsappfx.wire.Version.current(), "An opensource alternative to WhatsApp. It is an unofficial client and is not affiliated with WhatsApp.", null, false));
+        rows.add(row("Updates", "F5 checks for a newer release and installs it, for whatsappfx and whatsappcli (the new version starts next time). The tray menu has it too.", null, false));
+        acts.add(new Act(KeyCode.F5, "Check for updates", () -> SelfUpdate.run(this::say)));
         rows.add(row("Data", chatsgate.whatsappfx.wire.Paths2.home().toString(), null, false));
         rows.add(row("Licences", "The app is Apache-2.0; the connector is GPL-3.0 because it links the Signal protocol library.", null, false));
         acts.add(new Act(KeyCode.F8, "Copy state", this::copy));

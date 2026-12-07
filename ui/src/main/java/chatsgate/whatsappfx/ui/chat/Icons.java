@@ -26,14 +26,26 @@ public final class Icons {
             Map.entry("attach", "M16.5 6v11.5c0 2.21-1.79 4-4 4s-4-1.79-4-4V5c0-1.38 1.12-2.5 2.5-2.5s2.5 1.12 2.5 2.5v10.5c0 .55-.45 1-1 1s-1-.45-1-1V6H10v9.5c0 1.38 1.12 2.5 2.5 2.5s2.5-1.12 2.5-2.5V5c0-2.21-1.79-4-4-4S7 2.79 7 5v12.5c0 3.04 2.46 5.5 5.5 5.5s5.5-2.46 5.5-5.5V6h-1.5z"),
             Map.entry("emoji", "M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zm3.5-9c.83 0 1.5-.67 1.5-1.5S16.33 8 15.5 8 14 8.67 14 9.5s.67 1.5 1.5 1.5zm-7 0c.83 0 1.5-.67 1.5-1.5S9.33 8 8.5 8 7 8.67 7 9.5 7.67 11 8.5 11zm3.5 6.5c2.33 0 4.31-1.46 5.11-3.5H6.89c.8 2.04 2.78 3.5 5.11 3.5z"),
             Map.entry("mic", "M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3zm5.3-3c0 3-2.54 5.1-5.3 5.1S6.7 14 6.7 11H5c0 3.41 2.72 6.23 6 6.72V21h2v-3.28c3.28-.48 6-3.3 6-6.72h-1.7z"),
+            Map.entry("bin", "M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"),
             Map.entry("send", "M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"),
+            Map.entry("plus", "M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"),
             Map.entry("settings", "M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"));
 
     /** An icon of {@code size} pixels in {@code color}. */
     public static Node of(String name, double size, Color color) {
+        return of(name, size, color, null);
+    }
+
+    /** An icon in a colour of the theme: {@code ink} is a style class of chat.css (ink-text, ink-muted, ink-frame, ink-accent, ink-on-accent). */
+    public static Node of(String name, double size, String ink) {
+        return of(name, size, Color.GRAY, ink);
+    }
+
+    static Node of(String name, double size, Color color, String ink) {
         var p = new SVGPath();
         p.setContent(PATHS.get(name));
         p.setFill(color);
+        if (ink != null) p.getStyleClass().add(ink);
         var scale = size / 24.0;
         p.setScaleX(scale);
         p.setScaleY(scale);
@@ -54,6 +66,7 @@ public final class Icons {
         button.setOpacity(0.5);
         var strike = new javafx.scene.shape.Line(0, 20, 20, 0);
         strike.setStroke(Color.web("#e5534b"));
+        strike.getStyleClass().add("ink-strike");
         strike.setStrokeWidth(2.4);
         strike.setStrokeLineCap(javafx.scene.shape.StrokeLineCap.ROUND);
         button.getChildren().add(strike);
@@ -62,13 +75,22 @@ public final class Icons {
 
     /** Fills an icon (as {@link #of} or {@link #button} made it) with the window's accent: a colour name resolved against the window's root, so it follows a change of colour. */
     public static void accent(Node icon) {
-        if (icon instanceof SVGPath p) p.setStyle("-fx-fill: -wa-accent;");
+        if (icon instanceof SVGPath p) p.setStyle("-fx-fill: -wa-accent-ink;");
         else if (icon instanceof javafx.scene.Parent parent) for (var n : parent.getChildrenUnmodifiable()) accent(n);
     }
 
     /** A round button the size of WhatsApp's header buttons: the icon in the middle, a soft circle under the pointer. */
     public static StackPane button(String name, double icon, Color color, String tip) {
-        var b = new StackPane(of(name, icon, color));
+        return button(of(name, icon, color), tip);
+    }
+
+    /** The same in a colour of the theme (see {@link #of(String, double, String)}). */
+    public static StackPane button(String name, double icon, String ink, String tip) {
+        return button(of(name, icon, ink), tip);
+    }
+
+    static StackPane button(Node icon, String tip) {
+        var b = new StackPane(icon);
         b.getStyleClass().add("icon-button");
         b.setMinSize(40, 40);
         b.setPrefSize(40, 40);

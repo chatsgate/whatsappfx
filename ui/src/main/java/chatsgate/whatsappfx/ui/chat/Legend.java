@@ -31,7 +31,10 @@ final class Legend {
         k.getStyleClass().add("fkey-key");
         var l = new Label(label);
         l.getStyleClass().add("fkey-label");
+        k.setMinWidth(javafx.scene.layout.Region.USE_PREF_SIZE);
+        l.setMinWidth(javafx.scene.layout.Region.USE_PREF_SIZE);
         var chip = new HBox(6, k, l);
+        chip.setMinWidth(javafx.scene.layout.Region.USE_PREF_SIZE);
         chip.setAlignment(Pos.CENTER_LEFT);
         chip.getStyleClass().add("fkey");
         chip.setOnMouseClicked(e -> action.run());

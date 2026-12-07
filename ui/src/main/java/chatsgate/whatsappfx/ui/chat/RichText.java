@@ -19,7 +19,7 @@ import java.util.regex.Pattern;
 final class RichText extends TextFlow {
 
     static final Pattern LINK = Pattern.compile("(?i)\\b(?:https?://|www\\.)[^\\s<>\"]+");
-    static final String ACCENT = "-fx-fill: #53bdeb;";
+    static final String ACCENT = "-fx-fill: -wa-link;";
 
     /** Links open on a click only in a message; a one-line snippet in the chat list is for choosing the chat. */
     final boolean clickable;
@@ -39,7 +39,13 @@ final class RichText extends TextFlow {
     }
 
     RichText set(String s, String style) {
-        var base = "-fx-fill: -wa-text; " + style;
+        getChildren().setAll(nodes(s, style, clickable));
+        return this;
+    }
+
+    /** The runs of {@code s}: emoji in their font, links (clickable or not), mentions in the mention colour. */
+    static List<Node> nodes(String s, String style, boolean clickable) {
+        var base = "-fx-fill: -wa-body; " + style;
         var out = new ArrayList<Node>();
         var text = s == null ? "" : s;
         int at = 0;
@@ -52,8 +58,7 @@ final class RichText extends TextFlow {
             at = close + 1;
         }
         if (out.isEmpty()) out.addAll(Emoji.texts("", base));
-        getChildren().setAll(out);
-        return this;
+        return out;
     }
 
     /** Plain runs, with every link made a clickable run of its own. */

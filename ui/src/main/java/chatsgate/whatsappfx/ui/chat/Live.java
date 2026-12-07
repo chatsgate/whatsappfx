@@ -5,6 +5,7 @@ import javafx.application.Platform;
 import chatsgate.whatsappfx.core.Json;
 import chatsgate.whatsappfx.daemon.Calls;
 import chatsgate.whatsappfx.daemon.Hub;
+import chatsgate.whatsappfx.daemon.Mutes;
 
 import java.util.LinkedHashSet;
 import java.util.Map;
@@ -56,12 +57,15 @@ public final class Live {
             if (chat == null || chat.equals("status@broadcast")) return;
             var incoming = !Boolean.TRUE.equals(bool(d, "fromMe")) && "live".equals(Json.str(d, "source"));
             var recent = System.currentTimeMillis() / 1000 - num(d, "ts") < MAX_AGE_S;
-            var from = incoming && recent ? Calls.callerName(hub, d) : null; // an index read: not on the FX thread
-            var text = from == null ? null : preview(d);
+            var kind = Notable.of(d);
+            // a muted chat counts its unread messages but raises no notice and no sound (index reads: not on the FX thread)
+            var tell = incoming && recent && kind != Notable.QUIET && !Mutes.muted(hub, chat);
+            var from = tell ? Calls.callerName(hub, d) : null;
+            var text = from == null ? null : kind == Notable.REACTION ? Notable.reaction(d) : preview(d);
             Platform.runLater(() -> {
                 var w = ChatWindow.current(hub);
                 var looking = w != null && w.stage.isFocused() && chat.equals(w.pane.jid);
-                if (incoming && !looking) live.fresh.merge(chat, 1, Integer::sum);
+                if (incoming && kind == Notable.CONTENT && !looking) live.fresh.merge(chat, 1, Integer::sum);
                 if (w != null) w.live(chat);
                 if (from != null && !looking) live.notice(chat, from, text, notice);
             });
@@ -76,6 +80,12 @@ public final class Live {
     public void read(String jid) {
         seen.add(jid);
         fresh.remove(jid);
+    }
+
+    /** A call's state changed: its row in an open chat is redrawn (ringing, then missed or answered with its length). */
+    public static void callChanged(Hub hub, String chat) {
+        if (chat == null) return;
+        Platform.runLater(() -> { var w = ChatWindow.current(hub); if (w != null) w.live(chat); });
     }
 
     /**

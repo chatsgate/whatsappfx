@@ -1,48 +1,84 @@
 package chatsgate.whatsappfx.ui.chat;
 
 import javafx.geometry.Pos;
+import javafx.scene.Group;
+import javafx.scene.image.ImageView;
 import javafx.scene.layout.StackPane;
 import javafx.scene.paint.Color;
 import javafx.scene.shape.Circle;
-import javafx.scene.text.Font;
-import javafx.scene.text.FontWeight;
-import javafx.scene.text.Text;
+import javafx.scene.shape.Ellipse;
 
-/** Initials on a circle whose colour comes from the jid, so a person keeps one colour. Groups get a muted circle. */
+/**
+ * A round avatar the way WhatsApp draws it: the chat's profile picture or group icon cropped to a circle, and until one is there (or
+ * when there is none, or it is hidden from us) the default silhouette, a person or, for a group, two people, on a grey disc.
+ */
 final class Avatar extends StackPane {
 
+    /** Kept for the sender names in a group, which are coloured per person. */
     static final String[] COLORS = {"#2f8f7a", "#3b7dd8", "#c0607a", "#b9853a", "#7a62c9", "#4b9a4f", "#c46a3c"};
-    static final String GROUP = "#3c4a52";
+    static final Color DISC = Color.web("#6a7175");
+    static final Color FIGURE = Color.web("#d1d7db");
 
-    final Circle back;
-    final Text initials = new Text();
+    private final double size;
+    private final Pictures pictures;
+    private final Circle back;
+    private final Group person;
+    private final Group people;
+    private final ImageView photo = new ImageView();
+    /** The chat this avatar is showing now; a picture that arrives for another one (the cell was reused) is ignored. */
+    private String shown;
 
-    Avatar(double size) {
+    Avatar(double size, Pictures pictures) {
+        this.size = size;
+        this.pictures = pictures;
         setMinSize(size, size);
         setPrefSize(size, size);
         setMaxSize(size, size);
         setAlignment(Pos.CENTER);
-        back = new Circle(size / 2);
-        initials.setFont(Font.font("Segoe UI", FontWeight.BOLD, size * 0.38));
-        initials.setFill(Color.web("#f2f5f6"));
-        getChildren().addAll(back, initials);
+        back = new Circle(size / 2, DISC);
+        back.getStyleClass().add("avatar-disc");
+        person = figure(0, 1.0);
+        people = new Group(figure(-0.17, 0.78), figure(0.17, 0.78));
+        photo.setFitWidth(size);
+        photo.setFitHeight(size);
+        photo.setPreserveRatio(false);
+        photo.setSmooth(true);
+        photo.setClip(new Circle(size / 2, size / 2, size / 2));
+        photo.setVisible(false);
+        photo.setManaged(false);
+        // one clip for the figures: nothing of a shoulder sticks out past the disc
+        var figures = new javafx.scene.layout.Pane(person, people);
+        figures.setPrefSize(size, size);
+        figures.setMaxSize(size, size);
+        figures.setClip(new Circle(size / 2, size / 2, size / 2));
+        getChildren().addAll(back, figures, photo);
     }
 
+    /** A head and shoulders, {@code dx} of the size to the side, {@code scale} of the full figure. */
+    private Group figure(double dx, double scale) {
+        var head = new Circle(size * (0.5 + dx), size * (0.5 - 0.12 * scale), size * 0.15 * scale, FIGURE);
+        var body = new Ellipse(size * (0.5 + dx), size * (0.5 + 0.30 + (1 - scale) * 0.1), size * 0.30 * scale, size * 0.22 * scale);
+        body.setFill(FIGURE);
+        head.getStyleClass().add("avatar-figure");
+        body.getStyleClass().add("avatar-figure");
+        return new Group(body, head);
+    }
+
+    /** {@code label} is no longer drawn (the silhouette replaces the initials) and stays only so callers need not change. */
     Avatar set(String label, String jid, boolean group) {
-        initials.setText(initials(label));
-        back.setFill(Color.web(group ? GROUP : COLORS[Math.floorMod(jid == null ? 0 : jid.hashCode(), COLORS.length)]));
-        return this;
-    }
-
-    static String initials(String label) {
-        if (label == null || label.isBlank()) return "";
-        var s = new StringBuilder();
-        for (var w : label.strip().split("\\s+")) {
-            if (s.length() < 2 && Character.isLetterOrDigit(w.codePointAt(0))) {
-                s.appendCodePoint(Character.toUpperCase(w.codePointAt(0)));
-            }
+        shown = jid;
+        photo.setVisible(false);
+        photo.setImage(null);
+        person.setVisible(!group);
+        people.setVisible(group);
+        if (pictures != null && jid != null) {
+            pictures.load(jid, img -> {
+                if (jid.equals(shown)) {
+                    photo.setImage(img);
+                    photo.setVisible(true);
+                }
+            });
         }
-        if (s.isEmpty()) return label.strip().startsWith("+") ? "#" : label.strip().substring(0, 1);
-        return s.toString();
+        return this;
     }
 }

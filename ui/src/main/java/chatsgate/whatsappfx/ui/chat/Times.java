@@ -6,6 +6,7 @@ import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 
 /** Times the way WhatsApp shows them: a clock for today, then Yesterday, a weekday, a date. ts is in seconds. */
 final class Times {
@@ -47,14 +48,21 @@ final class Times {
         return LONG.format(d);
     }
 
-    /** The same messages with {@code day} set where a new calendar day starts. */
-    static List<Msg> days(List<Msg> in) {
+    /**
+     * The same messages with {@code day} set where a new calendar day starts and {@code first} where a run from one sender starts
+     * (a new day starts one too). A message whose marks change is a copy, so a list cell already showing it is redrawn.
+     */
+    static List<Msg> layout(List<Msg> in) {
         var out = new ArrayList<Msg>(in.size());
         LocalDate last = null;
+        String run = null;
         for (var m : in) {
             var d = date(m.ts());
-            out.add(d.equals(last) ? m.withDay(null) : m.withDay(day(m.ts())));
+            var day = d.equals(last) ? null : day(m.ts());
+            var first = day != null || !m.runKey().equals(run);
+            out.add(Objects.equals(day, m.day()) && first == m.first() ? m : m.copy().day(day).first(first));
             last = d;
+            run = m.runKey();
         }
         return out;
     }

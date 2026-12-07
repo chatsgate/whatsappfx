@@ -2,6 +2,7 @@ package chatsgate.whatsappfx.ui.chat;
 
 import chatsgate.whatsappfx.daemon.Hub;
 import chatsgate.whatsappfx.daemon.Queries;
+import chatsgate.whatsappfx.daemon.timeline.Timeline;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -20,100 +21,51 @@ final class ChatData {
     static final int PAGE = 100;
 
     final Hub hub;
+    /** Profile pictures and group icons, loaded lazily for the avatars on screen. */
+    final Pictures pictures;
     final ExecutorService io = Executors.newSingleThreadExecutor(Thread.ofVirtual().name("wa-chat-io").factory());
 
     ChatData(Hub hub) {
         this.hub = hub;
+        this.pictures = new Pictures(hub);
     }
 
     List<ChatRow> chats() {
         var out = new ArrayList<ChatRow>();
-        for (var c : Queries.chats(hub.index.db(), hub.account, null, 5000)) {
+        var rows = Queries.chats(hub.index.db(), hub.account, null, 5000);
+        // a group stored without its subject is asked for once; WhatsApp is the only one who knows it
+        People.learnGroups(hub, rows.stream().filter(c -> str(c.get("jid")) != null && str(c.get("jid")).endsWith("@g.us")
+                && (str(c.get("name")) == null || str(c.get("name")).isBlank())).map(c -> str(c.get("jid"))).toList());
+        for (var c : rows) {
             var jid = str(c.get("jid"));
             if (jid == null || jid.equals("status@broadcast")) continue;
             var pn = str(c.get("pn"));
             var group = Boolean.TRUE.equals(c.get("isGroup")) || jid.endsWith("@g.us");
-            out.add(new ChatRow(jid, label(str(c.get("name")), pn, jid, group), digits(pn != null ? pn : jid),
+            var name = str(c.get("name"));
+            if (group) { if (name == null || name.isBlank()) name = People.group(jid); }
+            else {
+                // like a phone: the address book first, then WhatsApp's name for them (saved, or "~their own")
+                var book = People.addressBook(pn, jid);
+                if (book != null) name = book;
+            }
+            out.add(new ChatRow(jid, label(name, pn, jid, group), digits(pn != null ? pn : jid),
                     group, num(c.get("lastMsgTs")), num(c.get("unread"))));
         }
         return out;
     }
 
-    /** The newest {@link #PAGE} messages before {@code before} (null: the newest of all), oldest first. */
+    /** The newest {@link #PAGE} messages before {@code before} (null: the newest of all), oldest first, merged as a person sees them. */
     List<Msg> messages(String jid, Long before) {
-        var out = new ArrayList<Msg>();
-        var rows = Queries.messages(hub.index.db(), hub.account, jid, null, before, PAGE);
-        // names first, in one connector call: senders in a group, and everyone @mentioned anywhere
-        var group = jid.endsWith("@g.us");
-        var senders = new ArrayList<String>();
-        var texts = new ArrayList<String>();
-        var pushNames = new java.util.HashMap<String, String>();
-        for (var m : rows) {
-            var sender = str(m.get("sender"));
-            if (group && sender != null && !Boolean.TRUE.equals(m.get("fromMe"))) senders.add(sender);
-            if (sender != null && str(m.get("pushName")) != null) pushNames.putIfAbsent(sender, str(m.get("pushName")));
-            texts.add(str(m.get("text")));
-        }
-        People.learn(hub, senders, texts, pushNames);
-        for (var m : rows) {
-            var pic = pic(jid, m);
-            // a picture is drawn, so the "📎 image" label is dropped and only its caption stays
-            var text = pic != null ? (str(m.get("text")) == null ? "" : str(m.get("text"))) : body(m);
-            if (text == null) continue;
-            var sender = str(m.get("sender"));
-            var who = People.name(sender);
-            out.add(new Msg(str(m.get("id")), Boolean.TRUE.equals(m.get("fromMe")), num(m.get("ts")),
-                    who != null ? who : str(m.get("pushName")), People.mentions(text),
-                    Boolean.TRUE.equals(m.get("starred")), str(m.get("reaction")), null, pic));
-        }
-        Collections.reverse(out);
-        return out;
-    }
-
-    /**
-     * What an attachment shows: its thumbnail out of the journal line (inside the message, nothing to download), and the file when
-     * it is on this machine: the filed copy, or for a message we sent the very file we sent from, which is why our own picture shows
-     * at once and for older messages too while that file still exists. Every attachment gets one, so a message is never only a paper clip.
-     */
-    Msg.Pic pic(String jid, Map<String, Object> m) {
-        var kind = str(m.get("mediaKind"));
-        if (kind == null) return null;
-        var id = str(m.get("id"));
-        String file = null;
-        var path = str(m.get("localPath"));
-        if (path != null && "done".equals(str(m.get("mediaState"))) && java.nio.file.Files.isRegularFile(java.nio.file.Path.of(path))) file = path;
-        byte[] thumb = null;
-        int w = 0, h = 0;
-        try {
-            var row = datapotter.arcadedbhelper.Query.query(hub.index.db(), chatsgate.whatsappfx.core.model.WaMessage.TYPEDEF)
-                    .eq(chatsgate.whatsappfx.core.model.WaMessage.$key, chatsgate.whatsappfx.core.model.WaMessage.keyOf(hub.account, jid, id))
-                    .firstOrNull();
-            var line = row == null || row.joff() == null ? null : hub.journal.lineAt(jid, row.joff());
-            if (line != null) {
-                var root = chatsgate.whatsappfx.wire.DaemonClient.GSON.fromJson(line, com.google.gson.JsonObject.class);
-                var sentFrom = root.has("media") && root.get("media").isJsonObject() && root.getAsJsonObject("media").has("sentFrom")
-                        ? root.getAsJsonObject("media").get("sentFrom").getAsString() : null;
-                if (file == null && sentFrom != null && java.nio.file.Files.isRegularFile(java.nio.file.Path.of(sentFrom))) file = sentFrom;
-                var body = root.getAsJsonObject("body");
-                var inner = body == null ? null : body.getAsJsonObject(kind + "Message");
-                if (inner != null) {
-                    if (inner.has("JPEGThumbnail")) thumb = java.util.Base64.getDecoder().decode(inner.get("JPEGThumbnail").getAsString());
-                    if (inner.has("width")) w = inner.get("width").getAsInt();
-                    if (inner.has("height")) h = inner.get("height").getAsInt();
-                }
-            }
-        } catch (Exception e) {
-            chatsgate.whatsappfx.core.Log.warn("no thumbnail for " + id + ": " + e.getMessage());
-        }
-        var name = str(m.get("filename"));
-        return new Msg.Pic(kind, thumb, file, w, h, name, num(m.get("size")), jid, id);
+        var raw = Queries.messages(hub.index.db(), hub.account, jid, null, before, PAGE);
+        var rows = Timeline.view(hub, jid, raw);
+        return MsgBuilder.build(hub, jid, rows, Timeline.lines(hub.index.db(), hub.journal, hub.account, jid, rows));
     }
 
     /**
      * The file of an attachment, for Open: here already, or fetched through the connector into the Folder of Settings, Attachments
      * (whatever size, because someone clicked it) and waited for. Blocks: run on {@link #io}. Throws when WhatsApp no longer has it.
      */
-    java.nio.file.Path fileOf(Msg.Pic p) throws Exception {
+    java.nio.file.Path fileOf(Pic p) throws Exception {
         if (p.file() != null && java.nio.file.Files.isRegularFile(java.nio.file.Path.of(p.file()))) return java.nio.file.Path.of(p.file());
         var key = chatsgate.whatsappfx.core.model.WaMessage.keyOf(hub.account, p.chat(), p.id());
         var q = datapotter.arcadedbhelper.Query.query(hub.index.db(), chatsgate.whatsappfx.core.model.WaMessage.TYPEDEF);
@@ -128,18 +80,20 @@ final class ChatData {
                     .eq(chatsgate.whatsappfx.core.model.WaMessage.$key, key).firstOrNull();
             var state = row == null ? null : row.mediaState();
             if ("done".equals(state) && row.localPath() != null) return java.nio.file.Path.of(row.localPath());
-            if ("expired".equals(state)) throw new IllegalStateException("WhatsApp no longer has this file");
+            if ("expired".equals(state)) throw new PicGone();
             if ("failed".equals(state) || "toolarge".equals(state)) throw new IllegalStateException("could not be downloaded (" + state + ")");
         }
         throw new IllegalStateException("still downloading; try again in a moment");
     }
 
-    /** The newest line that has something to show, for the chat list. */
+    /** The newest line that has something to show, for the chat list, as the chat shows it (a reaction is no line of its own). */
     String snippet(String jid) {
-        for (var m : Queries.messages(hub.index.db(), hub.account, jid, null, null, 5)) {
+        for (var m : Timeline.view(hub, jid, Queries.messages(hub.index.db(), hub.account, jid, null, null, 12))) {
+            if (Boolean.TRUE.equals(m.get("deleted"))) return "🚫 " + ("me".equals(m.get("deletedBy")) ? MsgBuilder.DELETED_MINE : MsgBuilder.DELETED);
+            if (m.get("call") != null) return "📞 " + str(m.get("text"));
             var text = body(m);
             if (text != null) People.learn(hub, java.util.List.of(), java.util.List.of(text), java.util.Map.of());
-            if (text != null) return (Boolean.TRUE.equals(m.get("fromMe")) ? "You: " : "") + People.plain(People.mentions(text)).replace('\n', ' ');
+            if (text != null) return (Boolean.TRUE.equals(m.get("fromMe")) ? "You: " : "") + chatsgate.whatsappfx.ui.format.WhatsappFormat.oneLine(People.mentions(text));
         }
         return "";
     }
@@ -149,6 +103,7 @@ final class ChatData {
         hub.app.allow("write");
         var reply = hub.connector.call("send.text", Map.of("chat", jid, "text", text), 120);
         if (!reply.get("ok").getAsBoolean()) throw new IllegalStateException(reply.get("error").getAsString());
+        chatsgate.whatsappfx.ui.Sound.play("message-sent");
     }
 
     /** A file to a chat, as {@code whatsappcli send --file} does: an image as an image, anything else as a document (a picture too big to go as one goes as a document). */
@@ -161,6 +116,13 @@ final class ChatData {
             if (!"image".equals(as) || !String.valueOf(e.getMessage()).contains("document")) throw e;
             chatsgate.whatsappfx.daemon.Writes.sendMedia(hub, jid, file.toString(), caption, "document", null, null, null);
         }
+    }
+
+    /** A voice message (PRP 0017): the recording as WhatsApp's push-to-talk audio with its length and bars; a reply when {@code quoteId} is given. */
+    void sendVoice(String jid, chatsgate.whatsappfx.ui.voice.VoiceNote note, String quoteId) throws Exception {
+        hub.app.allow("send voice message");
+        chatsgate.whatsappfx.daemon.Writes.sendVoice(hub, jid, note.file().toString(), note.seconds(), note.waveform(), quoteId);
+        chatsgate.whatsappfx.ui.Sound.play("message-sent");
     }
 
     /** A reply quoting message {@code id}, as {@code whatsappcli reply} sends it. */
@@ -184,6 +146,13 @@ final class ChatData {
     void star(String jid, String id, boolean on) throws Exception {
         hub.app.allow("write");
         chatsgate.whatsappfx.daemon.Writes.star(hub, jid, id, on, null, null);
+    }
+
+    /** Deletes one of our own messages for everyone, as {@code whatsappcli delete} does; WhatsApp's refusal comes back as the error. */
+    void delete(String jid, String id) throws Exception {
+        hub.app.allow("write");
+        var reply = hub.connector.call("delete", Map.of("chat", jid, "id", id), 120);
+        if (!reply.get("ok").getAsBoolean()) throw new IllegalStateException(reply.get("error").getAsString());
     }
 
     void close() {

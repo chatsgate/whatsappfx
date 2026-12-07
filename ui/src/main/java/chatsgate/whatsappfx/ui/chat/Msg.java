@@ -1,29 +1,61 @@
 package chatsgate.whatsappfx.ui.chat;
 
+import datapotter.datahelper.Data;
+
+import module java.base;
+
 /**
- * One message as the window draws it. {@code text} carries mentions already named (marked for {@link RichText});
- * {@code day} is set on the first message of a calendar day.
+ * One message as the window draws it, merged (daemon Timeline): the emoji of its reactions (one per person) and this number's own,
+ * whether it was edited or deleted, the message it quotes, a call's summary. {@code text} carries mentions already named (marked for
+ * {@link RichText}). Layout marks set by {@link Times#layout}: {@code day} on the first of a calendar day, {@code first} on the first
+ * of a run from one sender (it gets the tail and, in a group, the name).
  */
-record Msg(String id, boolean fromMe, long ts, String who, String text, boolean starred, String reaction, String day, Pic pic) {
+@Data
+public final class Msg extends Msg_A {
 
-    /**
-     * What a picture, video or sticker message shows: the small JPEG WhatsApp carries inside the message (always there, no
-     * download), and the file itself when it is on this machine and a format the window can draw. {@code w} and {@code h} are
-     * the full picture's size, 0 when unknown.
-     */
-    record Pic(String kind, byte[] thumb, String file, int w, int h, String name, long size, String chat, String id) {
+    String id;
+    boolean fromMe;
+    long ts;
+    String who;
+    String sender;
+    String text;
+    boolean starred;
+    String day;
+    Pic pic;
+    List<String> reactions = new ArrayList<>();
+    String myReaction;
+    boolean edited;
+    boolean deleted;
+    String deletedBy;
+    String quoteId;
+    String quoteText;
+    String quoteKind;
+    String quoteWho;
+    int forwarded;
+    CallView call;
+    boolean first = true;
 
-        boolean picture() {
-            return "image".equals(kind) || "video".equals(kind) || "sticker".equals(kind);
-        }
-    }
-
-    Msg withDay(String d) {
-        return new Msg(id, fromMe, ts, who, text, starred, reaction, d, pic);
+    /** This number's own reaction, or null. */
+    String reaction() {
+        return myReaction;
     }
 
     /** The text as a person would copy it: mentions as "@Name", no marks. */
     String plain() {
         return People.plain(text);
+    }
+
+    /** A message the menu acts on: not a call, not deleted, not still sending. */
+    boolean actionable() {
+        return id != null && call == null && !deleted;
+    }
+
+    /** Who a run belongs to: this number, or the sender. */
+    String runKey() {
+        return fromMe ? "me" : String.valueOf(sender);
+    }
+
+    Msg copy() {
+        return toRecord().toMutable();
     }
 }

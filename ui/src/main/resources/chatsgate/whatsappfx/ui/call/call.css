@@ -1,0 +1,174 @@
+/* The call window in the blend theme (PRP 000Z, sketch 3a / 3b): a soft gradient behind the call, raised round buttons, the
+   transcript as a chat. Every colour is a looked-up name Theme sets on the window's root (theme/Css.java, theme/CallTones.java),
+   the number's colour as -wa-accent; light and dark differ only there. */
+.call-root {
+    -fx-background-color: linear-gradient(to bottom, -c-bg-top, -c-bg-bottom);
+    -fx-font-family: "Segoe UI", "Helvetica Neue", sans-serif;
+}
+.call-root.mode-classic { -fx-padding: 24 16 12 16; }
+
+/* ---- classic window, and the wide window's left column ---- */
+.face-ring { -fx-fill: -wa-accent; }
+.face-gap { -fx-fill: -c-bg-top; }
+.call-avatar { -fx-fill: -c-avatar; -fx-stroke: -wa-accent; -fx-stroke-width: 3; }
+.call-initial { -fx-text-fill: -c-text; -fx-font-size: 46px; }
+.call-name { -fx-text-fill: -c-text; -fx-font-size: 22px; }
+.call-status { -fx-text-fill: -c-dim; -fx-font-size: 14px; -fx-text-alignment: center; }
+.wide-left { -fx-padding: 22 12 8 12; -fx-border-color: transparent -c-line transparent transparent; -fx-border-width: 0 1 0 0; }
+
+/* ---- round buttons and the key row ---- */
+.call-buttons { -fx-padding: 10 0 2 0; }
+.call-disc { -fx-cursor: hand; }
+.disc-off { -fx-fill: linear-gradient(to bottom, -c-btn-top, -c-btn-bottom); -fx-effect: dropshadow(gaussian, -wa-lo, 4, 0, 0, 1); }
+.disc-on { -fx-fill: -c-text; -fx-effect: dropshadow(gaussian, -wa-lo, 4, 0, 0, 1); }
+.disc-red { -fx-fill: linear-gradient(to bottom, #ff3b63, #c70030); -fx-effect: dropshadow(gaussian, -wa-lo, 4, 0, 0, 1); }
+.disc-ink { -fx-fill: -c-btn-ink; }
+.disc-ink-on { -fx-fill: -c-chat; }
+.disc-ink-red { -fx-fill: #ffffff; }
+.call-caption { -fx-text-fill: -c-dim; -fx-font-size: 12px; }
+.call-keys { -fx-padding: 8 10 6 10; }
+.call-root.mode-classic .call-keys { -fx-padding: 14 0 0 0; }
+.call-key { -fx-background-color: -c-key; -fx-background-radius: 4; -fx-text-fill: -c-key-text; -fx-padding: 1 5 1 5; -fx-font-size: 11px; -fx-font-weight: bold; }
+.call-key-label { -fx-text-fill: -c-dim; -fx-font-size: 12px; }
+.ink-2 { -fx-fill: -c-ink-2; }
+.ink-3 { -fx-fill: -c-ink-3; }
+.ink-dim { -fx-fill: -c-dim; }
+.ink-on-accent { -fx-fill: -wa-on-accent; }
+
+/* ---- header ---- */
+.head {
+    -fx-padding: 10 14 10 14; -fx-background-color: linear-gradient(to bottom, -wa-header-top, -wa-header-bottom);
+    -fx-border-color: -wa-hi transparent -c-line transparent; -fx-border-width: 1 0 1 0;
+}
+.mode-narrow .head { -fx-padding: 8 10 8 10; }
+.head-name { -fx-text-fill: -c-text; -fx-font-size: 16px; }
+.mode-narrow .head-name { -fx-font-size: 14.5px; }
+.head-status { -fx-text-fill: -c-dim; -fx-font-size: 12.5px; }
+
+/* ---- pills ---- */
+.pill { -fx-background-radius: 14; -fx-border-radius: 14; -fx-border-width: 1; -fx-padding: 3 10 3 10; -fx-cursor: hand; }
+.pill-text { -fx-font-size: 12px; }
+.pill-rec { -fx-background-color: -wa-no; -fx-border-color: rgba(234,0,56,0.44); }
+.pill-rec .pill-text { -fx-text-fill: -wa-no-text; }
+.pill-rec .pill-dot { -fx-fill: #ff4d6d; }
+.pill-loc { -fx-background-color: -wa-loc; -fx-border-color: rgba(227,179,65,0.44); }
+.pill-loc .pill-text { -fx-text-fill: -wa-loc-text; }
+.pill-loc .pill-dot { -fx-fill: #e3b341; }
+.pill-off { -fx-background-color: -c-panel; -fx-border-color: -c-panel-line; }
+.pill-off .pill-text { -fx-text-fill: -c-dim; }
+.pill-off .pill-dot { -fx-fill: -c-dim; }
+.pill-start { -fx-background-color: rgba(83,189,235,0.12); -fx-border-color: rgba(83,189,235,0.45); }
+.pill-start .pill-text { -fx-text-fill: -c-info-ink; }
+.pill-start .pill-dot { -fx-fill: -c-info; }
+.pill-saved { -fx-background-color: -wa-ok; -fx-border-color: rgba(33,192,99,0.40); }
+.pill-saved .pill-text { -fx-text-fill: -wa-ok-text; }
+.pill-aud { -fx-background-color: -c-panel; -fx-border-color: -c-panel-line; -fx-cursor: default; }
+.pill-aud .pill-text { -fx-text-fill: -c-ink-3; }
+.pill-aud .pill-dot { -fx-fill: #ff6b81; }
+
+/* ---- strips under the header ---- */
+.banner { -fx-background-color: -wa-warn; -fx-padding: 8 12 8 12; -fx-border-color: transparent transparent rgba(227,179,65,0.35) transparent; -fx-border-width: 0 0 1 0; }
+.banner-text { -fx-fill: -wa-warn-text; -fx-font-size: 12.5px; }
+.banner-bold { -fx-font-weight: bold; }
+.tool, .find { -fx-background-color: -wa-header-bottom; -fx-padding: 6 12 6 12; -fx-border-color: transparent transparent -c-line transparent; -fx-border-width: 0 0 1 0; }
+.find { -fx-background-color: -c-panel; }
+.tool-wide { -fx-padding: 6 70 6 70; }
+.tool-help, .find-count { -fx-text-fill: -c-ink-3; -fx-font-size: 12.5px; }
+.tbtn { -fx-background-color: -c-panel; -fx-background-radius: 6; -fx-padding: 0 14 0 14; -fx-min-height: 40; -fx-cursor: hand; }
+.tbtn .label { -fx-text-fill: -c-ink-2; -fx-font-size: 12.5px; }
+.tbtn .call-key { -fx-text-fill: -c-key-text; -fx-font-size: 11px; }
+.fin { -fx-background-color: -c-panel-2; -fx-background-radius: 14; -fx-text-fill: -c-text; -fx-prompt-text-fill: -c-dim; -fx-border-color: transparent transparent -wa-accent transparent; -fx-border-width: 0 0 2 0; -fx-pref-width: 150; -fx-min-height: 34; }
+.fb { -fx-background-color: -c-panel-2; -fx-background-radius: 4; -fx-text-fill: -c-text; -fx-padding: 6 10 6 10; -fx-min-height: 34; -fx-cursor: hand; }
+
+/* ---- the transcript area ---- */
+.center { -fx-background-color: -c-chat; }
+.stream-pane, .stream-pane > .viewport { -fx-background-color: -c-chat; -fx-background: -c-chat; -fx-border-width: 0; -fx-padding: 0; }
+.stream-pane .scroll-bar:vertical { -fx-background-color: transparent; -fx-pref-width: 10; }
+.stream-pane .scroll-bar .thumb { -fx-background-color: -wa-scroll; -fx-background-radius: 5; }
+.stream-pane .scroll-bar .increment-button, .stream-pane .scroll-bar .decrement-button { -fx-pref-height: 0; -fx-padding: 0; }
+.stream { -fx-padding: 10 12 14 12; -fx-background-color: -c-chat; }
+.mode-narrow .stream { -fx-padding: 8 8 12 8; }
+.mode-wide .stream { -fx-padding: 12 70 14 70; }
+.empty { -fx-padding: 30; }
+.empty-words { -fx-text-fill: -c-dim; -fx-font-size: 13.5px; }
+.empty-name { -fx-text-fill: -c-ink-2; -fx-font-size: 13px; }
+
+/* ---- bubbles: a shadow line under each, as in the chats ---- */
+.bubble { -fx-padding: 5 9 6 9; -fx-background-radius: 8; -fx-border-radius: 8; -fx-cursor: text; }
+.bubble-in { -fx-background-color: -wa-lo, -c-in; -fx-background-insets: 0 0 -1 0, 0; -fx-background-radius: 2 8 8 8; -fx-border-radius: 2 8 8 8; }
+.bubble-out { -fx-background-color: -wa-lo, -c-out; -fx-background-insets: 0 0 -1 0, 0; -fx-background-radius: 8 2 8 8; -fx-border-radius: 8 2 8 8; }
+.bubble-name { -fx-font-size: 12px; -fx-font-weight: bold; }
+.bubble-in .bubble-name { -fx-text-fill: -c-them; }
+.bubble-out .bubble-name { -fx-text-fill: -c-me; }
+.bubble-time { -fx-text-fill: -c-dim; -fx-font-size: 11px; }
+.bubble-out .bubble-time { -fx-text-fill: -wa-time-out; }
+.tx { -fx-fill: -c-text; -fx-font-size: 14px; }
+.bubble-out .tx { -fx-fill: -wa-text-out; }
+.tx-partial, .bubble-out .tx-partial { -fx-fill: -c-dim; -fx-font-style: italic; }
+.tx-changed, .bubble-out .tx-changed { -fx-fill: -c-changed; -fx-underline: true; }
+.tx-mark, .bubble-out .tx-mark { -fx-fill: -c-mark; -fx-underline: true; }
+.tx-cur { -fx-background-color: #ffd279; -fx-text-fill: #111111; -fx-font-size: 14px; -fx-background-radius: 2; }
+.caret { -fx-background-color: -c-dim; }
+.mk { -fx-font-size: 11px; -fx-text-fill: transparent; }
+.mk-enh { -fx-text-fill: -c-teal; }
+.mk-same { -fx-text-fill: -c-panel-line; }
+.mk-wait { -fx-text-fill: -c-dim; -fx-font-style: italic; }
+.mk-loc, .mk-tag { -fx-text-fill: -c-amber; -fx-border-color: rgba(227,179,65,0.45); -fx-border-radius: 3; -fx-padding: 0 3 0 3; -fx-font-size: 10px; }
+.mk-you { -fx-text-fill: -c-you; }
+.bubble-refining { -fx-border-color: rgba(134,150,160,0.45); -fx-border-style: segments(3, 3); -fx-border-width: 1; }
+.bubble-echo { -fx-opacity: 0.55; -fx-border-color: -c-dim; -fx-border-style: segments(4, 3); -fx-border-width: 1; }
+.bubble-you { -fx-border-color: rgba(184,156,245,0.75); -fx-border-width: 1; }
+.bubble-sel { -fx-border-color: -c-info; -fx-border-width: 2; }
+
+/* ---- talking at once ---- */
+.bracket { -fx-border-color: transparent transparent transparent -c-amber; -fx-border-width: 0 0 0 3; -fx-background-color: rgba(227,179,65,0.06); -fx-background-radius: 0 8 8 0; -fx-padding: 4 6 6 8; }
+.bracket-live { -fx-border-style: segments(6, 4); }
+.bracket-label { -fx-text-fill: -c-amber; -fx-font-size: 11.5px; }
+.cut { -fx-background-color: -c-amber; }
+.cut-label { -fx-text-fill: -c-amber; -fx-font-size: 10px; -fx-font-weight: bold; -fx-padding: 0 0 0 2; }
+.ichip { -fx-background-color: -c-panel; -fx-background-radius: 10; -fx-border-color: rgba(227,179,65,0.40); -fx-border-radius: 10; -fx-padding: 2 10 2 10; }
+.ichip-time { -fx-text-fill: -c-dim; -fx-font-size: 11px; -fx-font-style: italic; }
+.ichip-words { -fx-text-fill: -c-ink-2; -fx-font-size: 12.5px; }
+.note { -fx-background-color: -c-panel; -fx-background-radius: 8; -fx-padding: 4 12 4 12; -fx-font-size: 12px; -fx-text-fill: -c-ink-3; -fx-text-alignment: center; }
+.note-warn { -fx-background-color: -wa-warn; -fx-text-fill: -wa-warn-text; }
+
+/* ---- floating pieces ---- */
+.jump { -fx-background-color: linear-gradient(to bottom, -wa-accent-top, -wa-accent); -fx-background-radius: 18; -fx-padding: 8 16 8 14; -fx-cursor: hand; -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.45), 14, 0, 0, 4); }
+.jump .label { -fx-text-fill: -wa-on-accent; -fx-font-size: 13px; -fx-font-weight: bold; }
+.jump-key { -fx-background-color: rgba(11,26,18,0.2); -fx-background-radius: 3; -fx-padding: 0 5 0 5; -fx-font-size: 11px; }
+.toast { -fx-background-color: -c-panel-2; -fx-background-radius: 8; -fx-padding: 8 14 8 14; -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.4), 14, 0, 0, 4); }
+.toast .label { -fx-text-fill: -c-text; -fx-font-size: 12.5px; }
+.toast .call-key { -fx-background-color: -c-panel-line; }
+.pop { -fx-background-color: -wa-pop; -fx-border-color: -c-panel-line; -fx-background-radius: 10; -fx-border-radius: 10; -fx-padding: 12 14 12 14; -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.5), 24, 0, 0, 8); }
+.pop-line { -fx-text-fill: -c-ink-2; -fx-font-size: 13px; }
+.pop-title { -fx-text-fill: -c-text; -fx-font-weight: bold; }
+.pop-path { -fx-font-family: "Consolas", monospace; -fx-text-fill: -c-info-ink; -fx-font-size: 12px; }
+.pop-dim { -fx-text-fill: -c-dim; -fx-font-size: 12px; }
+
+/* ---- correcting a line ---- */
+.edfield { -fx-font-size: 14px; -fx-pref-width: 300; }
+.edfield .content { -fx-background-color: -c-chat; }
+.edfield, .edfield .text-area { -fx-background-color: -c-chat; -fx-text-fill: -c-text; -fx-highlight-fill: #2f6fb0; -fx-highlight-text-fill: #ffffff; -fx-border-color: -c-info; -fx-border-width: 2; -fx-border-radius: 4; -fx-background-radius: 4; }
+.edbtn { -fx-background-color: -c-panel-2; -fx-background-radius: 16; -fx-text-fill: -c-text; -fx-padding: 0 14 0 14; -fx-min-height: 44; -fx-font-size: 12.5px; -fx-cursor: hand; }
+.edbtn-save { -fx-background-color: linear-gradient(to bottom, -wa-accent-top, -wa-accent); -fx-text-fill: -wa-on-accent; -fx-font-weight: bold; }
+
+/* ---- after the call ---- */
+.summary { -fx-background-color: -c-panel; -fx-border-color: -c-panel-line; -fx-background-radius: 10; -fx-border-radius: 10; -fx-padding: 12 14 12 14; }
+.summary .label { -fx-text-fill: -c-ink-2; -fx-font-size: 13px; }
+.summary .path { -fx-font-family: "Consolas", monospace; -fx-text-fill: -c-info-ink; -fx-font-size: 12.5px; }
+.summary .stats { -fx-text-fill: -c-ink-3; -fx-font-size: 12.5px; }
+.summary .stats-busy { -fx-text-fill: -c-info-ink; }
+.strip-back { -fx-fill: -c-panel-2; }
+.strip-on { -fx-fill: #ff4d6d; }
+.strip-audio { -fx-fill: -c-dim; }
+.summary .strip-time { -fx-text-fill: -c-dim; -fx-font-size: 10.5px; }
+.actions { -fx-padding: 12 10 4 10; }
+.abtn { -fx-background-color: -c-panel-2; -fx-background-radius: 22; -fx-padding: 0 16 0 14; -fx-min-height: 48; -fx-cursor: hand; }
+.abtn .label { -fx-text-fill: -c-text; -fx-font-size: 13px; }
+.abtn-p { -fx-background-color: linear-gradient(to bottom, -wa-accent-top, -wa-accent); }
+.abtn-p .label { -fx-text-fill: -wa-on-accent; -fx-font-weight: bold; }
+.abtn-p .call-key { -fx-background-color: rgba(11,26,18,0.2); -fx-text-fill: -wa-on-accent; }
+.abtn-danger { -fx-background-color: -wa-danger; }
+.abtn-danger .label { -fx-text-fill: -wa-danger-text; }
+.abtn:disabled { -fx-opacity: 0.45; }
+.bubble-heard { -fx-text-fill: -c-dim; -fx-font-size: 12px; -fx-font-style: italic; -fx-padding: 3 0 0 0; }

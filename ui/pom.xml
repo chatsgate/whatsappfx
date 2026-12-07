@@ -24,9 +24,32 @@
              linux-aarch64) to build for a different target — Maven just downloads the artifact, so
              this works from any build machine regardless of its own OS. -->
         <javafx.classifier>win</javafx.classifier>
+        <speechfx.ver>0.3.0</speechfx.ver>
     </properties>
 
+    <dependencyManagement>
+        <dependencies>
+            <!-- The reply box's libraries (PRP 0012) bring Jackson 2.18.0 and, nearer than core's toml module, would win: every Jackson
+                 module stays at databind's ${jackson.ver}. An XML mapper of 2.18 on databind 2.21 fails at its first bean
+                 (NoSuchFieldError _anyGetterWriter) and dictation says "Dictation could not start". -->
+            <dependency><groupId>com.fasterxml.jackson.core</groupId><artifactId>jackson-databind</artifactId><version>${jackson.ver}</version></dependency>
+            <dependency><groupId>com.fasterxml.jackson.dataformat</groupId><artifactId>jackson-dataformat-xml</artifactId><version>${jackson.ver}</version></dependency>
+            <dependency><groupId>com.fasterxml.jackson.datatype</groupId><artifactId>jackson-datatype-jsr310</artifactId><version>${jackson.ver}</version></dependency>
+            <!-- the speech keys manager with Groq (speechfx PRP 000K) is in 0.3.0; prosefx-writer 0.1.0 names 0.2.0 of both, so both are pinned -->
+            <dependency><groupId>io.github.speechfx</groupId><artifactId>speechfx-dictation</artifactId><version>${speechfx.ver}</version></dependency>
+            <dependency><groupId>io.github.speechfx</groupId><artifactId>speechfx-dictation-controls</artifactId><version>${speechfx.ver}</version></dependency>
+        </dependencies>
+    </dependencyManagement>
+
     <dependencies>
+        <dependency>
+            <!-- FIRST on purpose. The editor of the reply box (PRP 0012) needs Kotlin 2 (kotlin.uuid), and the daemon's shaded jar carries
+                 javalin's Kotlin 1.9.25 inside it: whichever comes first on the class path and in this module's shade wins, and a mix of the
+                 two fails with NoSuchMethodError (HexExtensionsKt). The 2.x library covers javalin. -->
+            <groupId>org.jetbrains.kotlin</groupId>
+            <artifactId>kotlin-stdlib</artifactId>
+            <version>2.3.10</version>
+        </dependency>
         <dependency>
             <!-- tray notifications headed "whatsappfx" with its icon; built locally from littlejlib/traynotify, not on Maven Central yet -->
             <groupId>io.github.littlejlib</groupId>
@@ -39,9 +62,51 @@
             <version>${project.version}</version>
         </dependency>
         <dependency>
+            <!-- one title bar across the rail and the chat list (PRP 0010); needs StageStyle.EXTENDED, a preview in JavaFX 25 -->
+            <groupId>io.github.littlejlib</groupId>
+            <artifactId>littlejlib-vertbar</artifactId>
+            <version>0.1</version>
+        </dependency>
+        <dependency>
+            <!-- the reply box (PRP 0012): prosefx's Markdown editor with the writer's bar, dictation on F3, as fxterm-tabs has it -->
+            <groupId>io.github.prosefx</groupId>
+            <artifactId>prosefx-writer</artifactId>
+            <version>0.1.0</version>
+            <exclusions>
+                <!-- the JavaFX natives of this build are the ones declared below -->
+                <exclusion><groupId>org.openjfx</groupId><artifactId>*</artifactId></exclusion>
+            </exclusions>
+        </dependency>
+        <dependency>
+            <!-- SpeechKeysDialog, opened from Settings, Calls and transcription (F9); version pinned above -->
+            <groupId>io.github.speechfx</groupId>
+            <artifactId>speechfx-dictation-controls</artifactId>
+            <exclusions>
+                <exclusion><groupId>org.openjfx</groupId><artifactId>*</artifactId></exclusion>
+            </exclusions>
+        </dependency>
+        <dependency>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter</artifactId>
+            <version>5.11.4</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
             <groupId>com.google.zxing</groupId>
             <artifactId>core</artifactId>
             <version>3.5.3</version>
+        </dependency>
+        <!-- voice messages (PRP 0017): Opus in pure Java (a port of libopus 1.1.2, BSD-3-Clause), so no native library and no ffmpeg -->
+        <dependency>
+            <groupId>com.plasmoverse</groupId>
+            <artifactId>concentus</artifactId>
+            <version>1.0.0</version>
+        </dependency>
+        <dependency>
+            <!-- WebP for the bubbles (PRP 0019): every sticker and some photos are WebP, which JavaFX cannot read. Pure Java, BSD-3; ~0.5 MB with its parts -->
+            <groupId>com.twelvemonkeys.imageio</groupId>
+            <artifactId>imageio-webp</artifactId>
+            <version>3.12.0</version>
         </dependency>
         <dependency>
             <groupId>io.github.leasegate</groupId>
@@ -116,6 +181,21 @@
         <finalName>whatsappfx</finalName>
         <plugins>
             <plugin>
+                <!-- @Data (DataHelper) for what the chat window draws (Msg, Pic) -->
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-compiler-plugin</artifactId>
+                <configuration>
+                    <proc>full</proc>
+                    <annotationProcessorPaths>
+                        <path>
+                            <groupId>io.github.datapotter</groupId>
+                            <artifactId>datapotter-datahelper-processor</artifactId>
+                            <version>${datahelper.processor.ver}</version>
+                        </path>
+                    </annotationProcessorPaths>
+                </configuration>
+            </plugin>
+            <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-shade-plugin</artifactId>
                 <executions>
@@ -184,7 +264,7 @@
                     <plugin>
                         <groupId>io.github.jarrunner</groupId>
                         <artifactId>jr-maven-plugin</artifactId>
-                        <version>1.6.0</version>
+                        <version>${jr.plugin.ver}</version>
                         <executions>
                             <execution>
                                 <id>whatsappfx</id>

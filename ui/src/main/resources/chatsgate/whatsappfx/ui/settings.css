@@ -1,27 +1,35 @@
-/* Settings: WhatsApp's own shape (sections on the left, one at a time on the right), in the chat window's dark palette
-   (the -wa-* names are defined in chat/chat.css). Sizes are measured off the recorded WhatsApp Settings pages. */
-.settings-root { -fx-background-color: -wa-chat; }
+/* Settings: WhatsApp's own shape (sections on the left, one at a time on the right), in the blend theme: every colour is a
+   looked-up name Theme sets on the window's root (chat/chat.css holds the shared ones). Sizes are measured off the recorded
+   WhatsApp Settings pages. */
+.settings-root { -fx-background-color: -wa-chat-top; }
 .settings-sidebox { -fx-background-color: -wa-side; -fx-border-color: transparent -wa-line transparent transparent; }
 .settings-title { -fx-text-fill: -wa-text; -fx-font-size: 22px; -fx-font-weight: bold; -fx-padding: 22 24 14 24; }
 .settings-side { -fx-padding: 0 8 0 8; -fx-spacing: 2; }
 .side-item { -fx-padding: 12 16 12 16; -fx-background-radius: 10; -fx-cursor: hand; }
 .side-item:hover { -fx-background-color: -wa-hover; }
-.side-item.selected { -fx-background-color: -wa-select; }
+.side-item.selected { -fx-background-color: -wa-accent, -wa-select; -fx-background-insets: 0, 0 0 0 3; -fx-background-radius: 10; }
 .side-title { -fx-text-fill: -wa-text; -fx-font-size: 16px; }
 .side-sub { -fx-text-fill: -wa-muted; -fx-font-size: 13px; }
 
 .settings-scroll, .settings-scroll > .viewport { -fx-background-color: transparent; -fx-background: transparent; }
+.settings-scroll .scroll-bar .thumb { -fx-background-color: -wa-scroll; }
 .settings-content { -fx-padding: 22 40 22 40; -fx-spacing: 0; }
 .content-title { -fx-text-fill: -wa-text; -fx-font-size: 22px; -fx-font-weight: bold; -fx-padding: 0 0 18 0; }
 .row { -fx-padding: 14 0 14 0; -fx-border-color: transparent transparent -wa-line transparent; }
 .row-title { -fx-text-fill: -wa-text; -fx-font-size: 16px; }
 .row-sub { -fx-text-fill: -wa-muted; -fx-font-size: 13.5px; }
 .row-sub-warn { -fx-text-fill: -wa-warn-text; -fx-font-size: 13.5px; }
+.row-key { -fx-background-color: -wa-fkey; -fx-text-fill: -wa-fkey-text; -fx-background-radius: 5; -fx-padding: 1 7 1 7; -fx-font-weight: bold; -fx-font-size: 11px; }
 
 .switch { -fx-background-radius: 12; -fx-cursor: hand; }
-.switch.on { -fx-background-color: -wa-accent; }
-.switch.off { -fx-background-color: #5d6b72; }
-.switch .knob { -fx-fill: #111b21; }
+.switch.on { -fx-background-color: linear-gradient(to bottom, -wa-accent-top, -wa-accent); -fx-effect: dropshadow(gaussian, -wa-lo, 4, 0, 0, 1); }
+.switch.off { -fx-background-color: -wa-switch-off; }
+.switch .knob { -fx-fill: -wa-knob; -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.3), 2, 0, 0, 1); }
+
+/* the Dark / Light choice: two halves, the chosen one in the number's colour */
+.theme-switch { -fx-background-color: -wa-search; -fx-background-radius: 10; -fx-padding: 3; -fx-spacing: 2; -fx-effect: innershadow(gaussian, -wa-inner, 3, 0, 0, 1); }
+.theme-choice { -fx-text-fill: -wa-text; -fx-font-weight: bold; -fx-font-size: 13px; -fx-padding: 6 18 6 18; -fx-background-radius: 8; -fx-cursor: hand; }
+.theme-choice.on { -fx-background-color: linear-gradient(to bottom, -wa-accent-top, -wa-accent); -fx-text-fill: -wa-on-accent; -fx-effect: dropshadow(gaussian, -wa-lo, 4, 0, 0, 1); }
 
 .settings-foot { -fx-padding: 8 40 14 40; -fx-border-color: -wa-line transparent transparent transparent; }
 .settings-said { -fx-text-fill: -wa-warn-text; -fx-font-size: 13px; }

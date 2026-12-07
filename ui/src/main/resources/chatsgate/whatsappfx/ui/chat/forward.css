@@ -1,0 +1,51 @@
+/* Forwarding (PRP 001A): the ticks on messages, the bar that takes the write box's place while ticking, and the "Forward to" window.
+   Colours are the looked-up names of chat.css (theme/Css.java); the cursor and the band of a ticked message are painted in code
+   (Selection.paint) in the number's accent with some transparency, which a looked-up colour cannot carry. */
+
+/* the tick left of a message, and of a chat in the picker */
+.msg-tick .box {
+    -fx-background-color: -wa-muted, -wa-pop; -fx-background-insets: 0, 1.6; -fx-background-radius: 4, 3; -fx-padding: 3;
+}
+.msg-tick:selected .box { -fx-background-color: -wa-accent, -wa-accent; }
+.msg-tick .mark { -fx-background-color: transparent; -fx-padding: 5 6 5 6; }
+.msg-tick:selected .mark { -fx-background-color: -wa-on-accent; }
+.msg-tick:disabled { -fx-opacity: 0.3; }
+
+/* the bar while ticking: the cross, how many, and Forward */
+.select-bar { -fx-padding: 4 8 4 4; }
+.select-count { -fx-font-size: 14.5px; -fx-font-weight: bold; }
+.select-hint { -fx-text-fill: -wa-muted; -fx-font-size: 12px; }
+.select-go {
+    -fx-background-color: linear-gradient(to bottom, -wa-accent-top, -wa-accent); -fx-background-radius: 18; -fx-padding: 6 10 6 12; -fx-cursor: hand;
+    -fx-effect: dropshadow(gaussian, -wa-lo, 3, 0, 0, 1);
+}
+.select-go:hover { -fx-background-color: -wa-accent; }
+.select-go > .label { -fx-text-fill: -wa-on-accent; -fx-font-weight: bold; -fx-font-size: 14px; }
+.select-go > .fkey-key { -fx-background-color: rgba(255, 255, 255, 0.28); -fx-text-fill: -wa-on-accent; }
+
+/* "Forward to" */
+.fwd-root { -fx-background-color: linear-gradient(to bottom, -wa-chat-top, -wa-chat-bottom); }
+.fwd-head { -fx-font-size: 17px; -fx-font-weight: bold; }
+.fwd-warn { -fx-text-fill: -wa-warn-text; -fx-background-color: -wa-warn; -fx-background-radius: 8; -fx-padding: 6 10 6 10; -fx-font-size: 12.5px; }
+.fwd-section { -fx-text-fill: -wa-accent-ink; -fx-font-size: 13px; -fx-font-weight: bold; -fx-padding: 4 0 0 4; }
+.fwd-list { -fx-background-color: transparent; -fx-background-insets: 0; -fx-padding: 0; -fx-control-inner-background: transparent; }
+.fwd-list .list-cell, .fwd-list .list-cell:odd { -fx-background-color: transparent; -fx-padding: 1 0 1 0; }
+.fwd-list .list-cell:filled:hover { -fx-background-color: -wa-hover; -fx-background-radius: 10; }
+.fwd-list .list-cell:filled:selected, .fwd-list:focused .list-cell:filled:selected {
+    -fx-background-color: -wa-accent, -wa-pop-select; -fx-background-insets: 0, 0 0 0 3; -fx-background-radius: 10;
+}
+.fwd-list .placeholder .label { -fx-text-fill: -wa-muted; }
+.fwd-list .scroll-bar, .fwd-run .scroll-bar { -fx-background-color: transparent; }
+.fwd-list .scroll-bar .thumb, .fwd-run .scroll-bar .thumb { -fx-background-color: -wa-scroll; -fx-background-radius: 4; }
+.fwd-list .scroll-bar .track, .fwd-run .scroll-bar .track { -fx-background-color: transparent; }
+.fwd-list .scroll-bar .increment-button, .fwd-list .scroll-bar .decrement-button { -fx-padding: 0; -fx-pref-height: 0; -fx-pref-width: 0; -fx-opacity: 0; }
+.fwd-list .scroll-bar .increment-arrow, .fwd-list .scroll-bar .decrement-arrow { -fx-padding: 0; -fx-shape: ""; }
+.fwd-foot { -fx-background-color: -wa-header-bottom; -fx-background-radius: 14; -fx-padding: 8 8 8 14; }
+.fwd-names { -fx-font-size: 13.5px; }
+.fwd-count { -fx-text-fill: -wa-muted; -fx-font-size: 12.5px; }
+.fwd-note { -fx-text-fill: -wa-muted; -fx-font-size: 12px; }
+.fwd-run, .fwd-run > .viewport { -fx-background-color: transparent; -fx-background-insets: 0; -fx-padding: 0; }
+.fwd-state { -fx-text-fill: -wa-muted; -fx-font-size: 12.5px; }
+.fwd-state-ok { -fx-text-fill: -wa-accent-ink; }
+.fwd-state-bad, .fwd-fail { -fx-text-fill: -wa-missed; }
+.fwd-fail { -fx-font-size: 12.5px; }
