@@ -28,7 +28,7 @@ public class GateCheck {
     public static void main(String[] args) throws Exception {
         var env = new CallerGate.Env() {
             public String account() { return "default"; }
-            public String ownUser() { return "254700000001"; }
+            public String ownUser() { return "15550000001"; }
             public boolean walletOpen() { return false; }
             public Unlocks unlocks() { return new Unlocks(); }
             public AccessLog access() { return new AccessLog(); }

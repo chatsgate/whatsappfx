@@ -6,6 +6,7 @@ import picocli.CommandLine.Command;
 import picocli.CommandLine.Option;
 import picocli.CommandLine.Parameters;
 import chatsgate.whatsappfx.wire.DaemonClient;
+import chatsgate.whatsappfx.wire.SoundImport;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -83,6 +84,7 @@ import static chatsgate.whatsappfx.cli.Out.emit;
                 "  react --chat <jid> --id <msgid>              the configured bot emoji, or --emoji X",
                 "  reply --chat <jid> --id <msgid> --text ...   posts a reply quoting that message",
                 "  star  --chat <jid> --id <msgid>              private to your own devices",
+                "  forward --chat <jid> --id <msgid> [--id ..] --to <jid> [--to ..]   to up to five chats",
                 "The chat and the id are the whole address. Who sent it and whether it was yours are read",
                 "off the message row, so do NOT pass --sender: getting it wrong does not fail, it builds a",
                 "key for a message that does not exist and nothing appears in the chat. Message ids are the",
@@ -91,8 +93,16 @@ import static chatsgate.whatsappfx.cli.Out.emit;
                 "",
                 "CALLS",
                 "Every call event (offer, accept, terminate, reject) is a message row of type 'call', id",
-                "call-<callId>-<state>. An incoming offer raises a tray notification. Answering is not possible.",
+                "call-<callId>-<state>. An incoming offer raises a tray notification. One-to-one voice calls can",
+                "be answered and placed on this PC (on by default; calls = \"off\" in the settings turns it off),",
+                "and every such call opens the call window there. Group and video calls: on the phone.",
                 "  call-reject --chat <jid> --id <callId|row id>   declines a ringing call (a write)",
+                "  call-answer --chat <jid> --id <callId|row id>   answers it here: opens the microphone",
+                "  call-place  --chat <jid>                        voice-calls a one-to-one chat (a send)",
+                "  call-mute   --chat <jid> --id <callId> [--off]  call-hangup --chat <jid> --id <callId>",
+                "  call-audio list | delete ...                    the recordings (transcripts are kept)",
+                "--own-only on call-answer / call-place refuses unless the other side is another number linked",
+                "in this app: for tests between your own numbers.",
                 "",
                 "SENDING FILES",
                 "  send  --chat <jid> --file a.pdf                     one file",
@@ -150,7 +160,7 @@ import static chatsgate.whatsappfx.cli.Out.emit;
                 "  housekeeping, not something a person said.",
                 "",
                 "EXAMPLES",
-                "  whatsappcli chats --contains tejo",
+                "  whatsappcli chats --contains anna",
                 "  whatsappcli messages --chat 1555xxxxxxx@s.whatsapp.net --limit 200 > chat.tsv",
                 "  whatsappcli media --state done --json | ...",
                 "  whatsappcli fetch --chat <jid> && whatsappcli job <id> --wait",
@@ -299,7 +309,7 @@ public final class WaCli {
         return 0;
     }
 
-    @Command(name = "messages", description = "Messages in one chat, newest first.")
+    @Command(name = "messages", description = "Messages in one chat, newest first, as the chats window shows them: reactions listed on their message, edits applied (edited: true), a message deleted for everyone without its content (deleted: true; the journal keeps it), one row per call.")
     int messages(@Option(names = "--chat", paramLabel = "<jid>", description = "chat JID; find it with: chats --contains <name>") String chat,
                  @Option(names = "--contains", paramLabel = "<text>", description = "case-insensitive substring") String contains,
                  @Option(names = "--before", paramLabel = "<unixSeconds>", description = "only messages older than this") Long before,
@@ -417,10 +427,54 @@ public final class WaCli {
         return 0;
     }
 
-    @Command(name = "call-reject", description = "Decline an incoming call. Answering is not possible.")
+    @Command(name = "call-reject", description = "Decline an incoming call.")
     int callReject(@Option(names = "--chat", required = true, paramLabel = "<jid>", description = "chat JID of the call row") String chat,
                    @Option(names = "--id", required = true, paramLabel = "<callId>", description = "the call id, or the row id call-<callId>-offer") String id) throws Exception {
         emit(call("call.reject", args("chat", chat, "id", id)), true);
+        return 0;
+    }
+
+    @Command(name = "call-place", description = "Voice-call a one-to-one chat from this PC; the call window opens there. Calls are on unless calls = \"off\" in the settings.")
+    int callPlace(@Option(names = "--chat", required = true, paramLabel = "<jid>", description = "chat JID; find it with: chats --contains <name>") String chat,
+                  @Option(names = "--own-only", description = "refuse unless the chat is another number linked in this app (tests)") boolean ownOnly) throws Exception {
+        emit(call("call.place", args("chat", chat, "ownOnly", ownOnly ? true : null)), true);
+        return 0;
+    }
+
+    @Command(name = "call-answer", description = "Answer a ringing one-to-one voice call on this PC: this opens the PC's microphone. Calls are on unless calls = \"off\".")
+    int callAnswer(@Option(names = "--chat", required = true, paramLabel = "<jid>", description = "chat JID of the call row") String chat,
+                   @Option(names = "--id", required = true, paramLabel = "<callId>", description = "the call id, or the row id call-<callId>-offer") String id,
+                   @Option(names = "--own-only", description = "refuse, sending nothing, unless that call rings here from another number linked in this app (tests)") boolean ownOnly) throws Exception {
+        emit(call("call.accept", args("chat", chat, "id", id, "ownOnly", ownOnly ? true : null)), true);
+        return 0;
+    }
+
+    @Command(name = "call-hangup", description = "End a call that was answered or placed on this PC.")
+    int callHangup(@Option(names = "--chat", required = true, paramLabel = "<jid>", description = "chat JID of the call") String chat,
+                   @Option(names = "--id", required = true, paramLabel = "<callId>", description = "the call id") String id) throws Exception {
+        emit(call("call.hangup", args("chat", chat, "id", id)), true);
+        return 0;
+    }
+
+    @Command(name = "call-mute", description = "Mute (or with --off unmute) the PC's microphone in a call answered or placed here.")
+    int callMute(@Option(names = "--chat", required = true, paramLabel = "<jid>", description = "chat JID of the call") String chat,
+                 @Option(names = "--id", required = true, paramLabel = "<callId>", description = "the call id") String id,
+                 @Option(names = "--off", description = "unmute instead") boolean off) throws Exception {
+        emit(call("call.mute", args("chat", chat, "id", id, "on", !off)), true);
+        return 0;
+    }
+
+    @Command(name = "call-audio", description = "Recordings of calls answered or placed on this PC. 'call-audio list' shows them; 'call-audio delete' with --call <id>, --older-than <days> or --all shows what would be deleted, and with --yes deletes the audio here and on the drive (needs a control approval). Transcripts are never deleted.")
+    int callAudio(@Parameters(index = "0", paramLabel = "<list|delete>", description = "list or delete") String action,
+                  @Option(names = "--call", paramLabel = "<callId>", description = "the one call whose audio to delete") String callId,
+                  @Option(names = "--older-than", paramLabel = "<days>", description = "the calls started more than this many days ago") Integer days,
+                  @Option(names = "--all", description = "every recorded call") boolean all,
+                  @Option(names = "--yes", description = "really delete; without it nothing is deleted") boolean yes) throws Exception {
+        switch (action) {
+            case "list" -> emit(call("call-audio.list", Map.of()), true);
+            case "delete" -> emit(call("call-audio.delete", args("call", callId, "olderThanDays", days, "all", all ? true : null, "yes", yes ? true : null)), true);
+            default -> throw new IllegalArgumentException("action is list or delete");
+        }
         return 0;
     }
 
@@ -454,6 +508,25 @@ public final class WaCli {
         return 0;
     }
 
+    @Command(name = "forward", description = "Forward messages of one chat to up to five chats, as WhatsApp does: in the order they were written, marked as forwarded, attachments without uploading them again while WhatsApp still has them. A message forwarded many times goes to one chat at a time. Each message is one send in the target's approval; reading the chat they are in needs its own.")
+    int forward(@Option(names = "--chat", required = true, paramLabel = "<jid>", description = "the chat the messages are in") String chat,
+                @Option(names = "--id", required = true, paramLabel = "<msgid>", description = "a message to forward; repeat for more ('id' column of messages)") List<String> ids,
+                @Option(names = "--to", required = true, paramLabel = "<jid>", description = "a chat to forward to; repeat for up to five") List<String> to) throws Exception {
+        if (to.size() > 5) throw new IllegalArgumentException("WhatsApp forwards to at most five chats at a time");
+        var failed = 0L;
+        for (var t : to) {
+            var reply = call("forward", args("chat", chat, "ids", ids, "to", t));
+            var r = chatsgate.whatsappfx.wire.DaemonClient.GSON.fromJson(reply, JsonObject.class);
+            failed += r.has("failed") ? r.get("failed").getAsLong() : 0;
+            emit(reply, true);
+            if (to.size() > 1 && r.has("maxChats") && r.get("maxChats").getAsInt() == 1) {
+                Out.STDERR.println("note: a message here was forwarded many times; WhatsApp lets it go to one chat at a time, so the rest were not sent.");
+                break;
+            }
+        }
+        return failed == 0 ? 0 : 1;
+    }
+
     @Command(name = "reindex", description = "Rebuild the index from the journal. Additive; returns a job.")
     int reindex() throws Exception {
         emit(call("reindex", Map.of()), true);
@@ -470,9 +543,47 @@ public final class WaCli {
         return 0;
     }
 
-    @Command(name = "quit", description = "Stop the app cleanly — writes the index out and closes the connector.")
-    int quit() throws Exception {
-        emit(call("quit", Map.of()), true);
+    @Command(name = "sounds", description = "Use the sounds of YOUR OWN installed WhatsApp Desktop (or any folder): 'sounds list', 'sounds import', 'sounds reset'. Nothing is shipped with this app; runs without the app.")
+    int sounds(@Parameters(index = "0", paramLabel = "<list|import|reset>", description = "list: show candidate files and the guessed event of each; import: copy/convert them into the sounds folder; reset: delete the imported sounds") String action,
+               @Option(names = "--from", paramLabel = "<folder-or-file>", description = "where to look; repeat for more than one. Default: the installed WhatsApp Desktop folders") List<String> from,
+               @Option(names = "--map", paramLabel = "<event=file>", description = "use this file for an event (events: message-in, message-sent, call-ring, call-ringback, call-end, notification); repeat; overrides the guess") List<String> map) throws Exception {
+        switch (action) {
+            case "reset" -> {
+                Out.STDOUT.println("removed " + SoundImport.reset() + " imported sound(s) from " + SoundImport.dir());
+                return 0;
+            }
+            case "list", "import" -> { }
+            default -> throw new IllegalArgumentException("action is list, import or reset");
+        }
+        var roots = new java.util.ArrayList<Path>();
+        if (from != null) for (var f : from) roots.add(Path.of(f).toAbsolutePath().normalize());
+        else roots.addAll(SoundImport.defaultRoots());
+        if (roots.isEmpty()) throw new IllegalStateException("no WhatsApp Desktop folder found or readable (admin rights may be needed for WindowsApps); point at one with --from");
+        var cs = SoundImport.find(roots);
+        Out.STDERR.println("searched: " + roots.stream().map(Path::toString).collect(java.util.stream.Collectors.joining("; ")));
+        Out.STDOUT.println("event\tfile\tbytes\tseconds");
+        for (var c : cs) Out.STDOUT.println((c.guess() == null ? "-" : c.guess()) + "\t" + c.path() + "\t" + c.size() + "\t" + (c.seconds() < 0 ? "?" : String.format(java.util.Locale.ROOT, "%.2f", c.seconds())));
+        if (cs.isEmpty()) Out.STDERR.println("no audio files found");
+        var m = SoundImport.autoMap(cs);
+        if (map != null) for (var kv : map) {
+            var i = kv.indexOf('=');
+            if (i < 1) throw new IllegalArgumentException("--map wants event=file, got " + kv);
+            m.put(kv.substring(0, i), Path.of(kv.substring(i + 1)).toAbsolutePath().normalize());
+        }
+        Out.STDOUT.println();
+        Out.STDOUT.println("mapping" + ("import".equals(action) ? "" : " (nothing written; run 'sounds import')") + ":");
+        for (var e : SoundImport.EVENTS) Out.STDOUT.println("  " + e + " = " + (m.get(e) == null ? "(none: built-in chime stays)" : m.get(e)));
+        if ("import".equals(action)) {
+            Out.STDOUT.println();
+            for (var e : m.entrySet()) Out.STDOUT.println(SoundImport.install(e.getKey(), e.getValue()));
+            Out.STDOUT.println("sounds folder: " + SoundImport.dir() + " (picked up on the next sound, no restart)");
+        }
+        return 0;
+    }
+
+    @Command(name = "quit", description = "Stop the app cleanly — writes the index out and closes the connector. Refused while a call is in progress.")
+    int quit(@Option(names = "--force", description = "stop even during a call: the call is ended cleanly, its recording filed and its transcript saved, then the app stops") boolean force) throws Exception {
+        emit(call("quit", force ? Map.of("force", true) : Map.of()), true);
         return 0;
     }
 
