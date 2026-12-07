@@ -39,12 +39,78 @@ public final class Config {
      */
     String mediaFolder = "";
 
+    /** Per-event sound override: event name (message-in, message-sent, call-ring, call-ringback, call-end, notification) to an audio file (.wav). Beats the imported file. */
+    java.util.Map<String, String> sounds = new java.util.LinkedHashMap<>();
+
     /** Bills are small. A chat-export zip is not a bill, and one of those blocks everything behind it. */
     int maxAttachmentMb = 50;
 
     /** Rare enough that a human would not reach for it, which is the point of a bot's mark. */
     String reactionEmoji = "🧮";
     int idleLockPromptMinutes = 60;
+
+    /** Calling code (no plus, e.g. "44") for address-book numbers written the national way, with a trunk 0. Blank: such numbers are skipped. */
+    String googleDefaultCountry = "";
+    /** Also read "other contacts" (people only emailed) from Google; asked for when an account is added. */
+    boolean googleOtherContacts = false;
+
+    /**
+     * Calls from this PC: "live" (the default: one-to-one voice calls are answered and placed here), "off" (every call is left to the
+     * phone; the connector then sends nothing for calls), or "stub" (a pretend engine, for working on the call window). The environment
+     * variable WHATSAPPFX_CALLS overrides it. Read at start.
+     */
+    String calls = "live";
+    /** Part of the name of the microphone and the speaker for calls; blank is the system default. A wrong name lists the right ones in wa.log. */
+    String callMicrophone = "";
+    String callSpeaker = "";
+    /**
+     * For trying calls with no one at the PC: a WAV the microphone plays over and over, and a WAV the other side is recorded to, in place
+     * of the devices; {account} and {callid} are filled in. Blank (the default) is the device. WHATSAPPFX_CALL_MIC_WAV / WHATSAPPFX_CALL_SPEAKER_WAV win.
+     * Only ever used for a call between two numbers linked in this app: a call with anyone else gets the real devices.
+     */
+    String callMicWav = "";
+    String callSpeakerWav = "";
+    /**
+     * Live transcription of calls, ON by default. Both voices of a call go to Deepgram for the live text and each finished sentence to
+     * Groq for a more accurate second pass (transcriptionProvider = "local" keeps it on this PC). The text is kept under transcripts/ in
+     * the data folder. Recording laws in many places require telling the other person. F6 in the call window turns it on or off for that call.
+     */
+    boolean callTranscription = true;
+    /** "deepgram": Deepgram live, Groq's Whisper for each sentence, the local engine when they fail. "local": only the engine on this PC. */
+    String transcriptionProvider = "deepgram";
+    /** The second pass by Groq; off keeps Deepgram's text. */
+    boolean transcriptionEnhance = true;
+    /** "auto" (Deepgram's multilingual mode, Whisper detects), or a language code such as "en" or "hi". */
+    String transcriptionLanguage = "auto";
+    String deepgramModel = "nova-3";
+    String groqModel = "whisper-large-v3";
+    /**
+     * The folder of the key files the PC's speech tools share (deepgram_keys.xml, groq_keys.xml); blank is speechfx/keys in the home
+     * folder. Environment DEEPGRAM_API_KEY / GROQ_API_KEY win. Keys themselves never go in this file.
+     */
+    String transcriptionKeysFolder = "";
+    /**
+     * Names and words the speech services should spell right on every call (people, places, terms of your own), sent with the call's
+     * audio together with the other person's name and the names of the chats used most. Empty by default.
+     */
+    List<String> transcriptionVocabulary = new ArrayList<>();
+    /** Correcting words of a transcript by hand in the call window (F7 there). Off by default. */
+    boolean transcriptCorrections = false;
+    /**
+     * Every call answered or placed on this PC is recorded, both voices (left: this PC, right: the other side), whether or not it is
+     * transcribed: kept under calls/ in the data folder while it lasts, then made compact with ffmpeg and filed next to the attachments,
+     * with the transcript beside it. 'whatsappcli call-audio delete' removes recordings later; transcripts stay.
+     */
+    boolean callAudioRecord = true;
+    /** Keep the compact copy under calls/ too, not only the one filed with the attachments. */
+    boolean callAudioKeepLocal = true;
+    /** The sherpa-onnx offline websocket server program, and the folder of a transducer model (encoder, decoder, joiner, tokens). Environment WHATSAPPFX_STT_SERVER / WHATSAPPFX_STT_MODEL win. */
+    String transcriptionServer = "";
+    String transcriptionModel = "";
+    /** "light" (the default) or "dark", for every window and number; switched in Settings, General (F6) and in the tray menu. */
+    String theme = "light";
+    /** The coloured frame around the chat in the chats window, in pixels (0 to 24); the title bar and its buttons never move with it. */
+    int frameThickness = 8;
 
     public static Config load() {
         var f = Paths2.configFile();
@@ -85,6 +151,7 @@ public final class Config {
     public int quotaMb() { return quotaMb; }
     public String defaultMediaPolicy() { return defaultMediaPolicy; }
     public List<String> mediaAllow() { return mediaAllow; }
+    public java.util.Map<String, String> sounds() { return sounds == null ? java.util.Map.of() : sounds; }
     public String mediaFolder() { return mediaFolder == null ? "" : mediaFolder; }
 
     /** Saves at once: the folder is a person's decision made in the window, not something to lose on a crash. */
@@ -102,4 +169,51 @@ public final class Config {
     public int maxAttachmentMb() { return maxAttachmentMb; }
     public String reactionEmoji() { return reactionEmoji; }
     public int idleLockPromptMinutes() { return idleLockPromptMinutes; }
+    public String googleDefaultCountry() { return googleDefaultCountry == null ? "" : googleDefaultCountry; }
+    public synchronized void googleDefaultCountry(String v) { googleDefaultCountry = v == null ? "" : v.strip(); save(); }
+    public boolean googleOtherContacts() { return googleOtherContacts; }
+    /** live (the default), off or stub; the environment wins over the file. A value it does not know is off. */
+    public String callsMode() {
+        var env = System.getenv("WHATSAPPFX_CALLS");
+        var v = (env != null && !env.isBlank() ? env : calls == null || calls.isBlank() ? "live" : calls).strip().toLowerCase(java.util.Locale.ROOT);
+        return v.equals("live") || v.equals("stub") ? v : "off";
+    }
+    public String callMicrophone() { return callMicrophone == null ? "" : callMicrophone.strip(); }
+    public boolean callTranscription() { return callTranscription; }
+    public String transcriptionProvider() { return "local".equalsIgnoreCase(pick("WHATSAPPFX_STT_PROVIDER", transcriptionProvider)) ? "local" : "deepgram"; }
+    public boolean transcriptionEnhance() { return transcriptionEnhance; }
+    public boolean callAudioRecord() { return callAudioRecord; }
+    public boolean callAudioKeepLocal() { return callAudioKeepLocal; }
+    /** Where call recordings are filed: the attachments' folder; WHATSAPPFX_CALL_MEDIA_FOLDER (tests) puts only the recordings of calls between this app's own numbers elsewhere. */
+    public java.nio.file.Path callMediaRoot() {
+        var e = System.getenv("WHATSAPPFX_CALL_MEDIA_FOLDER");
+        return e != null && !e.isBlank() ? java.nio.file.Path.of(e.strip()) : mediaRoot();
+    }
+    public String transcriptionLanguage() { return transcriptionLanguage == null || transcriptionLanguage.isBlank() ? "auto" : transcriptionLanguage.strip(); }
+    public String deepgramModel() { return deepgramModel == null || deepgramModel.isBlank() ? "nova-3" : deepgramModel.strip(); }
+    public String groqModel() { return groqModel == null || groqModel.isBlank() ? "whisper-large-v3" : groqModel.strip(); }
+    public String transcriptionKeysFolder() { return transcriptionKeysFolder == null ? "" : transcriptionKeysFolder.strip(); }
+    public synchronized void transcriptionKeysFolder(String v) { transcriptionKeysFolder = v == null ? "" : v.strip(); save(); }
+    public List<String> transcriptionVocabulary() { return transcriptionVocabulary == null ? List.of() : List.copyOf(transcriptionVocabulary); }
+    public synchronized void transcriptionVocabulary(List<String> v) { transcriptionVocabulary = new ArrayList<>(v); save(); }
+    public boolean transcriptCorrections() { return transcriptCorrections; }
+    public synchronized void transcriptCorrections(boolean v) { transcriptCorrections = v; save(); }
+    public synchronized void callTranscription(boolean v) { callTranscription = v; save(); }
+    public synchronized void callAudioRecord(boolean v) { callAudioRecord = v; save(); }
+    /** "live" or "off"; read at start, so it takes effect when the app starts again. */
+    public synchronized void calls(String v) { calls = v; save(); }
+    public synchronized void transcriptionLanguage(String v) { transcriptionLanguage = v == null || v.isBlank() ? "auto" : v.strip(); save(); }
+    public String transcriptionServer() { return pick("WHATSAPPFX_STT_SERVER", transcriptionServer); }
+    public String transcriptionModel() { return pick("WHATSAPPFX_STT_MODEL", transcriptionModel); }
+    static String pick(String env, String file) {
+        var e = System.getenv(env);
+        return e != null && !e.isBlank() ? e.strip() : file == null ? "" : file.strip();
+    }
+    public String callSpeaker() { return callSpeaker == null ? "" : callSpeaker.strip(); }
+    public String callMicWav() { return pick("WHATSAPPFX_CALL_MIC_WAV", callMicWav); }
+    public String callSpeakerWav() { return pick("WHATSAPPFX_CALL_SPEAKER_WAV", callSpeakerWav); }
+    public synchronized void googleOtherContacts(boolean v) { googleOtherContacts = v; save(); }
+    public String theme() { return "dark".equalsIgnoreCase(theme == null ? "" : theme.strip()) ? "dark" : "light"; }
+    public synchronized void theme(String v) { theme = "dark".equalsIgnoreCase(v) ? "dark" : "light"; save(); }
+    public int frameThickness() { return Math.max(0, Math.min(24, frameThickness)); }
 }

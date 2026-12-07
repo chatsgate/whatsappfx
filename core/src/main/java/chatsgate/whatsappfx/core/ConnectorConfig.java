@@ -13,11 +13,11 @@ import java.util.List;
  * again — they are recorded rather than tuned.
  */
 public record ConnectorConfig(Path exe, String accountId, String deviceName, boolean fullSync,
-                              int syncDays, int quotaMb, boolean autoConnect) {
+                              int syncDays, int quotaMb, boolean autoConnect, boolean calls) {
 
     public static ConnectorConfig of(String accountId, Config c) {
         return new ConnectorConfig(locateExe(), accountId, c.deviceName(), c.fullSync(),
-                c.syncDays(), c.quotaMb(), true);
+                c.syncDays(), c.quotaMb(), true, "live".equals(c.callsMode()));
     }
 
     /** Installed next to the app first, then the dev build under connector/. */
@@ -42,6 +42,8 @@ public record ConnectorConfig(Path exe, String accountId, String deviceName, boo
         c.add("--sync-days=" + syncDays);
         c.add("--quota-mb=" + quotaMb);
         c.add("--connect=" + autoConnect);
+        // Off is the connector's own default, so the flag is written only to turn calls on.
+        if (calls) c.add("--calls=live");
         return c;
     }
 }

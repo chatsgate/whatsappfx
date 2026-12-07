@@ -6,6 +6,10 @@ import chatsgate.whatsappfx.core.model.WaChat;
 import chatsgate.whatsappfx.core.model.WaContact;
 import chatsgate.whatsappfx.core.model.WaMessage;
 import chatsgate.whatsappfx.wire.DaemonClient;
+import datapotter.arcadedbhelper.Upsert;
+
+import java.nio.file.Files;
+import java.nio.file.Path;
 
 import static chatsgate.whatsappfx.core.Json.bool;
 import static chatsgate.whatsappfx.core.Json.num;
@@ -94,9 +98,26 @@ public final class Ingest {
                         .set(WaMessage.$mediaState, settled != null ? settled
                                 : Boolean.TRUE.equals(bool(media, "expired")) ? "expired" : "none");
             }
+            callAudio(u, data);
             u.save();
         });
         return true;
+    }
+
+    /**
+     * A call recorded on this PC is a call row whose {@code call.audio} names the file: indexed as an audio attachment already filed,
+     * so the chat window opens it like any other, and as "deleted" once the file is gone (the privacy deletion keeps the transcript).
+     */
+    private static void callAudio(Upsert<WaMessage> u, JsonObject data) {
+        var call = data.has("call") && data.get("call").isJsonObject() ? data.getAsJsonObject("call") : null;
+        var audio = call == null ? null : str(call, "audio");
+        if (audio == null) return;
+        var there = Files.isRegularFile(Path.of(audio));
+        u.set(WaMessage.$mediaKind, there ? "audio" : null)
+                .set(WaMessage.$mimetype, str(call, "audioType"))
+                .set(WaMessage.$filename, Path.of(audio).getFileName().toString())
+                .set(WaMessage.$mediaState, there ? "done" : "deleted")
+                .set(WaMessage.$localPath, there ? audio : null);
     }
 
     /**
@@ -160,6 +181,22 @@ public final class Ingest {
             setIfPresent(u, WaChat.$pn, str(d, "pn"));
             u.save();
         });
+    }
+
+    /**
+     * A chat muted or unmuted on another device (app state): only the end of the mute changes, in milliseconds as WhatsApp sends
+     * it, 0 when unmuted, -1 for always. The history-sync fields of the chat stay as they are.
+     */
+    public void mute(JsonObject d) {
+        var jid = str(d, "jid");
+        if (jid == null) return;
+        var end = Boolean.TRUE.equals(bool(d, "muted")) ? num(d, "muteEndTime") : Long.valueOf(0);
+        db.transaction(() -> upsert(db, WaChat.TYPEDEF).key($key, WaChat.keyOf(account, jid))
+                .set(WaChat.$account, account)
+                .set(WaChat.$jid, jid)
+                .set(WaChat.$isGroup, jid.endsWith("@g.us"))
+                .set(WaChat.$muteEndTime, end == null ? -1L : end)
+                .save());
     }
 
     public void contact(JsonObject d) {

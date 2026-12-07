@@ -2,14 +2,18 @@ package chatsgate.whatsappfx.core;
 
 import chatsgate.whatsappfx.wire.Paths2;
 
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
-import java.io.RandomAccessFile;
+import java.nio.ByteBuffer;
+import java.nio.channels.FileChannel;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.TreeSet;
 
 /**
  * The append-only truth. One NDJSON file per chat, one message per line, in arrival order.
@@ -57,11 +61,49 @@ public final class Journal {
     public String lineAt(String chatJid, long offset) throws IOException {
         var f = fileFor(chatJid);
         if (!Files.exists(f)) return null;
-        try (var raf = new RandomAccessFile(f.toFile(), "r")) {
-            raf.seek(offset);
-            var line = raf.readLine();
-            return line == null ? null : new String(line.getBytes(StandardCharsets.ISO_8859_1), StandardCharsets.UTF_8);
+        try (var ch = FileChannel.open(f, StandardOpenOption.READ)) {
+            return readLine(ch, offset);
         }
+    }
+
+    /** Several lines of one chat by their offsets, the file opened once; an offset past the end is left out. */
+    public Map<Long, String> linesAt(String chatJid, Collection<Long> offsets) throws IOException {
+        var out = new HashMap<Long, String>();
+        var f = fileFor(chatJid);
+        if (offsets.isEmpty() || !Files.exists(f)) return out;
+        try (var ch = FileChannel.open(f, StandardOpenOption.READ)) {
+            for (var at : new TreeSet<>(offsets)) {
+                var line = readLine(ch, at);
+                if (line != null) out.put(at, line);
+            }
+        }
+        return out;
+    }
+
+    /** In 8 KB reads (a line with a thumbnail is tens of KB, which a byte-at-a-time read made slow). */
+    static String readLine(FileChannel ch, long at) throws IOException {
+        var buf = ByteBuffer.allocate(8192);
+        var bytes = new ByteArrayOutputStream();
+        for (var pos = at; ; ) {
+            buf.clear();
+            var n = ch.read(buf, pos);
+            if (n <= 0) break;
+            var arr = buf.array();
+            for (var i = 0; i < n; i++) {
+                if (arr[i] == '\n') {
+                    bytes.write(arr, 0, i);
+                    return text(bytes);
+                }
+            }
+            bytes.write(arr, 0, n);
+            pos += n;
+        }
+        return bytes.size() == 0 ? null : text(bytes);
+    }
+
+    private static String text(ByteArrayOutputStream bytes) {
+        var s = bytes.toString(StandardCharsets.UTF_8);
+        return s.endsWith("\r") ? s.substring(0, s.length() - 1) : s;
     }
 
     public Path dir() {
