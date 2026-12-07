@@ -153,7 +153,7 @@ final class CallCard extends Card {
         ended = true;
         Sound.play("call-end");
         var answered = "accept".equals(state);
-        var declined = "declined".equals(state);
+        var declined = "declined".equals(state) || "reject".equals(state); // a reject row is now a person's Decline on another device (a busy device's is "devreject")
         title.setText((answered ? "📞  Answered: " : declined ? "📞  Declined: " : "📞  Missed call: ") + name);
         text.setText(answered ? "The call was picked up on another device." : "You can still send a message from here.");
         chips.getChildren().removeIf(n -> n instanceof Button b && (b.getText().startsWith("F4") || b.getText().startsWith("F6") || b.getText().startsWith("F7")));

@@ -20,10 +20,11 @@ commit on upstream go.mau.fi/whatsmeow before the library moved to a renamed for
 *whatsmeow.Client as everything else here and brings the media stack: call keys, relay, SRTP and WhatsApp's
 MLOW codec, all in Go, so the build stays CGO_ENABLED=0.
 
-Off unless the connector is started with --calls=live (or WHATSAPPFX_CALLS=live). Attached, meowcaller sends
-a <preaccept> for every incoming offer, which is traffic this connector never sent before; a number that only
-messages must not carry it. Messaging does not depend on any of this: when the engine is off, or its hook
-did not install, the call verbs answer an error and nothing else changes.
+Off unless the connector is started with --calls=live (or WHATSAPPFX_CALLS=live); the app starts it so unless its
+settings say calls = "off". Left to itself meowcaller
+sends a <preaccept> for every incoming offer; it does not get the offer until the person answers here
+(callengine_hold.go), so a call that only rings here sends nothing. Messaging does not depend on any of this:
+when the engine is off, or its hooks did not install, the call verbs answer an error and nothing else changes.
 
 The connector never touches a sound device. Audio goes to and from the daemon over a per-call loopback
 socket (callengine_audio.go); the daemon owns the microphone, the speaker, mute and the transcription tap.
@@ -58,9 +59,11 @@ type callEngine struct {
 	cli    *whatsmeow.Client
 	broken string // why calls cannot work on this client; "" when the hook is in
 
-	mu     sync.Mutex
-	calls  map[string]*liveCall
-	offers sync.Map // call id -> types.BasicCallMeta of an incoming offer: where our accept and mute_v2 go
+	mu      sync.Mutex
+	calls   map[string]*liveCall
+	pending map[string]*pendingCall                   // incoming calls ringing here, kept from meowcaller until answered here
+	offers  sync.Map                                  // call id -> types.BasicCallMeta of an incoming offer: where our accept and mute_v2 go
+	inner   []whatsmeow.EventHandlerWithSuccessStatus // meowcaller's own event handlers, behind the screen
 }
 
 type liveCall struct {
@@ -78,6 +81,8 @@ type liveCall struct {
 	flowing      atomic.Bool // the other side's audio reaches us
 	peerMuted    atomic.Bool // the other side said (mute_v2) its microphone is off
 	peerDevice   atomic.Pointer[types.JID]
+	peerDevices  atomic.Pointer[[]types.JID] // placed here: every device of the callee the offer went to
+	othersTold   atomic.Bool                 // placed here: the callee's other devices were told it was picked up
 
 	// under callEngine.mu
 	answered     bool     // meowcaller's Answer has run
@@ -91,7 +96,8 @@ type liveCall struct {
 func newCallEngine(c *whatsmeow.Client) *callEngine {
 	log := zerolog.New(zerolog.ConsoleWriter{Out: os.Stderr, NoColor: true, TimeFormat: "15:04:05"}).
 		Level(zerolog.InfoLevel).With().Timestamp().Str("part", "calls").Logger()
-	e := &callEngine{calls: map[string]*liveCall{}, cli: c}
+	e := &callEngine{calls: map[string]*liveCall{}, pending: map[string]*pendingCall{}, cli: c}
+	before := eventHandlerCount(c)
 	e.mc = meowcaller.NewClient(c, meowcaller.WithLogger(log))
 	if !callHookInstalled(c) {
 		e.broken = "the call hook did not install on this whatsmeow (its handler table changed); calls are unavailable"
@@ -99,6 +105,15 @@ func newCallEngine(c *whatsmeow.Client) *callEngine {
 	} else if err := e.wrapCallNodes(c); err != nil {
 		e.broken = "the call stanza hook did not install: " + err.Error()
 		logf("calls: %s", e.broken)
+	} else if err := e.screenEvents(c, before); err != nil || before < 0 {
+		// Without the screen meowcaller would preaccept every call that rings: no calls rather than that.
+		e.broken = "the call event screen did not install"
+		if err != nil {
+			e.broken += ": " + err.Error()
+		}
+		logf("calls: %s", e.broken)
+	} else if err := e.wrapAckNodes(c); err != nil {
+		logf("calls: the relay log of placed calls did not install (calls work without it): %v", err) // diagnostics only
 	}
 	e.mc.OnIncomingCall(func(call *meowcaller.Call) {
 		e.track(&liveCall{call: call, chat: call.Peer().ToNonAD().String()})
@@ -261,8 +276,13 @@ func (e *callEngine) peerMute(lc *liveCall, muted bool) {
 }
 
 // Sends meowcaller's terminate (it also tears down the media). No engine in the unit tests.
+// A call placed here and not yet picked up is ended on every device of the callee first (callengine_ring.go):
+// meowcaller's own terminate goes to the person and reaches none of the devices that ring.
 func (e *callEngine) hangUp(lc *liveCall) {
 	if e.mc != nil {
+		if lc.out && !lc.peerAccepted.Load() {
+			e.endOnDevices(lc, "", types.EmptyJID)
+		}
 		_ = lc.call.Hangup()
 	}
 }
@@ -295,6 +315,15 @@ func (e *callEngine) ended(lc *liveCall, reason string) {
 	if lc.audio != nil {
 		lc.audio.close()
 	}
+	// Placed here and ended before anyone picked up (a decline on the phone, the phone's own ring timeout, our
+	// limit): the callee's devices still ringing are told, or they ring on for minutes (callengine_ring.go).
+	if lc.out && !lc.peerAccepted.Load() && lc.call != nil && e.mc != nil {
+		why := ""
+		if strings.Contains(reason, "reject") {
+			why = "rejected_elsewhere"
+		}
+		go e.endOnDevices(lc, why, types.EmptyJID)
+	}
 	logf("calls: %s ended (%s): %s", id, direction(lc), reason)
 	emit("callstate", e.payload(lc, "ended", reason, nil))
 }
@@ -312,7 +341,14 @@ func (e *callEngine) abortAll(reason string) {
 	for _, lc := range e.calls {
 		all = append(all, lc)
 	}
+	held := make([]string, 0, len(e.pending))
+	for id := range e.pending {
+		held = append(held, id)
+	}
 	e.mu.Unlock()
+	for _, id := range held {
+		e.endPending(id, reason)
+	}
 	for _, lc := range all {
 		e.ended(lc, reason)
 		_ = lc.call.Hangup()

@@ -6,6 +6,8 @@ import chatsgate.whatsappfx.core.Json;
 import chatsgate.whatsappfx.daemon.Calls;
 import chatsgate.whatsappfx.daemon.Hub;
 
+import java.util.Set;
+
 /** What the rest of the app calls: a message card, and the call card with its ringing. */
 public final class Notices {
 
@@ -15,6 +17,9 @@ public final class Notices {
     public static void message(Hub hub, String title, String text, String chat) {
         MessageCard.show(hub, title, text, chat);
     }
+
+    /** The call rows that end a ringing card. Not "devreject": one linked device turning the call down for itself, while the phone rings on (PRP 001C). */
+    static final Set<String> ENDS_RINGING = Set.of("accept", "terminate", "reject", "declined");
 
     /**
      * Any call event, on the connector's thread (the caller's name is an index read, so it is looked up here, off the FX
@@ -31,7 +36,7 @@ public final class Notices {
             var chat = Json.str(data, "chat");
             var video = String.valueOf(Json.str(data, "text")).contains("video");
             Platform.runLater(() -> { if (Cards.find("call:" + callId) == null) Cards.add(new CallCard(hub, chat, callId, name, video)); });
-        } else if (!"offer".equals(state)) {
+        } else if (ENDS_RINGING.contains(state)) {
             Platform.runLater(() -> { if (Cards.find("call:" + callId) instanceof CallCard c) c.ended(state); });
         }
     }

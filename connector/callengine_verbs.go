@@ -49,6 +49,13 @@ func (s *session) callVerb(r request) error {
 	case "call.accept":
 		return e.accept(r.ID, a.CallID)
 	}
+	if r.Cmd == "call.hangup" && e.isPending(a.CallID) {
+		if err := e.declinePending(a.CallID); err != nil {
+			return err
+		}
+		ok(r.ID, map[string]any{"callId": a.CallID, "ended": true})
+		return nil
+	}
 	lc := e.get(a.CallID)
 	if lc == nil {
 		return errorf("no call %q here (it ended, or was never seen by this connector)", a.CallID)
@@ -58,6 +65,9 @@ func (s *session) callVerb(r request) error {
 		if !lc.out && !lc.taken.Load() {
 			err = lc.call.Reject()
 		} else {
+			if lc.out && !lc.peerAccepted.Load() {
+				e.endOnDevices(lc, "", types.EmptyJID) // still ringing over there: every device of the callee is told
+			}
 			err = lc.call.Hangup()
 		}
 		e.ended(lc, "hung up here")
@@ -76,6 +86,9 @@ func (s *session) callVerb(r request) error {
 }
 
 func (e *callEngine) accept(id, callID string) error {
+	if _, err := e.unhold(callID); err != nil { // a call held from meowcaller goes to it now (callengine_hold.go)
+		return err
+	}
 	lc := e.get(callID)
 	if lc == nil || lc.out {
 		return errorf("no ringing call %q (it ended, was answered elsewhere, or rang before calls were on)", callID)
@@ -136,6 +149,8 @@ func (e *callEngine) place(id, to string) error {
 	}
 	lc.call, lc.audio = call, b
 	lc.taken.Store(true)
+	e.limitRinging(lc)
+	go e.notePeerDevices(lc)
 	call.Receive(remoteSink{b})
 	// The microphone joins only once the other side picks up: before that there is no one to hear it.
 	call.OnPeerAccept(func() {

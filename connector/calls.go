@@ -42,7 +42,15 @@ func (s *session) onCall(raw any) {
 		}
 	case *events.CallReject:
 		if e.CallID != "" {
-			s.emitCall("reject", e.BasicCallMeta, "", "", "")
+			// A linked device (not the phone) turning a call down for itself (reason="busy") speaks for that device
+			// only: the phone rings on and may still pick up (callengine_hold.go). Kept as its own row so neither
+			// the call card nor the timeline reads it as the call being declined. A reject with no reason is the
+			// person's Decline on that device, and a decline.
+			if rejectForItself(e) {
+				s.emitCall("devreject", e.BasicCallMeta, "", "", "")
+			} else {
+				s.emitCall("reject", e.BasicCallMeta, "", "", "")
+			}
 		}
 	}
 }
@@ -69,6 +77,7 @@ func (s *session) endedElsewhere(m types.BasicCallMeta, reason string) {
 		s.emitCall("terminate", m, "", reason, "")
 	}
 	if e := s.calls.Load(); e != nil {
+		e.endPending(m.CallID, firstNonEmpty(reason, "ended elsewhere"))
 		if lc := e.get(m.CallID); lc != nil && !lc.out && !lc.taken.Load() {
 			e.ended(lc, firstNonEmpty(reason, "ended elsewhere"))
 		}
@@ -158,6 +167,13 @@ func (s *session) callReject(r request) error {
 	// With the call engine on, meowcaller has preaccepted the offer and may already be talking to the
 	// relay: it has to be the one that declines, or its side of the call lives on after the decline.
 	if e := s.calls.Load(); e != nil {
+		if e.isPending(a.CallID) { // rang here, never taken up: nothing of it was sent before this reject
+			if err := e.declinePending(a.CallID); err != nil {
+				return err
+			}
+			ok(r.ID, map[string]any{"rejected": a.CallID, "from": from.ToNonAD().String(), "via": "calls"})
+			return nil
+		}
 		if lc := e.get(a.CallID); lc != nil && !lc.out && !lc.taken.Load() {
 			err := lc.call.Reject()
 			e.ended(lc, "declined here")

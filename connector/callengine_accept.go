@@ -77,15 +77,23 @@ func (e *callEngine) onCallNode(node *waBinary.Node, pass func(*waBinary.Node)) 
 	tag, ag := kids[0].Tag, kids[0].AttrGetter()
 	id := ag.OptionalString("call-id")
 	if tag == "terminate" || tag == "reject" {
-		logf("calls: %s <%s> from %s", id, tag, node.AttrGetter().OptionalJIDOrEmpty("from"))
+		logf("calls: %s <%s> from %s {%s}", id, tag, node.AttrGetter().OptionalJIDOrEmpty("from"), stanzaShape(node))
 		if id == "" {
 			return node
 		}
 		return e.strayEnd(node, id, tag)
 	}
-	logf("calls: %s <%s>", id, tag)
+	relays := ""
+	if findRelayNode(node) != nil {
+		relays = " relays: " + relaySummary(node)
+	}
+	logf("calls: %s <%s> {%s}%s", id, tag, stanzaShape(node), relays)
 	if tag != "mute_v2" || id == "" {
 		return node
+	}
+	if e.holdNode(id, node, pass) {
+		logf("calls: %s mute_v2 held until the call is answered here", id)
+		return nil
 	}
 	e.mu.Lock()
 	lc := e.calls[id]
@@ -259,5 +267,6 @@ func (e *callEngine) peerAccepted(m types.BasicCallMeta) {
 	if lc := e.get(m.CallID); lc != nil && lc.out && !m.From.IsEmpty() {
 		from := m.From
 		lc.peerDevice.Store(&from)
+		go e.endOnDevices(lc, "accepted_elsewhere", from) // as WhatsApp's own callers do: the others stop ringing
 	}
 }
