@@ -359,8 +359,10 @@ public final class SettingsWindow {
     }
 
     void about(List<Node> rows, List<Act> acts) {
-        rows.add(row("WhatsappFx " + chatsgate.whatsappfx.wire.Version.current(), "An opensource alternative to WhatsApp. It is an unofficial client and is not affiliated with WhatsApp.", null, false));
-        rows.add(row("Updates", "F5 checks for a newer release and installs it, for whatsappfx and whatsappcli (the new version starts next time). The tray menu has it too.", null, false));
+        var b = AppVersion.now();
+        rows.add(row(UpdateText.aboutTitle(b), UpdateText.aboutSub(b), null, false));
+        rows.add(row(UpdateText.cliTitle(b), UpdateText.cliSub(b), null, UpdateText.cliWarn(b)));
+        rows.add(row("Updates", UpdateText.updatesSub(b), null, false));
         acts.add(new Act(KeyCode.F5, "Check for updates", () -> SelfUpdate.run(this::say)));
         rows.add(row("Data", chatsgate.whatsappfx.wire.Paths2.home().toString(), null, false));
         rows.add(row("Licences", "The app is Apache-2.0; the connector is GPL-3.0 because it links the Signal protocol library.", null, false));

@@ -158,7 +158,7 @@ public final class Tray {
         out.add(item(Sound.ringOn() ? "Ring for incoming calls: on" : "Ring for incoming calls: off", () -> Sound.ringOn(!Sound.ringOn())));
         out.add(item("Test notification", () -> testMessage(first)));
         out.add(item("Test call notification", () -> testCall(first)));
-        out.add(item("Check for updates", () -> SelfUpdate.run(line -> notice("WhatsappFx", line, null))));
+        out.add(item(UpdateText.menu(AppVersion.now()), () -> SelfUpdate.run(line -> notice("WhatsappFx", line, null))));
         out.add(new SeparatorMenuItem());
         out.add(item("Quit WhatsappFx (stops receiving)", () -> QuitAsk.quit(accounts)));
         return out;

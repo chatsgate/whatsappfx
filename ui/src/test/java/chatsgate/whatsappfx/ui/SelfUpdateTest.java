@@ -5,33 +5,71 @@ import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/** "Check for updates" says what it can do without failing: no exe, a development build, and jr's one JSON line read back. */
+/** "Check for updates" says what it can do without failing: no exe, a development build, a release, and jr's one JSON line read back. No network. */
 class SelfUpdateTest {
 
     @AfterEach
     void clear() {
-        for (var k : new String[]{SelfUpdate.EXE, SelfUpdate.JAR_URL, SelfUpdate.JAR_PATH}) System.clearProperty(k);
+        for (var k : new String[]{AppVersion.EXE, AppVersion.JAR_URL, AppVersion.JAR_PATH, AppVersion.VERSION, AppVersion.CHANNEL}) System.clearProperty(k);
     }
 
     @Test
     void notFromTheExeSaysSo() {
-        assertTrue(SelfUpdate.update().startsWith("Not started from the whatsappfx program"));
+        var b = AppVersion.now();
+        assertFalse(b.fromExe());
+        assertFalse(b.release());
+        assertTrue(SelfUpdate.update(b).startsWith("You have a development build, not started from the whatsappfx program"));
     }
 
     @Test
     void aDevelopmentBuildSaysSoInsteadOfUpdating() {
-        System.setProperty(SelfUpdate.EXE, "C:/tools/whatsappfx.exe");
-        System.setProperty(SelfUpdate.JAR_PATH, "C:/build/ui/target/whatsappfx.jar");
-        var said = SelfUpdate.update();
-        assertTrue(said.startsWith("This is a development build"), said);
-        assertTrue(said.contains("C:/build/ui/target/whatsappfx.jar"), said);
+        System.setProperty(AppVersion.EXE, "C:/tools/whatsappfx.exe");
+        System.setProperty(AppVersion.JAR_PATH, "C:/build/ui/target/whatsappfx.jar");
+        System.setProperty(AppVersion.VERSION, "1.0");
+        var b = AppVersion.now();
+        assertTrue(b.fromExe());
+        assertFalse(b.release());
+        var said = SelfUpdate.update(b);
+        assertTrue(said.startsWith("You have a development build (it runs C:/build/ui/target/whatsappfx.jar): it does not update itself"), said);
+    }
+
+    @Test
+    void aReleaseIsReadFromWhatJrHandsTheApp() {
+        System.setProperty(AppVersion.EXE, "C:/no-such-folder/whatsappfx.exe");
+        System.setProperty(AppVersion.JAR_URL, "https://example.org/whatsappfx-12345678.jar");
+        System.setProperty(AppVersion.VERSION, "0.3.0-beta.1");
+        System.setProperty(AppVersion.CHANNEL, "beta");
+        var b = AppVersion.now();
+        assertTrue(b.release());
+        assertEquals("0.3.0-beta.1", b.version());
+        assertEquals("beta", b.channel());
+        assertTrue(b.cli().endsWith("whatsappcli.exe"), b.cli());
+        assertFalse(b.cliPresent());
+        assertNull(b.exeOnDisk());
+        assertEquals("You have 0.3.0-beta.1 (beta channel). Checking for updates…", UpdateText.checking(b));
+    }
+
+    @Test
+    void noChannelMeansStable() {
+        System.setProperty(AppVersion.EXE, "C:/no-such-folder/whatsappfx.exe");
+        System.setProperty(AppVersion.JAR_URL, "https://example.org/whatsappfx-12345678.jar");
+        System.setProperty(AppVersion.VERSION, "0.3.0");
+        assertEquals("You have 0.3.0 (stable channel). Checking for updates…", UpdateText.checking(AppVersion.now()));
     }
 
     @Test
     void jrsLineIsReadBack() {
-        var out = "downloading...\n{\"status\":\"updated\",\"version\":\"0.2.0\",\"latest\":\"0.3.0\",\"message\":\"Updated: 0.2.0 -> 0.3.0. The new version runs from the next launch.\"}\n";
-        assertEquals("Updated: 0.2.0 -> 0.3.0. The new version runs from the next launch.", SelfUpdate.answer(out, 0));
-        assertEquals("current", SelfUpdate.answer("{\"status\":\"current\"}", 0));
-        assertTrue(SelfUpdate.answer("", 1).contains("exit 1"));
+        var out = "downloading...\n{\"status\":\"updated\",\"version\":\"0.3.0-beta.1\",\"latest\":\"0.3.0\",\"message\":\"Updated: 0.3.0-beta.1 -> 0.3.0. The new version runs from the next launch.\"}\n";
+        var a = SelfUpdate.answer(out, 0);
+        assertEquals("updated", a.status());
+        assertEquals("0.3.0-beta.1", a.version());
+        assertEquals("0.3.0", a.latest());
+        var c = SelfUpdate.answer("{\"status\":\"current\",\"version\":\"0.3.0\",\"latest\":null,\"message\":\"Up to date: 0.3.0 (stable).\"}", 0);
+        assertEquals("current", c.status());
+        assertNull(c.latest());
+        assertEquals("Up to date: 0.3.0 (stable).", c.message());
+        var none = SelfUpdate.answer("", 1);
+        assertEquals("error", none.status());
+        assertTrue(none.message().contains("exit 1"), none.message());
     }
 }
