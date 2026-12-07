@@ -146,7 +146,9 @@ if ($NotesFile) { $notes = [IO.File]::ReadAllText((Resolve-Path $NotesFile).Path
 $notesFile = Join-Path $work 'release-notes.md'
 [IO.File]::WriteAllText($notesFile, $notes + "`n")
 # A stable release is said to be the latest outright, so releases/latest/download/... (the README's install lines) points at it.
-$latest = if ($pre) { @('--prerelease', '--latest=false') } else { @('--latest=true') }
+# @(...) round the whole if: PowerShell hands a one-element array out of an if as a plain string, and splatting a string
+# passes it one character at a time (gh then took "-" for an asset: "no matches found for `-`").
+$latest = @(if ($pre) { '--prerelease'; '--latest=false' } else { '--latest=true' })
 # gh prints an ACCOUNT notice on stderr, which Windows PowerShell 5.1 turns into an error under 'Stop'
 $ErrorActionPreference = 'Continue'
 & $gh release create $tag $assets --repo $repo --target (Sha HEAD) --title "WhatsappFx $Version" --notes-file $notesFile @latest
