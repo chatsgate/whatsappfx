@@ -1,22 +1,33 @@
 # Runs the app on a real Apple-silicon Mac. Manual only (one runner, few minutes): Actions > "Mac" > Run workflow.
+# The Mac download of a release is built from its tag, with the release's version in both jars:
+#     gh workflow run mac.yml -f ref=v0.3.0 -f version=0.3.0
 name: Mac
-on: workflow_dispatch
+on:
+  workflow_dispatch:
+    inputs:
+      ref: { description: 'Tag or commit to build (empty: the branch the run is started on)', required: false, default: '' }
+      version: { description: 'Release version for both jars, as -Djrexe.version (empty: a plain build)', required: false, default: '' }
 jobs:
   mac:
-    runs-on: macos-14
+    # macos-14 was retired by GitHub (December 2026: "The configuration 'macos-14-arm64-us-default' is not supported"); latest is Apple silicon
+    runs-on: macos-latest
     timeout-minutes: 40
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@v5
+        with: { ref: '${{ inputs.ref }}' }
+      - uses: actions/setup-java@v5
         with: { distribution: temurin, java-version: '25' }
-      - uses: actions/setup-go@v5
+      - uses: actions/setup-go@v6
         with: { go-version-file: connector/go.mod, cache-dependency-path: connector/go.sum }
       - name: "Build the connector (darwin/arm64) and the app (macOS JavaFX natives)"
+        env: { VERSION: '${{ inputs.version }}' }
         run: |
+          git log -1 --format='building %H %s'
           (cd connector && CGO_ENABLED=0 go build -trimpath -o wa-connector .)
           file connector/wa-connector
-          mvn -B -q -DskipTests -Djavafx.classifier=mac-aarch64 package
+          mvn -B -q -DskipTests -Djavafx.classifier=mac-aarch64 ${VERSION:+-Djrexe.version=$VERSION} package
           ls -la ui/target/whatsappfx.jar cli/target/whatsappcli.jar
+          unzip -p ui/target/whatsappfx.jar META-INF/MANIFEST.MF | grep Implementation-Version || true
       - name: "Gate and number harnesses (the real caller check on macOS)"
         timeout-minutes: 20
         run: |
@@ -33,9 +44,9 @@ jobs:
         run: bash ci/mac-smoke.sh
       - name: "Pack the Mac download (app, command line, connector, install.sh)"
         run: bash ci/package-mac.sh ci-out/dist
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with: { name: whatsappfx-mac, path: ci-out/dist/, retention-days: 14 }
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         if: always()
         with:
           name: mac-results
