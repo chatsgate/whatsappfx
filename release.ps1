@@ -1,11 +1,13 @@
 # Build whatsappfx.exe and whatsappcli.exe (jr launchers, one release, one build) and, only when asked, publish them as a GitHub release and write their update files.
 # Run from this folder:
 #
-#     .\release.ps1 -Version 0.2.0-beta.1             build and checksum only; nothing leaves this machine
-#     .\release.ps1 -Version 0.2.0-beta.1 -Publish    also publish the GitHub release and write the update files
+#     .\release.ps1 -Version 0.3.0                    build and checksum only; nothing leaves this machine
+#     .\release.ps1 -Version 0.3.0 -Publish           also publish the GitHub release and write the update files
+#     .\release.ps1 -Version 0.3.0 -Publish -NotesFile notes.md    the release page says what notes.md says
 #
-# -Version X.Y.Z is a stable release; X.Y.Z-label (0.2.0-beta.1) is a pre-release on the beta channel, which the
-# stable channel, followed by every installed X.Y.Z, never sees. While WhatsappFx is a preview, every version has a label.
+# -Version X.Y.Z is a stable release, published as GitHub's latest; X.Y.Z-label (0.4.0-beta.1) is a pre-release on the beta
+# channel, which the stable channel, followed by every installed X.Y.Z, never sees. An exe on the beta channel is offered a
+# stable release as soon as it is newer than its beta (jr's update check, since jr 1.4.0), and is on the stable channel after it.
 #
 # The build is made from a copy of HEAD (git archive) in a temporary folder, so it matches a public commit and never
 # touches target\ here: a running app reads its jar from there. Nothing is installed anywhere (no -Djr.installDir).
@@ -18,7 +20,7 @@
 # never commits or pushes them: test the update path first, then commit and push (the exes read them from main).
 # $env:GH names the GitHub CLI to use (default: gh).
 
-param([Parameter(Mandatory)][string]$Version, [switch]$Publish)
+param([Parameter(Mandatory)][string]$Version, [switch]$Publish, [string]$NotesFile)
 $ErrorActionPreference = 'Stop'
 Set-Location $PSScriptRoot
 
@@ -139,10 +141,12 @@ $ErrorActionPreference = 'Stop'
 if ($isPrivate) {
     $notes += "`n`nThis repository is private: the curl lines above answer 404. Someone with access downloads with ``gh release download $tag --repo $repo``; the exe's own first-run download of its jar and its update check read the same private addresses without signing in, so they fail too."
 }
+# Notes written for this release (what is new, what to know, the install lines) replace the generated ones.
+if ($NotesFile) { $notes = [IO.File]::ReadAllText((Resolve-Path $NotesFile).Path).TrimEnd() }
 $notesFile = Join-Path $work 'release-notes.md'
 [IO.File]::WriteAllText($notesFile, $notes + "`n")
-# No --latest=true for a stable release: GitHub makes the newest non-pre-release the latest by itself.
-$latest = if ($pre) { @('--prerelease', '--latest=false') } else { @() }
+# A stable release is said to be the latest outright, so releases/latest/download/... (the README's install lines) points at it.
+$latest = if ($pre) { @('--prerelease', '--latest=false') } else { @('--latest=true') }
 # gh prints an ACCOUNT notice on stderr, which Windows PowerShell 5.1 turns into an error under 'Stop'
 $ErrorActionPreference = 'Continue'
 & $gh release create $tag $assets --repo $repo --target (Sha HEAD) --title "WhatsappFx $Version" --notes-file $notesFile @latest

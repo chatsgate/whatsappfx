@@ -15,7 +15,9 @@ Many numbers, each in its own colour and its own window. A fraction of the memor
 
 > **Please read before you link a number.** WhatsappFx is an independent open-source project. It is **not affiliated with, endorsed by or connected to WhatsApp or Meta**; "WhatsApp" is their trademark. It is an *unofficial* client: it joins your account as a linked device through [whatsmeow], a reverse-engineered implementation of the WhatsApp protocol, not through any API WhatsApp offers. **Using an unofficial client is against WhatsApp's terms and your number can be restricted or banned for it.** Use it with a number you can afford to lose, link only accounts that are yours, keep your activity human (never bulk, never unsolicited, never fast loops of messages), and treat every automation you connect as a way to get banned if it misbehaves. Read *Staying on the right side of WhatsApp* below.
 
-## New in 0.3.0-beta.1 (a preview, Windows)
+## New in 0.3.0 (Windows)
+
+0.3.0 is the first release on the stable channel. Since 0.2.0-beta.1:
 
 - **Voice calls on the PC**, answered and placed in a call window, **recorded**, with a **live transcript** of both sides (see *Voice calls on the PC* below).
 - **A new look**, closer to the WhatsApp you know, and a **light theme** beside the dark one (Settings, General, **F6**; it changes at once).
@@ -26,6 +28,7 @@ Many numbers, each in its own colour and its own window. A fraction of the memor
 - **Show pictures**: one button downloads and shows every picture of a chat, or always does for that chat.
 - **Delete for everyone** for your own messages, after asking.
 - **Contact names from Google**: names from your own Google address books, through an OAuth client of your own (see *Contact names from Google* below).
+- **Which version you have** is said by "Check for updates" (tray menu, and Settings, About, **F5**) before it checks, and shown in Settings, About for the app and for `whatsappcli`, with a warning when the two are not the same build.
 
 Please read these before your first call:
 
@@ -150,15 +153,15 @@ WhatsApp does not allow unofficial clients and can restrict or ban numbers that 
 **Windows.** Two small programs, `whatsappfx.exe` (the app) and `whatsappcli.exe` (the command line for agents), one file each, no installer, no zip. In PowerShell (`curl.exe` ships with Windows 10 and 11):
 
     mkdir $env:LOCALAPPDATA\Programs\whatsappfx -Force; cd $env:LOCALAPPDATA\Programs\whatsappfx
-    curl.exe -fLO https://github.com/chatsgate/whatsappfx/releases/download/v0.3.0-beta.1/whatsappfx.exe
-    curl.exe -fLO https://github.com/chatsgate/whatsappfx/releases/download/v0.3.0-beta.1/whatsappcli.exe
+    curl.exe -fLO https://github.com/chatsgate/whatsappfx/releases/latest/download/whatsappfx.exe
+    curl.exe -fLO https://github.com/chatsgate/whatsappfx/releases/latest/download/whatsappcli.exe
     .\whatsappfx.exe
 
 The first run of each fetches its program from the release and checks it against the SHA-256 baked into the exe, and, if the PC has no Java 25, offers to download one (a Temurin JDK, into your own profile, no administrator rights). The app opens a window with a QR code; scan it from the phone (WhatsApp, Settings, Linked devices, Link a device). The connector that speaks WhatsApp travels inside the app and is put next to your data by itself. `whatsappcli.exe` only works while the app is running (with the app closed it answers "WhatsappFx is not running", so start `whatsappfx.exe` first); the two are one build, and the command line says so if it ever meets an app of another build. Put that folder on your `PATH` (`[Environment]::SetEnvironmentVariable('Path', [Environment]::GetEnvironmentVariable('Path','User') + ';' + "$env:LOCALAPPDATA\Programs\whatsappfx", 'User')`, then open a new terminal) to type `whatsappfx` and `whatsappcli` from anywhere, and run `whatsappcli autostart --set on` (it finds `whatsappfx` on the `PATH`) so the app starts at logon (leave it running: a PC that stays off for about two weeks is unlinked by WhatsApp).
 
-Update both with `whatsappfx -Xjr:update` and `whatsappcli -Xjr:update` (`-Xjr:update-check` only asks). The release is a **preview**, so the exes follow the `beta` channel of the update files in [`update/`](update). Each release page lists the SHA-256 of every file in `SHA256SUMS`. To build it yourself: `mvn install` and `cd connector && go build -o wa-connector.exe .` (JDK 25, Go 1.26+); `release.ps1` is how the release is made.
+These lines fetch the latest stable release. Update both from the tray menu's "Check for updates" or Settings, About (**F5**), which say first which version you have, or with `whatsappfx -Xjr:update` and `whatsappcli -Xjr:update` (`-Xjr:update-check` only asks). The exes follow the `stable` channel of the update files in [`update/`](update). A copy of 0.2.0-beta.1 or 0.3.0-beta.1 follows the `beta` channel and is offered 0.3.0 all the same, as every beta is offered a stable release that is newer than it; after that update it is on the stable channel. Each release page lists the SHA-256 of every file in `SHA256SUMS`. To build it yourself: `mvn install` and `cd connector && go build -o wa-connector.exe .` (JDK 25, Go 1.26+); `release.ps1` is how the release is made.
 
-**macOS (Apple silicon).** The Mac is not on the launchers yet, and it does not have the calls, the new look or anything else new in 0.3.0-beta.1. From the [v0.1.0 release](https://github.com/chatsgate/whatsappfx/releases/tag/v0.1.0) download `whatsappfx-mac.tar.gz` and, in Terminal, with Java 25 installed (a JDK from [adoptium.net](https://adoptium.net) is fine):
+**macOS (Apple silicon).** The Mac is not on the launchers yet, and it does not have the calls, the new look or anything else new in 0.3.0. From the [v0.1.0 release](https://github.com/chatsgate/whatsappfx/releases/tag/v0.1.0) download `whatsappfx-mac.tar.gz` and, in Terminal, with Java 25 installed (a JDK from [adoptium.net](https://adoptium.net) is fine):
 
     tar -xzf whatsappfx-mac.tar.gz && sh whatsappfx-mac/install.sh
     ~/.local/bin/whatsappfx --background
@@ -327,17 +330,13 @@ of the journal can know it.
 
 ## Sounds
 
-The new-message chime (two marimba notes) and the call ringtone are synthesised in code at run time, so this repository ships no sound file, and everything you hear by default is ours to publish. Turn either off from the tray menu.
+Out of the box there are two sounds, both made in code while the app runs: the new-message chime (two marimba notes) and the ringtone of an incoming call. This repository ships no sound file, and nothing of WhatsApp's. Each has a switch in the tray menu and in Settings, General ("Sound for new messages", **F3**; "Ring for incoming calls"), and the choice is kept.
 
-To use a sound of your own, put a WAV file in the app's home: `~\chatsgate\whatsappfx\sound.wav` for the message chime, `ring.wav` for the ringtone. The app uses your file when it is there and the built-in sound otherwise. Delete the file to go back.
+**The sounds of your own WhatsApp Desktop**, if you want them, are a choice on your own machine: nothing is downloaded or redistributed. `whatsappcli sounds list` shows the sound files it finds in an installed WhatsApp Desktop (from the Microsoft Store) and the event it guesses for each, and `whatsappcli sounds import` copies them (a `.wav`) or converts them (anything else, with `ffmpeg` on the `PATH`) into your own `<home>\sounds` folder as `<event>.wav`; Settings, General, **F8** does the same import. `--from <folder-or-file>` looks somewhere else, `--map event=file` overrides a guess, and `whatsappcli sounds reset` deletes the imported files, which brings the built-in chimes back. None of it needs the app running, and the next sound uses the new file without a restart.
 
-If you would rather hear the official WhatsApp sounds, that is your own choice on your own machine; we do not ship or link them. Once WhatsApp Desktop from the Microsoft Store is installed, its sounds are in `C:\Program Files\WindowsApps\5319275A.WhatsAppDesktop_<version>_x64__<id>\Sounds\` (`whatsapp_windows_pn_02.m4a` is the message sound, `whatsapp_windows_ringtone_02.m4a` the ringtone). They are M4A, and the app reads WAV, so convert them with ffmpeg:
+The events are `message-in` (a new message), `call-ring` (an incoming call), `message-sent` (a text, voice message or forward sent from the chats window), `call-end` (the ringing call card goes: answered, declined or missed), and `call-ringback` and `notification`, which can be imported but are not played yet. Only `message-in` and `call-ring` have a built-in sound; the others play only when they have a file.
 
-```
-$s = (Get-AppxPackage *WhatsAppDesktop*).InstallLocation + "\Sounds"
-ffmpeg -i "$s\whatsapp_windows_pn_02.m4a" "$HOME\chatsgate\whatsappfx\sound.wav"
-ffmpeg -i "$s\whatsapp_windows_ringtone_02.m4a" "$HOME\chatsgate\whatsappfx\ring.wav"
-```
+For each event the app plays the first of these that exists: the file named for it in a `[sounds]` table of `whatsappfx_settings.toml` (`message-in = 'C:\sounds\ding.wav'`, a WAV file), the imported `<home>\sounds\<event>.wav`, then, for the chime and the ringtone only, `sound.wav` or `ring.wav` in the app's home (the way of earlier versions, still read), and otherwise the built-in sound.
 
 ## Where things live
 
@@ -589,10 +588,6 @@ In a chat, **F6** (or the paperclip) chooses files; you can also **paste** a scr
 2. Move it to the Mac without a browser (curl, or a copy over the local network), check `shasum -a 256`, then `tar -xzf whatsappfx-mac.tar.gz && sh whatsappfx-mac/install.sh`. It needs a Java 25 (`/usr/libexec/java_home -v 25`), installs under the home folder only (no sudo), and puts `whatsappfx` and `whatsappcli` in `~/.local/bin`.
 3. `~/.local/bin/whatsappfx --background` starts it; with no number linked it opens the QR window. The first start creates the session key (a Keychain item): the app shows its recovery code once, to be written down.
 - What was different from the runner: the Mac was reached through a shared cfucli shell whose invite had expired once (ask for a new one); the Mac could not pull from a Windows PC (the PC's firewall blocks inbound), but a push from the PC to a listener on the Mac (`nc -l 9000 > file`) worked; the shell of that session reports `x86_64` (it runs under Rosetta) while Java is arm64, which is fine.
-
-## Sounds
-
-The app ships only its own neutral chimes. To use the sounds of the WhatsApp Desktop installed on your own PC, run `whatsappcli sounds list` (shows what it found and which event each file is for), then `whatsappcli sounds import` (copies or converts them into your own `<home>/sounds` folder; needs `ffmpeg` on the PATH for anything that is not a .wav). `--from <folder-or-file>` looks elsewhere, `--map event=file` overrides a guess, `sounds reset` goes back to the built-in chimes. A `[sounds]` table in the settings file can point any event at a file. Nothing is downloaded or redistributed, and it works without the app running.
 
 ## Contact names from Google
 
