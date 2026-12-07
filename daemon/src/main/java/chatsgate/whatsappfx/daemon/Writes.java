@@ -53,7 +53,7 @@ public final class Writes {
         return result;
     }
 
-    /** Replaces the text of one of our own messages (WhatsApp allows about 15 minutes). The connector reports the new text as the same message id, so the index row follows. */
+    /** Replaces the text of one of our own messages (WhatsApp allows about 15 minutes). The connector journals the edit as a message of its own; {@code Timeline} shows the new text on the original. */
     public static Map<String, Object> edit(Hub hub, String chat, String msgId, String text) throws Exception {
         var args = new LinkedHashMap<String, Object>();
         args.put("chat", chat);
@@ -91,6 +91,23 @@ public final class Writes {
     public static Map<String, Object> sendMedia(Hub hub, String chat, String path, String caption,
                                                 String as, String filename, String quoteId,
                                                 String senderOverride) throws Exception {
+        return media(hub, chat, path, caption, as, filename, quoteId, senderOverride, Map.of());
+    }
+
+    /**
+     * A voice note (PRP 0017): an Ogg Opus file sent as WhatsApp's push-to-talk audio, with its length in seconds and the 64 loudness
+     * values (0-100) WhatsApp draws as its bars; a reply quoting {@code quoteId} when it is given.
+     */
+    public static Map<String, Object> sendVoice(Hub hub, String chat, String path, int seconds, byte[] waveform,
+                                                String quoteId) throws Exception {
+        var extra = new LinkedHashMap<String, Object>();
+        extra.put("seconds", seconds);
+        if (waveform != null && waveform.length > 0) extra.put("waveform", java.util.Base64.getEncoder().encodeToString(waveform));
+        return media(hub, chat, path, null, "voice", null, quoteId, null, extra);
+    }
+
+    private static Map<String, Object> media(Hub hub, String chat, String path, String caption, String as, String filename,
+                                             String quoteId, String senderOverride, Map<String, Object> extra) throws Exception {
         var file = Path.of(path);
         if (!Files.isRegularFile(file)) throw new IllegalArgumentException("no such file: " + path);
         var args = new LinkedHashMap<String, Object>();
@@ -99,6 +116,7 @@ public final class Writes {
         if (caption != null) args.put("caption", caption);
         if (as != null) args.put("as", as);
         if (filename != null) args.put("filename", filename);
+        args.putAll(extra);
         String quotedSender = null;
         JsonObject body = null;
         if (quoteId != null && !quoteId.isBlank()) {

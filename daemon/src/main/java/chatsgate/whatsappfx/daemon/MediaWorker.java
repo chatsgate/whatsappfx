@@ -290,7 +290,7 @@ public final class MediaWorker {
         Log.info("media retry " + Json.str(data, "status") + " for " + Json.str(data, "id"));
     }
 
-    private String chatName(String chat) {
+    String chatName(String chat) {
         var c = query(hub.index.db(), WaChat.TYPEDEF)
                 .eq(WaChat.$key, WaChat.keyOf(hub.account, chat)).firstOrNull();
         return c == null ? null : c.name();

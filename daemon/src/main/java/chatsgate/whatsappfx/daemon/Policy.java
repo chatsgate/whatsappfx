@@ -43,6 +43,18 @@ public final class Policy {
     }
 
     /**
+     * The decision held for this conversation itself, "on" or "off", or null when it inherits (the allow list and the default then
+     * decide). The chat window's Show pictures stops only at an explicit "off": the default "off" is no one's decision about this chat.
+     */
+    public static String explicit(Database db, String account, String chatJid) {
+        for (var chat : identities(db, account, chatJid)) {
+            var v = chat.mediaPolicy();
+            if ("on".equalsIgnoreCase(v) || "off".equalsIgnoreCase(v)) return v.toLowerCase(Locale.ROOT);
+        }
+        return null;
+    }
+
+    /**
      * The chat rows that mean this conversation: the one addressed, plus its partner across the
      * LID / phone-number split — in either direction, since either can be the one named.
      */

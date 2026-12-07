@@ -3,6 +3,7 @@ package chatsgate.whatsappfx.daemon;
 import chatsgate.whatsappfx.core.Config;
 import chatsgate.whatsappfx.core.IndexDb;
 import chatsgate.whatsappfx.core.Log;
+import chatsgate.whatsappfx.daemon.call.LiveCalls;
 
 import module java.base;
 
@@ -83,6 +84,7 @@ public final class Accounts {
 
     public void start() {
         for (var h : hubs) h.startQuietly();
+        CallRecords.recoverOrphans(this);
     }
 
     /** A new number: its folder is made on first start; it opens unlinked, ready for a QR or a code. */
@@ -159,7 +161,6 @@ public final class Accounts {
     public void requestQuit() {
         var hook = quitHook;
         Log.info("quit requested");
-        startQuitWatchdog();
         Thread.ofPlatform().name("wa-quit").start(() -> {
             try {
                 // Long enough for the reply to reach the caller before the port closes under it.
@@ -167,6 +168,10 @@ public final class Accounts {
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
             }
+            // A call still on (only when the stop was forced: a plain quit is refused while one is) is ended cleanly first, and its
+            // recording and transcript are filed before the watchdog's ten seconds start (PRP 0013).
+            LiveCalls.endAndFinish(Duration.ofMinutes(3));
+            startQuitWatchdog();
             if (hook != null) {
                 hook.run();
             } else {

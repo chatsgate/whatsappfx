@@ -10,6 +10,8 @@ import chatsgate.whatsappfx.core.Ingest;
 import chatsgate.whatsappfx.core.Journal;
 import chatsgate.whatsappfx.core.Json;
 import chatsgate.whatsappfx.core.Log;
+import chatsgate.whatsappfx.daemon.call.CallEngines;
+import chatsgate.whatsappfx.daemon.call.CallSession;
 
 import java.io.IOException;
 import java.time.Instant;
@@ -55,6 +57,20 @@ public final class Hub implements CallerGate.Env {
 
     /** Told about every call event after it is recorded; the tray sets it to raise a notification. */
     public volatile java.util.function.Consumer<JsonObject> onCall;
+    /** Told about every call answered or placed from this PC, by the window or by whatsappcli; the UI opens the call window. */
+    public volatile java.util.function.Consumer<CallSession> onCallSession;
+
+    /** Every call answered or placed here: named for its files and recorded (per the settings, whatever the window does), then shown. */
+    public void callStarted(CallSession s) {
+        chatsgate.whatsappfx.daemon.call.LiveCalls.started(account, chatsgate.whatsappfx.daemon.call.CallOps.nameOf(this, s.chat()), s);
+        try {
+            CallRecords.started(this, s);
+        } catch (RuntimeException e) {
+            Log.warn("call " + s.callId() + ": recording not started: " + e);
+        }
+        var h = onCallSession;
+        if (h != null) h.accept(s);
+    }
     /** Told about every message after it is indexed; the UI sets it for live chat updates and notices. */
     public volatile java.util.function.Consumer<JsonObject> onMessage;
     /** Told when WhatsApp ends this device's link; the tray says so at once, since the window is usually closed. */
@@ -136,7 +152,9 @@ public final class Hub implements CallerGate.Env {
                     var l = onCall;
                     if (l != null) l.accept(data);
                 }
+                case "callstate" -> CallEngines.onState(this, data);
                 case "chat" -> ingest.chat(data);
+                case "mute" -> ingest.mute(data);
                 case "contact" -> ingest.contact(data);
                 case "qr" -> lastQr.set(Json.str(data, "code"));
                 case "paircode" -> lastPairCode.set(Json.str(data, "code"));
@@ -253,8 +271,17 @@ public final class Hub implements CallerGate.Env {
 
     public void walletOpen(int hours) { accounts.walletOpen(hours); }
 
+    /** "live" when this number's connector carries calls, "unavailable: why" when it tried and could not, null when calls are off. */
+    public String callsState() { return Json.str(lastStatus.get(), "calls"); }
+
     /** The chat id of the user's own "message yourself" chat, or null before the first link. */
     public String ownChat() { var u = ownUser(); return u == null ? null : u + "@s.whatsapp.net"; }
+
+    /** This number's own addresses as the connector last reported them: its phone-number jid and its LID (none before the first link). */
+    public java.util.List<String> ownIds() {
+        var s = lastStatus.get();
+        return java.util.stream.Stream.of("jid", "lastJid", "lid").map(k -> Json.str(s, k)).filter(java.util.Objects::nonNull).toList();
+    }
 
     /** The user part of the linked number (digits), or null before the first link. */
     @Override public String ownUser() {
@@ -280,6 +307,7 @@ public final class Hub implements CallerGate.Env {
         m.put("needsPairing", Boolean.TRUE.equals(Json.bool(s, "needsPairing")));
         m.put("jid", Json.str(s, "jid"));
         m.put("lastJid", Json.str(s, "lastJid"));
+        m.put("lid", Json.str(s, "lid"));
         m.put("pushName", Json.str(s, "pushName"));
         m.put("logoutReason", Json.str(s, "logoutReason"));
         m.put("logoutAt", Json.num(s, "logoutAt"));
@@ -294,6 +322,7 @@ public final class Hub implements CallerGate.Env {
         m.put("pendingQr", lastQr.get());
         m.put("pairCode", lastPairCode.get());
         m.put("autostart", Autostart.enabled());
+        m.put("calls", callsState());
         m.putAll(media.stats());
         return m;
     }

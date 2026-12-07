@@ -14,7 +14,8 @@ import static datapotter.arcadedbhelper.Query.query;
 
 /**
  * Calls. whatsmeow carries call signalling only, so a call is recorded as a message row of type
- * {@code call}, one row per state ({@code call-<callId>-<state>}), and can be declined but not answered.
+ * {@code call}, one row per state ({@code call-<callId>-<state>}), and can be declined here. Answering and placing are in the call
+ * package (daemon.call), when calls are on.
  */
 public final class Calls {
 

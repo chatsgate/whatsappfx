@@ -5,6 +5,8 @@ import io.javalin.Javalin;
 import io.javalin.http.Context;
 import chatsgate.whatsappfx.core.Json;
 import chatsgate.whatsappfx.core.Log;
+import chatsgate.whatsappfx.daemon.call.CallOps;
+import chatsgate.whatsappfx.daemon.timeline.Timeline;
 import chatsgate.whatsappfx.wire.DaemonClient;
 
 import java.util.LinkedHashMap;
@@ -15,7 +17,7 @@ import java.util.function.BiFunction;
 public final class Verbs {
 
     /** Verbs that are about the whole app, not one number: they need no --account. */
-    private static final java.util.Set<String> GLOBAL = java.util.Set.of("ping", "show", "notify-test", "accounts", "account.add", "quit", "lock", "key.recovery", "key.restore");
+    private static final java.util.Set<String> GLOBAL = java.util.Set.of("ping", "show", "notify-test", "accounts", "account.add", "quit", "lock", "key.recovery", "key.restore", "call-audio.list", "call-audio.delete");
 
     private final Accounts accounts;
 
@@ -27,7 +29,8 @@ public final class Verbs {
         open(app, "ping", (hub, b) -> Map.of("ok", true));
         list(app, "status", (hub, b) -> hub.status());
         list(app, "chats", (hub, b) -> Queries.chats(hub.index.db(), hub.account, Json.str(b, "contains"), limit(b, 200)));
-        readChat(app, "messages", (hub, b) -> Queries.messages(hub.index.db(), hub.account, Json.str(b, "chat"),
+        // merged as the chats window shows them: reactions on their message, edits applied, deleted messages without their content, one row per call
+        readChat(app, "messages", (hub, b) -> Timeline.messages(hub, Json.str(b, "chat"),
                 Json.str(b, "contains"), Json.num(b, "before"), limit(b, 100)));
         list(app, "contacts", (hub, b) -> Queries.contacts(hub.index.db(), hub.account, Json.str(b, "contains"), limit(b, 200)));
         readChat(app, "media", (hub, b) -> Queries.media(hub.index.db(), hub.account, Json.str(b, "chat"),
@@ -113,8 +116,13 @@ public final class Verbs {
             return Map.of("restored", true, "next", "restart WhatsappFx so the connector opens its store with this key");
         });
         control(app, "quit", (hub, b) -> {
+            // never again cut a call: refused while one is live, unless forced (then it is ended cleanly and filed first), PRP 0013
+            var forced = Boolean.TRUE.equals(Json.bool(b, "force"));
+            var refused = forced ? null : chatsgate.whatsappfx.daemon.call.LiveCalls.refusal("quit");
+            if (refused != null) throw new IllegalStateException(refused);
+            var ending = chatsgate.whatsappfx.daemon.call.LiveCalls.describe();
             hub.requestQuit();
-            return Map.of("stopping", true);
+            return ending.isEmpty() ? Map.of("stopping", true) : Map.of("stopping", true, "endingFirst", ending);
         });
 
         // The numbers: which are linked, their names and colours. Naming one is `--account` (the header X-Wa-Account), or "account" in the body.
@@ -158,8 +166,20 @@ public final class Verbs {
         send(app, "send.media", (hub, b) -> Writes.sendMedia(hub, require(b, "chat"), require(b, "path"),
                 Json.str(b, "caption"), Json.str(b, "as"), Json.str(b, "filename"),
                 Json.str(b, "quoteId"), Json.str(b, "sender")));
+        // Forwarding reads one chat and sends into another: both are asked, and every message is counted as a send.
+        gatedAll(app, "forward", (hub, b) -> forwardNeeds(b), (hub, b) -> chatsgate.whatsappfx.daemon.forward.Forwards.verb(hub,
+                require(b, "chat"), ids(b), require(b, "to"), new chatsgate.whatsappfx.daemon.forward.HubPorts(hub)));
 
         change(app, "call.reject", false, (hub, b) -> Calls.reject(hub, require(b, "chat"), require(b, "id")));
+        // Calls are writes: placing one is a send (counted and announced), answering one a change that is announced, since either
+        // opens the microphone. Both need the SEND approval for that chat; the call window opens either way.
+        send(app, "call.place", (hub, b) -> CallOps.place(hub, require(b, "chat"), Boolean.TRUE.equals(Json.bool(b, "ownOnly"))));
+        change(app, "call.accept", true, (hub, b) -> CallOps.answer(hub, require(b, "chat"), require(b, "id"), Boolean.TRUE.equals(Json.bool(b, "ownOnly"))));
+        change(app, "call.hangup", false, (hub, b) -> CallOps.hangup(hub, require(b, "id")));
+        change(app, "call.mute", false, (hub, b) -> CallOps.mute(hub, require(b, "id"), !Boolean.FALSE.equals(Json.bool(b, "on"))));
+        // Call recordings: listing, and the privacy deletion, which only shows what would go until --yes, and then needs CONTROL.
+        readAll(app, "call-audio.list", CallRecords::list);
+        gated(app, "call-audio.delete", (hub, b) -> Boolean.TRUE.equals(Json.bool(b, "yes")) ? Need.control() : Need.read(null), (hub, b) -> CallRecords.delete(accounts, hub, b));
 
         // Gated, because it ends a working link and the phone has to be in somebody's hand to restore
         // one. The automatic path needs no gate and does not come through here: when WhatsApp itself
@@ -229,10 +249,31 @@ public final class Verbs {
 
     /** {@code need} says what the request needs a person to have approved for the calling program; null needs nothing. */
     private void gated(Javalin app, String verb, BiFunction<Hub, JsonObject, Need> need, Handler h) {
-        app.post("/wa/" + verb, ctx -> respond(ctx, verb, need, h));
+        gatedAll(app, verb, need == null ? null : (hub, b) -> { var n = need.apply(hub, b); return n == null ? java.util.List.of() : java.util.List.of(n); }, h);
     }
 
-    private void respond(Context ctx, String verb, BiFunction<Hub, JsonObject, Need> need, Handler h) {
+    /** Several approvals, each checked in turn; the last one that announces names the chat in the notice. */
+    private void gatedAll(Javalin app, String verb, BiFunction<Hub, JsonObject, java.util.List<Need>> needs, Handler h) {
+        app.post("/wa/" + verb, ctx -> respond(ctx, verb, needs, h));
+    }
+
+    /** Reading the chat the messages are in, and one send into the target for each message. */
+    private static java.util.List<Need> forwardNeeds(JsonObject b) {
+        var out = new java.util.ArrayList<Need>();
+        out.add(Need.read(require(b, "chat")));
+        var n = ids(b).size();
+        if (n == 0) throw new IllegalArgumentException("'ids' is required: the messages to forward");
+        for (var i = 0; i < n; i++) out.add(Need.send(require(b, "to")));
+        return out;
+    }
+
+    private static java.util.List<String> ids(JsonObject b) {
+        var out = new java.util.ArrayList<String>();
+        if (b.has("ids") && b.get("ids").isJsonArray()) for (var e : b.getAsJsonArray("ids")) out.add(e.getAsString());
+        return out;
+    }
+
+    private void respond(Context ctx, String verb, BiFunction<Hub, JsonObject, java.util.List<Need>> need, Handler h) {
         try {
             var body = ctx.body().isBlank() ? new JsonObject()
                     : DaemonClient.GSON.fromJson(ctx.body(), JsonObject.class);
@@ -245,10 +286,14 @@ public final class Verbs {
                 hub = accounts.primary();
                 body.addProperty("_unnamed", true); // only `show` reads this: no number named is a question for the person
             }
-            var n = need == null ? null : need.apply(hub, body);
-            var allowed = n == null ? null : hub.callers.check(ctx.req(), hub, n, verb);
+            CallerGate.Allowed allowed = null;
+            var announces = false;
+            for (var n : need == null ? java.util.List.<Need>of() : need.apply(hub, body)) {
+                var a = hub.callers.check(ctx.req(), hub, n, verb);
+                if (n.announce()) { allowed = a; announces = true; }
+            }
             var result = h.apply(hub, body);
-            if (n != null && n.announce()) announce(hub, allowed, verb, body);
+            if (announces) announce(hub, allowed, verb, body);
             ctx.contentType("application/json; charset=utf-8");
             ctx.result(DaemonClient.GSON.toJson(result));
         } catch (SecurityException e) {
@@ -270,6 +315,9 @@ public final class Verbs {
             case "edit" -> "changed a message in";
             case "delete" -> "deleted a message in";
             case "send.media" -> "sent a file to";
+            case "call.place" -> "placed a call to";
+            case "call.accept" -> "answered a call from";
+            case "forward" -> "forwarded " + ids(body).size() + (ids(body).size() == 1 ? " message to" : " messages to");
             default -> "sent a message to";
         };
         var name = who.chat().name() != null ? who.chat().name() : who.chat().jid();

@@ -138,7 +138,8 @@ public final class Queries {
     private static String best(Map<String, Object> contact) {
         for (var f : new String[]{"fullName", "businessName", "pushName", "firstName"}) {
             var v = str(contact.get(f));
-            if (v != null && !v.isBlank()) return v;
+            // the name a person gave themselves is shown with a tilde, as WhatsApp does, so it is not mistaken for a saved one
+            if (v != null && !v.isBlank()) return f.equals("pushName") ? "~" + v.strip().replaceFirst("^~", "") : v;
         }
         return null;
     }
