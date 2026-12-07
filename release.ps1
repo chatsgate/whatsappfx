@@ -69,6 +69,9 @@ Write-Host "building $tag from $(Sha HEAD)"
 Push-Location (Join-Path $src 'connector')
 try {
     $env:CGO_ENABLED = '0'
+    # The call engine hooks whatsmeow internals: these tests stop a release whose whatsmeow would quietly break calls.
+    & go test -count=1 .
+    if ($LASTEXITCODE -ne 0) { throw 'connector tests failed (the call hook guard among them)' }
     & go build -trimpath -o wa-connector.exe .
     if ($LASTEXITCODE -ne 0) { throw 'go build of the connector failed' }
 } finally { Pop-Location }
@@ -128,6 +131,14 @@ $notes = "WhatsappFx $Version, for Windows. Both programs are one file each; the
          "`n    .\whatsappfx.exe" +
          "`n`nwhatsappcli.exe is the command line and only works while whatsappfx is running: start whatsappfx first. Put the folder on your PATH to type both from anywhere. They are one build; update both: whatsappfx -Xjr:update, whatsappcli -Xjr:update."
 if ($pre) { $notes += "`n`nThis is a pre-release: installed copies of other versions on the stable channel are not offered it. Mac: still the whatsappfx-mac.tar.gz of v0.1.0." }
+# A private repository answers an anonymous GET of its release assets and of raw.githubusercontent.com with 404: the assets
+# are checked with a signed-in download then, and the notes say that the exe cannot fetch its jar or its updates by itself.
+$ErrorActionPreference = 'Continue'
+$isPrivate = (@(& $gh api "repos/$repo" --jq '.private') | Where-Object { $_ -match '^(true|false)$' } | Select-Object -Last 1) -eq 'true'
+$ErrorActionPreference = 'Stop'
+if ($isPrivate) {
+    $notes += "`n`nThis repository is private: the curl lines above answer 404. Someone with access downloads with ``gh release download $tag --repo $repo``; the exe's own first-run download of its jar and its update check read the same private addresses without signing in, so they fail too."
+}
 $notesFile = Join-Path $work 'release-notes.md'
 [IO.File]::WriteAllText($notesFile, $notes + "`n")
 # No --latest=true for a stable release: GitHub makes the newest non-pre-release the latest by itself.
@@ -145,13 +156,22 @@ Write-Host "published $tag"
 foreach ($a in $assets) {
     $n = Split-Path $a -Leaf
     $tmp = Join-Path $work "check-$n"
-    & curl.exe -fsSL -o $tmp "$base/$n"
-    if ($LASTEXITCODE -ne 0) { throw "GET $base/$n failed - do not publish the update files" }
+    if ($isPrivate) {
+        $ErrorActionPreference = 'Continue'
+        & $gh release download $tag --repo $repo --pattern $n --output $tmp --clobber
+        $getExit = $LASTEXITCODE
+        $ErrorActionPreference = 'Stop'
+    } else {
+        & curl.exe -fsSL -o $tmp "$base/$n"
+        $getExit = $LASTEXITCODE
+    }
+    if ($getExit -ne 0) { throw "GET $base/$n failed - do not publish the update files" }
     if ((Get-Item $tmp).Length -ne (Get-Item $a).Length) { throw "$n differs in size from what was uploaded" }
     if ((Get-FileHash $tmp -Algorithm SHA256).Hash -ne (Get-FileHash $a -Algorithm SHA256).Hash) { throw "$n differs in content from what was uploaded" }
     Remove-Item $tmp
 }
 Write-Host 'every asset url answers, with the bytes that were uploaded'
+if ($isPrivate) { Write-Host 'PRIVATE repository: checked with a signed-in download. Installed exes cannot fetch this release or its update files without access.' }
 
 New-Item -ItemType Directory -Force -Path $site | Out-Null
 foreach ($n in $names) { Copy-Item (Join-Path $out "$n.update.json") (Join-Path $site "$n.json") -Force }
