@@ -39,7 +39,8 @@ func (m msgRef) jids() (chat, sender types.JID, err error) {
 var needsLogin = map[string]bool{
 	"groups": true, "contacts": true, "history.request": true, "media.download": true,
 	"media.retry": true, "react": true, "star": true, "send.text": true, "send.media": true, "reply": true,
-	"resolve": true, "call.reject": true, "edit": true, "delete": true,
+	"resolve": true, "profile.picture": true, "call.reject": true, "edit": true, "delete": true, "forward": true,
+	"call.accept": true, "call.place": true, "call.hangup": true, "call.mute": true,
 }
 
 func (s *session) handle(r request) {
@@ -70,6 +71,8 @@ func (s *session) handle(r request) {
 		err = s.groups(r.ID)
 	case "resolve":
 		err = s.resolve(r)
+	case "profile.picture":
+		err = s.profilePicture(r)
 	case "contacts":
 		err = s.contacts(r.ID)
 	case "history.request":
@@ -90,10 +93,14 @@ func (s *session) handle(r request) {
 		err = s.reply(r)
 	case "delete":
 		err = s.deleteMsg(r)
+	case "forward":
+		err = s.forward(r)
 	case "edit":
 		err = s.edit(r)
 	case "call.reject":
 		err = s.callReject(r)
+	case "call.accept", "call.place", "call.hangup", "call.mute":
+		err = s.callVerb(r)
 	case "shutdown":
 		ok(r.ID, map[string]any{"bye": true})
 		s.shutdown()
@@ -208,10 +215,13 @@ func (s *session) react(r request) error {
 	if err != nil {
 		return err
 	}
-	resp, err := s.cli().SendMessage(context.Background(), chat, s.cli().BuildReaction(chat, sender, a.ID, a.Emoji))
+	msg := s.cli().BuildReaction(chat, sender, a.ID, a.Emoji)
+	resp, err := s.cli().SendMessage(context.Background(), chat, msg)
 	if err != nil {
 		return err
 	}
+	// journaled like a reaction made on the phone, so the chat shows it on its message (after a reindex too)
+	s.emitSentAs(chat, resp.ID, resp.Timestamp, msg, "reaction", "")
 	ok(r.ID, map[string]any{"id": resp.ID, "ts": resp.Timestamp.Unix()})
 	return nil
 }

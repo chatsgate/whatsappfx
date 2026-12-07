@@ -39,6 +39,8 @@ func (s *session) resolve(r request) error {
 		} else if c, err := s.cli().Store.Contacts.GetContact(ctx, lookup); err == nil && c.Found {
 			row["name"] = firstNonEmpty(c.FullName, c.BusinessName, c.PushName, c.FirstName)
 			row["pushName"] = c.PushName
+			row["fullName"] = c.FullName
+			row["businessName"] = c.BusinessName
 		}
 		out = append(out, row)
 	}

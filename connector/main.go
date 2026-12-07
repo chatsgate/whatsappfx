@@ -18,6 +18,7 @@ type config struct {
 	SyncDays    int
 	QuotaMb     int
 	AutoConnect bool
+	Calls       string
 }
 
 const maxConcurrent = 4
@@ -31,6 +32,7 @@ func parseFlags() *config {
 	flag.IntVar(&c.SyncDays, "sync-days", 3650, "history sync day limit requested at pairing time")
 	flag.IntVar(&c.QuotaMb, "quota-mb", 10240, "history sync storage quota advertised at pairing time")
 	flag.BoolVar(&c.AutoConnect, "connect", true, "connect on startup when already paired")
+	flag.StringVar(&c.Calls, "calls", "", "'live' answers and places voice calls (meowcaller); default off, or WHATSAPPFX_CALLS")
 	flag.Parse()
 	return c
 }

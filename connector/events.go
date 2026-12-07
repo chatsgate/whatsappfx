@@ -52,6 +52,15 @@ func (s *session) onEvent(raw any) {
 		emit("contact", map[string]any{"jid": e.JID.String(), "fullName": e.Action.GetFullName()})
 	case *events.MediaRetry:
 		s.onMediaRetry(e)
+	case *events.Mute:
+		// muted or unmuted on the phone: the app must not raise notices for a muted chat (ms; -1 is always)
+		end := int64(0)
+		if e.Action.GetMuted() {
+			if end = e.Action.GetMuteEndTimestamp(); end == 0 {
+				end = -1
+			}
+		}
+		emit("mute", map[string]any{"jid": e.JID.String(), "muted": e.Action.GetMuted(), "muteEndTime": end})
 	case *events.AppStateSyncComplete:
 		emit("appstate", map[string]any{"name": string(e.Name)})
 	default:

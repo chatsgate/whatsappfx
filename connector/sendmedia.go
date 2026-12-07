@@ -102,6 +102,8 @@ type sendMediaArgs struct {
 	QuoteID     string          `json:"quoteId"`
 	QuoteSender string          `json:"quoteSender"`
 	QuoteBody   json.RawMessage `json:"quoteBody"`
+	Seconds     uint32          `json:"seconds"`  // audio and voice: the length; read from an Ogg file when not given
+	Waveform    []byte          `json:"waveform"` // voice: 64 loudness values 0-100, base64 in the JSON
 }
 
 func (s *session) sendMedia(r request) error {
@@ -164,6 +166,9 @@ func (s *session) sendMedia(r request) error {
 		filename = filepath.Base(a.Path)
 	}
 	msg := buildMediaMessage(kind, mimetype, filename, a.Caption, up, ctxInfo, jpegThumb, width, height)
+	if am := msg.GetAudioMessage(); am != nil {
+		addVoiceMeta(am, kind, a.Path, a.Seconds, a.Waveform)
+	}
 
 	resp, err := s.cli().SendMessage(context.Background(), chat, msg)
 	if err != nil {

@@ -40,6 +40,8 @@ type session struct {
 	container *sqlstore.Container
 	spoolDir  string
 	resetMu   sync.Mutex
+	callsOn   bool
+	calls     atomic.Pointer[callEngine]
 
 	lastJid      atomic.Value
 	logoutReason atomic.Value
@@ -113,7 +115,7 @@ func newSession(cfg *config) (*session, error) {
 	if err := os.MkdirAll(cfg.SpoolDir, 0o755); err != nil {
 		return nil, err
 	}
-	s := &session{container: container, spoolDir: cfg.SpoolDir}
+	s := &session{container: container, spoolDir: cfg.SpoolDir, callsOn: callsWanted(cfg.Calls)}
 	s.ref.Store(s.newClient(dev))
 	s.rememberJid(dev)
 	return s, nil
@@ -123,6 +125,7 @@ func (s *session) newClient(dev *store.Device) *whatsmeow.Client {
 	c := whatsmeow.NewClient(dev, waLog.Noop)
 	c.AddEventHandler(s.onEvent)
 	c.AutoTrustIdentity = true
+	s.attachCalls(c)
 	return c
 }
 
@@ -157,6 +160,9 @@ func (s *session) status() map[string]any {
 	}
 	if lid := c.Store.GetLID(); !lid.IsEmpty() {
 		m["lid"] = lid.String()
+	}
+	if e := s.calls.Load(); e != nil {
+		m["calls"] = e.state()
 	}
 	if r := loadStr(s.logoutReason); r != "" {
 		m["logoutReason"] = r

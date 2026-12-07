@@ -236,7 +236,8 @@ func (s *session) reply(r request) error {
 }
 
 // edit replaces the text of a message this account sent (WhatsApp allows it for about 15 minutes). The
-// edited text is reported as a "message" event under the original id, so the index row is rewritten.
+// edit is reported as a "message" event of its own, as an edit made on the phone arrives; the chat shows
+// the new text on the original when it is read, and the original's row (and its time) stay as they were.
 func (s *session) edit(r request) error {
 	var a struct {
 		Chat string `json:"chat"`
@@ -254,18 +255,20 @@ func (s *session) edit(r request) error {
 		return err
 	}
 	content := &waE2E.Message{Conversation: proto.String(a.Text)}
-	resp, err := s.cli().SendMessage(context.Background(), chat, s.cli().BuildEdit(chat, a.ID, content))
+	msg := s.cli().BuildEdit(chat, a.ID, content)
+	resp, err := s.cli().SendMessage(context.Background(), chat, msg)
 	if err != nil {
 		return err
 	}
-	s.emitSentAs(chat, a.ID, resp.Timestamp, content, "text", "")
+	s.emitSent(chat, resp.ID, resp.Timestamp, msg)
 	ok(r.ID, map[string]any{"id": a.ID, "edited": true, "ts": resp.Timestamp.Unix()})
 	return nil
 }
 
 // deleteMsg revokes (deletes for everyone) a message this account sent. Only our own messages: the sender
 // is left empty, which is whatsmeow's way of saying "mine". The index row is not rewritten here; the
-// message stays in the local journal, which is a record and not a view of the phone.
+// message stays in the local journal, which is a record and not a view of the phone. The delete is
+// journaled as a message of its own, so the chat shows the message as deleted when it is read.
 func (s *session) deleteMsg(r request) error {
 	var a struct {
 		Chat string `json:"chat"`
@@ -281,10 +284,12 @@ func (s *session) deleteMsg(r request) error {
 	if err != nil {
 		return err
 	}
-	resp, err := s.cli().SendMessage(context.Background(), chat, s.cli().BuildRevoke(chat, types.EmptyJID, a.ID))
+	msg := s.cli().BuildRevoke(chat, types.EmptyJID, a.ID)
+	resp, err := s.cli().SendMessage(context.Background(), chat, msg)
 	if err != nil {
 		return err
 	}
+	s.emitSent(chat, resp.ID, resp.Timestamp, msg)
 	ok(r.ID, map[string]any{"id": a.ID, "deleted": true, "ts": resp.Timestamp.Unix()})
 	return nil
 }
