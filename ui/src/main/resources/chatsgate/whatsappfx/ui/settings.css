@@ -16,6 +16,8 @@
 .settings-content { -fx-padding: 22 40 22 40; -fx-spacing: 0; }
 .content-title { -fx-text-fill: -wa-text; -fx-font-size: 22px; -fx-font-weight: bold; -fx-padding: 0 0 18 0; }
 .row { -fx-padding: 14 0 14 0; -fx-border-color: transparent transparent -wa-line transparent; }
+.row-click { -fx-cursor: hand; }
+.row-click:hover .row-title { -fx-underline: true; }
 .row-title { -fx-text-fill: -wa-text; -fx-font-size: 16px; }
 .row-sub { -fx-text-fill: -wa-muted; -fx-font-size: 13.5px; }
 .row-sub-warn { -fx-text-fill: -wa-warn-text; -fx-font-size: 13.5px; }

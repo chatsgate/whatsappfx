@@ -46,7 +46,7 @@ final class NotificationsSection {
 
     static void add(SettingsWindow w, List<Node> rows, List<SettingsWindow.Act> acts, KeyCode key, String title, String sub, boolean on, Runnable flip) {
         Runnable run = () -> { flip.run(); w.refresh(); };
-        rows.add(row(title, key.getName() + ": " + (on ? "on. " : "off. ") + sub, toggle(on, run), false));
+        rows.add(SettingsWindow.clickable(row(title, key.getName() + ": " + (on ? "on. " : "off. ") + sub, toggle(on, run), false), run));
         acts.add(new SettingsWindow.Act(key, title, run));
     }
 

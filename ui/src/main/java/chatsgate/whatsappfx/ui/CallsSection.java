@@ -40,28 +40,28 @@ final class CallsSection {
         }
         var live = !"off".equals(c.callsMode());
         var forced = System.getenv("WHATSAPPFX_CALLS") != null && !System.getenv("WHATSAPPFX_CALLS").isBlank();
-        rows.add(row("Calls on this " + chatsgate.whatsappfx.wire.Os.DEVICE, (live ? "On: one-to-one voice calls ring here, F7 on the call card answers, F7 in a chat calls. Group and video calls stay on the phone."
+        rows.add(SettingsWindow.clickable(row("Calls on this " + chatsgate.whatsappfx.wire.Os.DEVICE, (live ? "On: one-to-one voice calls ring here, F7 on the call card answers, F7 in a chat calls. Group and video calls stay on the phone."
                 : "Off: every call is left to the phone, and this " + chatsgate.whatsappfx.wire.Os.DEVICE + " sends nothing for calls.") + (forced ? " Set by WHATSAPPFX_CALLS for this run." : " A change takes effect when WhatsappFx starts again."),
-                toggle(live, () -> calls(w, live)), !live));
-        rows.add(row("Live transcription", (c.callTranscription() ? "On for every call answered or placed here" : "Off; F6 in a call window still turns it on for that call")
+                toggle(live, () -> calls(w, live)), !live), () -> calls(w, live)));
+        rows.add(SettingsWindow.clickable(row("Live transcription", (c.callTranscription() ? "On for every call answered or placed here" : "Off; F6 in a call window still turns it on for that call")
                 + ". The audio of both sides goes to Deepgram for the live text and each sentence to Groq for a second pass, with the names below so they are spelled right" + (c.transcriptionVerbatim() ? " (used only where it says nearly the same words; transcriptionVerbatim in the settings file)" : "") + ". The text is kept in the transcripts folder and beside the recording. Laws in many places require telling the other person.",
-                toggle(c.callTranscription(), () -> flip(w, () -> c.callTranscription(!c.callTranscription()))), false));
-        rows.add(row("Call recording", (c.callAudioRecord() ? "On" : "Off") + ": both voices of every call answered or placed here, filed with the chat's attachments next to the transcript, whether or not it is transcribed. 'whatsappcli call-audio delete' removes recordings later; transcripts stay. Laws in many places require telling the other person.",
-                toggle(c.callAudioRecord(), () -> flip(w, () -> c.callAudioRecord(!c.callAudioRecord()))), false));
-        rows.add(row("Correct transcripts by hand", (c.transcriptCorrections() ? "On" : "Off") + ": F7 in the call window lets you fix the words of a line; the machine's own text is kept beside yours.",
-                toggle(c.transcriptCorrections(), () -> flip(w, () -> c.transcriptCorrections(!c.transcriptCorrections()))), false));
-        rows.add(row("Language", LANGUAGES.getOrDefault(c.transcriptionLanguage(), c.transcriptionLanguage()) + ". Auto lets both services find it, also when a call mixes languages.", null, false));
+                toggle(c.callTranscription(), () -> flip(w, () -> c.callTranscription(!c.callTranscription()))), false), () -> flip(w, () -> c.callTranscription(!c.callTranscription()))));
+        rows.add(SettingsWindow.clickable(row("Call recording", (c.callAudioRecord() ? "On" : "Off") + ": both voices of every call answered or placed here, filed with the chat's attachments next to the transcript, whether or not it is transcribed. 'whatsappcli call-audio delete' removes recordings later; transcripts stay. Laws in many places require telling the other person.",
+                toggle(c.callAudioRecord(), () -> flip(w, () -> c.callAudioRecord(!c.callAudioRecord()))), false), () -> flip(w, () -> c.callAudioRecord(!c.callAudioRecord()))));
+        rows.add(SettingsWindow.clickable(row("Correct transcripts by hand", (c.transcriptCorrections() ? "On" : "Off") + ": F7 in the call window lets you fix the words of a line; the machine's own text is kept beside yours.",
+                toggle(c.transcriptCorrections(), () -> flip(w, () -> c.transcriptCorrections(!c.transcriptCorrections()))), false), () -> flip(w, () -> c.transcriptCorrections(!c.transcriptCorrections()))));
+        rows.add(SettingsWindow.clickable(row("Language", LANGUAGES.getOrDefault(c.transcriptionLanguage(), c.transcriptionLanguage()) + ". Auto lets both services find it, also when a call mixes languages.", null, false), () -> language(w)));
         var names = c.transcriptionVocabulary();
-        rows.add(row("Names to spell right", (names.isEmpty() ? "None of your own yet." : String.join(", ", names) + ".")
-                + " Sent with every call, after the other person's name and before the names of your 30 busiest chats.", null, false));
+        rows.add(SettingsWindow.clickable(row("Names to spell right", (names.isEmpty() ? "None of your own yet." : String.join(", ", names) + ".")
+                + " Sent with every call, after the other person's name and before the names of your 30 busiest chats.", null, false), () -> names(w)));
         status(w);
         for (var p : KeyFiles.PROVIDERS) {
             var test = TESTED.get(p);
             var line = STATUS.getOrDefault(p, "");
-            rows.add(row(p.equals("deepgram") ? "Deepgram: the live text" : "Groq: the second pass (and the live text when Deepgram fails)",
-                    "Keys: " + line + (test == null ? "" : ". Last test: " + test), null, line.startsWith("no ")));
+            rows.add(SettingsWindow.clickable(row(p.equals("deepgram") ? "Deepgram: the live text" : "Groq: the second pass (and the live text when Deepgram fails)",
+                    "Keys: " + line + (test == null ? "" : ". Last test: " + test), null, line.startsWith("no ")), () -> test(w)));
         }
-        rows.add(row("Keys folder", KeyFiles.folder(c) + ". The speechfx key files every speech tool of this " + chatsgate.whatsappfx.wire.Os.DEVICE + " shares. F9 opens speechfx's key manager on them: add a key, switch one off or on, remove one; a key is never shown.", null, false));
+        rows.add(SettingsWindow.clickable(row("Keys folder", KeyFiles.folder(c) + ". The speechfx key files every speech tool of this " + chatsgate.whatsappfx.wire.Os.DEVICE + " shares. F9 opens speechfx's key manager on them: add a key, switch one off or on, remove one; a key is never shown.", null, false), () -> manageKeys(w)));
         acts.add(new SettingsWindow.Act(KeyCode.F2, "Calls on/off", () -> calls(w, live)));
         acts.add(new SettingsWindow.Act(KeyCode.F3, "Transcription on/off", () -> flip(w, () -> c.callTranscription(!c.callTranscription()))));
         acts.add(new SettingsWindow.Act(KeyCode.F4, "Recording on/off", () -> flip(w, () -> c.callAudioRecord(!c.callAudioRecord()))));

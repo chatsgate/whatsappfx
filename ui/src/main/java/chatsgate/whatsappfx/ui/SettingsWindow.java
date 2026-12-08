@@ -69,6 +69,8 @@ public final class SettingsWindow {
     List<Act> acts = List.of();
     String status = "";
     long removeAsked;
+    /** A mouse button is down: the two-second redraw waits, or it replaces the node under the pointer and the click is lost. */
+    boolean pressed;
     int googleSel;
 
     static boolean isOpen() {
@@ -133,11 +135,14 @@ public final class SettingsWindow {
         scene.getStylesheets().add(SettingsWindow.class.getResource("/chatsgate/whatsappfx/ui/settings.css").toExternalForm());
         scene.addEventFilter(KeyEvent.KEY_PRESSED, this::key);
         scene.addEventFilter(KeyEvent.ANY, e -> Activity.touch());
+        scene.addEventFilter(javafx.scene.input.MouseEvent.MOUSE_PRESSED, e -> pressed = true);
+        scene.addEventFilter(javafx.scene.input.MouseEvent.MOUSE_RELEASED, e -> pressed = false);
+        stage.focusedProperty().addListener((o, was, now) -> pressed = false);
         stage.setScene(scene);
         Look.dress(hub, stage, root, () -> "Settings - " + hub.title(), true);
         stage.setOnHidden(e -> { OPEN.remove(hub, this); App.trimWhenHidden(); });
         buildSide();
-        new Refresher(stage, this::refresh);
+        new Refresher(stage, () -> { if (!pressed) refresh(); });
     }
 
     void key(KeyEvent e) {
@@ -216,15 +221,17 @@ public final class SettingsWindow {
         if (s.get("banReason") != null) rows.add(row("Banned", String.valueOf(s.get("banReason")), null, true));
         if (!linked) acts.add(new Act(KeyCode.F4, "Link this " + chatsgate.whatsappfx.wire.Os.DEVICE, () -> LinkWindow.show(hub)));
         else acts.add(new Act(KeyCode.F10, "Unlink this " + chatsgate.whatsappfx.wire.Os.DEVICE, this::forget));
-        rows.add(row(linked ? "Unlink this " + chatsgate.whatsappfx.wire.Os.DEVICE : "Link this " + chatsgate.whatsappfx.wire.Os.DEVICE, linked ? "Ends the link; only the phone can link this " + chatsgate.whatsappfx.wire.Os.DEVICE + " again" : "Open the link window: a QR code, or a phone number", null, linked));
+        rows.add(clickable(row(linked ? "Unlink this " + chatsgate.whatsappfx.wire.Os.DEVICE : "Link this " + chatsgate.whatsappfx.wire.Os.DEVICE, linked ? "Ends the link; only the phone can link this " + chatsgate.whatsappfx.wire.Os.DEVICE + " again" : "Open the link window: a QR code, or a phone number", null, linked),
+                linked ? this::forget : () -> LinkWindow.show(hub)));
     }
 
     void programs(Map<String, Object> s, List<Node> rows, List<Act> acts) {
         var n = num(s, "approvals");
-        rows.add(row("Approved now", n == 0 ? "None. A program using whatsappcli is asked about, and you approve it with F2 in a green window"
-                : n + " program" + (n == 1 ? "" : "s") + ". An approval ends when that program closes or at its time", null, false));
-        rows.add(row("Command-line access", hub.walletOpen() ? "WALLET OPEN: every request passes with no window until " + java.time.LocalTime.ofInstant(java.time.Instant.ofEpochMilli(hub.walletOpenUntilMillis()), java.time.ZoneId.systemDefault()).withNano(0)
-                : "Each program asks you. Wallet open skips the window for up to four hours.", null, hub.walletOpen()));
+        rows.add(clickable(row("Approved now", n == 0 ? "None. A program using whatsappcli is asked about, and you approve it with F2 in a green window"
+                : n + " program" + (n == 1 ? "" : "s") + ". An approval ends when that program closes or at its time", null, false),
+                () -> new AccessListWindow<>(hub.callers.engine, App.NO_PASSPHRASE, App.BRAND).show()));
+        rows.add(clickable(row("Command-line access", hub.walletOpen() ? "WALLET OPEN: every request passes with no window until " + java.time.LocalTime.ofInstant(java.time.Instant.ofEpochMilli(hub.walletOpenUntilMillis()), java.time.ZoneId.systemDefault()).withNano(0)
+                : "Each program asks you. Wallet open skips the window for up to four hours.", null, hub.walletOpen()), () -> CliAccessWindow.show(hub)));
         rows.add(row("Access log", chatsgate.whatsappfx.wire.Paths2.home().resolve("run").resolve("access.log").toString(), null, false));
         acts.add(new Act(KeyCode.F5, "Approved programs", () -> new AccessListWindow<>(hub.callers.engine, App.NO_PASSPHRASE, App.BRAND).show()));
         acts.add(new Act(KeyCode.F6, "Revoke all", () -> { hub.callers.revokeAll(); say("Every program approval revoked: the next use of whatsappcli asks again."); refresh(); }));
@@ -235,7 +242,7 @@ public final class SettingsWindow {
         rows.add(row("Filed", num(s, "mediaFiled") + "  (queued " + num(s, "mediaQueued") + ")", null, false));
         rows.add(row("Not fetched", num(s, "mediaNotFetched") + "  (off per chat until whatsappcli policy turns them on)", null, false));
         rows.add(row("Lost", num(s, "mediaExpired") + " expired, " + num(s, "mediaFailed") + " failed, " + num(s, "mediaTooLarge") + " too large", null, false));
-        rows.add(row("Folder", hub.config.mediaRoot() + (hub.config.mediaFolder().isBlank() ? "  (default)" : ""), null, false));
+        rows.add(clickable(row("Folder", hub.config.mediaRoot() + (hub.config.mediaFolder().isBlank() ? "  (default)" : ""), null, false), this::chooseMediaFolder));
         acts.add(new Act(KeyCode.F9, "Change folder", this::chooseMediaFolder));
     }
 
@@ -244,18 +251,20 @@ public final class SettingsWindow {
         var g = chatsgate.whatsappfx.core.google.GoogleContacts.shared();
         var list = g.accounts();
         if (googleSel >= list.size()) googleSel = 0;
-        rows.add(row("Credentials", g.hasCredentials() ? "credentials.json chosen (client " + g.clientId() + ")"
-                : "Not chosen. Create a Desktop-app OAuth client in your own Google Cloud project, download its credentials.json and choose it with F2 (the README's \"Contact names from Google\" says how)", null, !g.hasCredentials()));
-        if (list.isEmpty()) rows.add(row("Accounts", "None yet. Press F4 to sign in to a Google account in your browser", null, false));
+        rows.add(clickable(row("Credentials", g.hasCredentials() ? "credentials.json chosen (client " + g.clientId() + ")"
+                : "Not chosen. Create a Desktop-app OAuth client in your own Google Cloud project, download its credentials.json and choose it with F2 (the README's \"Contact names from Google\" says how)", null, !g.hasCredentials()), this::chooseCredentials));
+        if (list.isEmpty()) rows.add(clickable(row("Accounts", "None yet. Press F4 to sign in to a Google account in your browser", null, false), this::addGoogle));
         for (var i = 0; i < list.size(); i++) {
             var a = list.get(i);
             var sync = a.lastSyncAt == 0 ? "never synced" : "synced " + StatusText.human((System.currentTimeMillis() - a.lastSyncAt) / 1000) + " ago";
-            rows.add(row((i == googleSel ? "> " : "") + (a.email == null ? a.id : a.email),
-                    a.contacts + " contacts, " + a.numbers + " numbers; " + sync + "; " + a.lastStatus + (a.includeOther ? "; with other contacts" : ""), null, !"ok".equals(a.lastStatus)));
+            var index = i;
+            rows.add(clickable(row((i == googleSel ? "> " : "") + (a.email == null ? a.id : a.email),
+                    a.contacts + " contacts, " + a.numbers + " numbers; " + sync + "; " + a.lastStatus + (a.includeOther ? "; with other contacts" : ""), null, !"ok".equals(a.lastStatus)), () -> { googleSel = index; refresh(); }));
         }
-        rows.add(row("Matching", "By phone number. Numbers written the national way need your country code: "
-                + (hub.config.googleDefaultCountry().isBlank() ? "not set (F9)" : "+" + hub.config.googleDefaultCountry()) + ". Names: Google, then your WhatsApp saved name, then ~their own name, then the number", null, false));
-        rows.add(row("Other contacts", "People you only emailed: " + (hub.config.googleOtherContacts() ? "on" : "off") + " for accounts added from now on (F3)", null, false));
+        rows.add(clickable(row("Matching", "By phone number. Numbers written the national way need your country code: "
+                + (hub.config.googleDefaultCountry().isBlank() ? "not set (F9)" : "+" + hub.config.googleDefaultCountry()) + ". Names: Google, then your WhatsApp saved name, then ~their own name, then the number", null, false), this::askCountry));
+        rows.add(clickable(row("Other contacts", "People you only emailed: " + (hub.config.googleOtherContacts() ? "on" : "off") + " for accounts added from now on (F3)", null, false),
+                () -> { hub.config.googleOtherContacts(!hub.config.googleOtherContacts()); refresh(); }));
         acts.add(new Act(KeyCode.F2, "Choose credentials.json", this::chooseCredentials));
         acts.add(new Act(KeyCode.F4, "Add account", this::addGoogle));
         if (!list.isEmpty()) {
@@ -316,13 +325,13 @@ public final class SettingsWindow {
     void general(Map<String, Object> s, List<Node> rows, List<Act> acts) {
         ThemeRow.add(this, rows, acts);
         var auto = Boolean.TRUE.equals(s.get("autostart"));
-        rows.add(row("Start at logon", auto ? "On, in the tray" : "Off: a " + chatsgate.whatsappfx.wire.Os.DEVICE + " offline for about 14 days is unlinked by WhatsApp", toggle(auto, this::toggleAutostart), !auto));
-        rows.add(row("Notifications", "Cards, balloons, sounds and incoming calls have a section of their own (Up to it, or click it).", null, false));
-        rows.add(row("Calls and transcription", "Calls on this " + chatsgate.whatsappfx.wire.Os.DEVICE + ", live transcription, recording, the language and the Deepgram and Groq keys have a section of their own (Down to it).", null, false));
+        rows.add(clickable(row("Start at logon", auto ? "On, in the tray" : "Off: a " + chatsgate.whatsappfx.wire.Os.DEVICE + " offline for about 14 days is unlinked by WhatsApp", toggle(auto, this::toggleAutostart), !auto), this::toggleAutostart));
+        rows.add(clickable(row("Notifications", "Cards, balloons, sounds and incoming calls have a section of their own (Up to it, or click it).", null, false), () -> choose(Section.NOTIFICATIONS)));
+        rows.add(clickable(row("Calls and transcription", "Calls on this " + chatsgate.whatsappfx.wire.Os.DEVICE + ", live transcription, recording, the language and the Deepgram and Groq keys have a section of their own (Down to it).", null, false), () -> choose(Section.CALLS)));
         acts.add(new Act(KeyCode.F7, "Start at logon on/off", this::toggleAutostart));
-        rows.add(row("WhatsApp sounds", "Use the sounds of the WhatsApp Desktop installed on this " + chatsgate.whatsappfx.wire.Os.DEVICE + " (copied to your own sounds folder, never shipped). F8 imports; 'whatsappcli sounds reset' goes back to the built-in chimes", null, false));
+        rows.add(clickable(row("WhatsApp sounds", "Use the sounds of the WhatsApp Desktop installed on this " + chatsgate.whatsappfx.wire.Os.DEVICE + " (copied to your own sounds folder, never shipped). F8 imports; 'whatsappcli sounds reset' goes back to the built-in chimes", null, false), this::importSounds));
         acts.add(new Act(KeyCode.F8, "Import WhatsApp sounds", this::importSounds));
-        rows.add(row("Add a number", "Another phone number in its own window and colour (up to " + chatsgate.whatsappfx.daemon.Accounts.MAX + "). Press F4: its window opens with a QR to scan from that phone", null, false));
+        rows.add(clickable(row("Add a number", "Another phone number in its own window and colour (up to " + chatsgate.whatsappfx.daemon.Accounts.MAX + "). Press F4: its window opens with a QR to scan from that phone", null, false), this::addNumber));
         acts.add(new Act(KeyCode.F4, "Add a number", this::addNumber));
     }
 
@@ -362,7 +371,7 @@ public final class SettingsWindow {
         var b = AppVersion.now();
         rows.add(row(UpdateText.aboutTitle(b), UpdateText.aboutSub(b), null, false));
         rows.add(row(UpdateText.cliTitle(b), UpdateText.cliSub(b), null, UpdateText.cliWarn(b)));
-        rows.add(row("Updates", UpdateText.updatesSub(b), null, false));
+        rows.add(clickable(row("Updates", UpdateText.updatesSub(b), null, false), () -> SelfUpdate.run(this::say)));
         acts.add(new Act(KeyCode.F5, "Check for updates", () -> SelfUpdate.run(this::say)));
         rows.add(row("Data", chatsgate.whatsappfx.wire.Paths2.home().toString(), null, false));
         rows.add(row("Licences", "The app is Apache-2.0; the connector is GPL-3.0 because it links the Signal protocol library.", null, false));
@@ -455,6 +464,13 @@ public final class SettingsWindow {
         return box;
     }
 
+    /** The whole row does what its key does; a switch or button inside keeps its own click. */
+    static Node clickable(Node row, Runnable run) {
+        row.getStyleClass().add("row-click");
+        row.setOnMouseClicked(e -> { if (e.getButton() == javafx.scene.input.MouseButton.PRIMARY) run.run(); });
+        return row;
+    }
+
     /** WhatsApp's switch: a rounded track, green when on, with a round knob. */
     static Node toggle(boolean on, Runnable flip) {
         var knob = new Circle(9);
@@ -465,7 +481,7 @@ public final class SettingsWindow {
         track.setPadding(new Insets(0, 3, 0, 3));
         track.setMinSize(46, 24);
         track.setMaxSize(46, 24);
-        track.setOnMouseClicked(e -> flip.run());
+        track.setOnMouseClicked(e -> { e.consume(); flip.run(); });
         return track;
     }
 
