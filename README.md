@@ -460,7 +460,7 @@ connector to `~\chatsgate\whatsappfx\bin\` after building it.
 
 ## On a Mac
 
-**Status, said plainly: Mac testing is poor.** It runs on GitHub's Apple-silicon CI runner (macOS 26 since 0.3.0; macOS 14 before) and 0.1.0 was installed once on a real MacBook (macOS 26), where windows did not come to the front by themselves. It is a preview; what 0.3.1 has not tried on a Mac is listed under *Get it*. The Mac download of a release is made by this workflow from the release's tag, with the release's version in both jars: `gh workflow run mac.yml -f ref=v0.3.1 -f version=0.3.1`. On every manual run of the
+**Status, said plainly: Mac testing is poor.** It runs on GitHub's Apple-silicon CI runner (macOS 26 since 0.3.0; macOS 14 before) and 0.1.0 was installed once on a real MacBook (macOS 26), where windows did not come to the front by themselves. It is a preview and has no download at present. On every manual run of the
 "Mac" workflow (Actions tab) GitHub's Apple-silicon runner builds the connector and the app, starts the app on a scratch home, and checks:
 the app starts and stays up, two numbers each get their own connector process, `whatsappcli` is identified by the real caller check (the
 kernel's socket table) so `status` works, a command without `--account` is refused with several numbers, the chats, Settings and Link (QR)
