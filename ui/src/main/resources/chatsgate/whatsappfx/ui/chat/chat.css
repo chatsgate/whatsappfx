@@ -243,3 +243,6 @@
 .emoji-cell:hover { -fx-background-color: -wa-hover; }
 .emoji-cell-on, .emoji-cell-on:hover { -fx-background-color: -wa-pop-select; }
 .emoji-hint { -fx-text-fill: -wa-muted; -fx-font-size: 11px; }
+
+.quick-react { -fx-padding: 3 5 3 5; -fx-cursor: hand; -fx-background-radius: 6; }
+.quick-react:hover { -fx-background-color: rgba(128, 128, 128, 0.2); }

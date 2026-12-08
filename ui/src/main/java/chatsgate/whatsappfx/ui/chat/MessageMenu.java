@@ -8,6 +8,9 @@ import javafx.scene.control.MenuItem;
 import javafx.scene.control.SeparatorMenuItem;
 import javafx.scene.input.Clipboard;
 import javafx.scene.input.ClipboardContent;
+import javafx.scene.control.CustomMenuItem;
+import javafx.scene.layout.HBox;
+import javafx.scene.text.TextFlow;
 
 /**
  * What a right click on a message offers: copy it, copy or open its links, reply quoting it, react, star, and edit
@@ -15,7 +18,8 @@ import javafx.scene.input.ClipboardContent;
  */
 final class MessageMenu {
 
-    static final String[] REACTIONS = {"👍", "❤️", "😂", "😮", "😢", "🙏"};
+    /** In the order of the number keys 1 to 7 on the message cursor. */
+    static final String[] REACTIONS = {"👍", "👌", "❤️", "😂", "😮", "😢", "🙏"};
     static final long EDIT_WINDOW_S = 15 * 60, DELETE_WINDOW_S = 60 * 3600;
 
     private MessageMenu() {}
@@ -28,6 +32,7 @@ final class MessageMenu {
             files(w, menu, "Transcript", m.call().transcript());
             return menu;
         }
+        menu.getItems().add(quick(w, m, menu));
         if (m.pic() != null) {
             menu.getItems().add(item("Open  (O)", () -> Attachments.open(w.pane, m)));
             menu.getItems().add(Attachments.menu(w.pane, m));
@@ -79,6 +84,19 @@ final class MessageMenu {
      */
     static boolean deletable(Msg m, long ageSeconds) {
         return m.fromMe() && m.actionable() && ageSeconds < DELETE_WINDOW_S;
+    }
+
+    /** The reactions in one row at the top, one click each (the "React" list below is the keyboard's way). */
+    private static CustomMenuItem quick(ChatWindow w, Msg m, ContextMenu menu) {
+        var row = new HBox(4);
+        for (var r : REACTIONS) {
+            var face = new TextFlow();
+            face.getChildren().setAll(Emoji.texts(r, "-fx-font-size: 20px;"));
+            face.getStyleClass().add("quick-react");
+            face.setOnMouseClicked(e -> { menu.hide(); w.react(m, r.equals(m.reaction()) ? "" : r); });
+            row.getChildren().add(face);
+        }
+        return new CustomMenuItem(row, false);
     }
 
     static MenuItem item(String text, Runnable action) {

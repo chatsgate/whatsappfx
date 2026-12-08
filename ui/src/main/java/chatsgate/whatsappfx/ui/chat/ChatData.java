@@ -63,9 +63,17 @@ final class ChatData {
             var row = new ChatRow(jid, label(name, pn, jid, group), alias, phone,
                     group, num(c.get("lastMsgTs")), num(c.get("unread")));
             row.labels = labels;
+            row.pinned = num(c.get("pinned"));
+            row.marked = Boolean.TRUE.equals(c.get("markedUnread"));
             out.add(row);
         }
-        return out;
+        return pinnedFirst(out);
+    }
+
+    /** Pinned chats on top, the latest pinned first; the rest keep their order (newest activity). */
+    static List<ChatRow> pinnedFirst(List<ChatRow> rows) {
+        rows.sort(java.util.Comparator.comparingLong((ChatRow r) -> r.pinned).reversed());
+        return rows;
     }
 
     /** The newest {@link #PAGE} messages before {@code before} (null: the newest of all), oldest first, merged as a person sees them. */

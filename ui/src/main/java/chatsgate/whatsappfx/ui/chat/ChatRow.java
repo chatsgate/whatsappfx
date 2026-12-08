@@ -9,7 +9,10 @@ final class ChatRow {
     final boolean group;
     /** WhatsApp Business labels (an imported backup), shown before the last line. */
     String labels;
-    final long lastTs, unread;
+    final long lastTs;
+    /** The count waiting, when it was pinned (0: not), and "mark as unread": set after construction, and by what happens here. */
+    long unread, pinned;
+    boolean marked;
     volatile String snippet;
     volatile boolean asked;
 

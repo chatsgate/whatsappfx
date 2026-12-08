@@ -73,6 +73,8 @@ public final class Hub implements CallerGate.Env {
     }
     /** Told about every message after it is indexed; the UI sets it for live chat updates and notices. */
     public volatile java.util.function.Consumer<JsonObject> onMessage;
+    /** Told the chat whose state (pinned, unread) changed on the phone or another device. */
+    public volatile java.util.function.Consumer<String> onChatState;
     /** Told when WhatsApp ends this device's link; the tray says so at once, since the window is usually closed. */
     public volatile Runnable onLinkLost;
     /** Why this number cannot connect ({@link LinkTrouble}), or null. */
@@ -173,6 +175,11 @@ public final class Hub implements CallerGate.Env {
                 case "callstate" -> CallEngines.onState(this, data);
                 case "chat" -> ingest.chat(data);
                 case "mute" -> ingest.mute(data);
+                case "chatstate" -> {
+                    var changed = ChatStates.apply(index.db(), account, data);
+                    var l = onChatState;
+                    if (l != null) changed.forEach(l);
+                }
                 case "contact" -> ingest.contact(data);
                 case "qr" -> lastQr.set(Json.str(data, "code"));
                 case "paircode" -> lastPairCode.set(Json.str(data, "code"));

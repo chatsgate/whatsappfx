@@ -29,7 +29,7 @@ final class MsgKeys {
         if (pane.items.isEmpty()) return;
         pane.view.requestFocus();
         cursor(pane.items.size() - 1);
-        sel.say("Enter: menu   O: open   Space: tick   Esc: back");
+        sel.say("Enter: menu   O: open   1-7: react " + String.join("", MessageMenu.REACTIONS) + "   Space: tick   Esc: back");
     }
 
     /** The window's keys, before anything else: true when one was ours. */
@@ -49,7 +49,15 @@ final class MsgKeys {
             case SPACE -> { var m = current(); if (sel.on) sel.toggle(m); else if (m != null && m.actionable()) sel.start(m); }
             case O -> Attachments.open(pane, current());
             case ENTER -> { if (sel.on) sel.forward(); else menu(current()); }
-            default -> { return false; }
+            default -> {
+                // 1 to 7 react to the message under the cursor (the same number again takes it away)
+                var n = c.isDigitKey() ? c.getCode() - (c.isKeypadKey() ? KeyCode.NUMPAD1 : KeyCode.DIGIT1).getCode() : -1;
+                var m = current();
+                var w = ChatWindow.current(pane.data.hub);
+                if (sel.on || n < 0 || n >= MessageMenu.REACTIONS.length || m == null || !m.actionable() || w == null) return false;
+                var emoji = MessageMenu.REACTIONS[n];
+                w.react(m, emoji.equals(m.reaction()) ? "" : emoji);
+            }
         }
         e.consume();
         return true;

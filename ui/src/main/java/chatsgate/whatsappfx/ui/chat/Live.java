@@ -4,6 +4,7 @@ import com.google.gson.JsonObject;
 import javafx.application.Platform;
 import chatsgate.whatsappfx.core.Json;
 import chatsgate.whatsappfx.daemon.Calls;
+import chatsgate.whatsappfx.daemon.ChatStates;
 import chatsgate.whatsappfx.daemon.Hub;
 import chatsgate.whatsappfx.daemon.Mutes;
 
@@ -16,8 +17,8 @@ import java.util.concurrent.TimeUnit;
 
 /**
  * New messages as they arrive, for the whole life of the app (the chat window comes and goes): counts what came in
- * per chat since it was last looked at, passes each message to the open window, and raises one tray notice per few
- * seconds for incoming ones (with the chime, which the app adds). Unread counts are this machine's own; nothing is marked read on the phone.
+ * per chat in the index, passes each message to the open window, and raises one tray notice per few seconds for incoming
+ * ones (with the chime, which the app adds). Opening a chat here marks nothing on the phone.
  */
 public final class Live {
 
@@ -26,10 +27,9 @@ public final class Live {
     private static final Map<Hub, Live> ALL = new ConcurrentHashMap<>();
 
     final Hub hub;
-    /** Incoming live messages per chat since it was last opened here. */
-    final Map<String, Integer> fresh = new ConcurrentHashMap<>();
-    /** Chats opened here: the history-sync unread snapshot no longer applies to them. */
-    final Set<String> seen = ConcurrentHashMap.newKeySet();
+    /** Unread counts are written in the order things happened, off the FX thread. */
+    private final java.util.concurrent.ExecutorService counts =
+            java.util.concurrent.Executors.newSingleThreadExecutor(Thread.ofVirtual().name("wa-unread").factory());
 
     private final Set<String> noticeFrom = new LinkedHashSet<>();
     private final Set<String> noticeChats = new LinkedHashSet<>();
@@ -52,6 +52,7 @@ public final class Live {
     /** Hooks the hub; {@code notice} shows a tray notice. Call once at start. */
     public static void install(Hub hub, Notice notice) {
         var live = of(hub);
+        hub.onChatState = chat -> Platform.runLater(() -> { var w = ChatWindow.current(hub); if (w != null) w.live(chat); });
         hub.onMessage = d -> {
             var chat = Json.str(d, "chat");
             if (chat == null || chat.equals("status@broadcast")) return;
@@ -65,21 +66,27 @@ public final class Live {
             Platform.runLater(() -> {
                 var w = ChatWindow.current(hub);
                 var looking = w != null && w.stage.isFocused() && chat.equals(w.pane.jid);
-                if (incoming && kind == Notable.CONTENT && !looking) live.fresh.merge(chat, 1, Integer::sum);
+                if (incoming && kind == Notable.CONTENT && !looking) live.count(() -> ChatStates.arrived(hub.index.db(), hub.account, chat));
+                // answered from the phone or here: nothing in that chat is waiting any more
+                if (Boolean.TRUE.equals(bool(d, "fromMe")) && "live".equals(Json.str(d, "source")) && kind == Notable.CONTENT) live.read(chat);
                 if (w != null) w.live(chat);
                 if (from != null && !looking) live.notice(chat, from, text, notice);
             });
         };
     }
 
-    /** What the badge shows: the snapshot until the chat is opened here, plus what arrived since. */
-    long unread(ChatRow row) {
-        return (seen.contains(row.jid) ? 0 : row.unread) + fresh.getOrDefault(row.jid, 0);
+    public void read(String jid) {
+        count(() -> ChatStates.read(hub.index.db(), hub.account, jid));
     }
 
-    public void read(String jid) {
-        seen.add(jid);
-        fresh.remove(jid);
+    private void count(Runnable write) {
+        counts.execute(() -> {
+            try {
+                write.run();
+            } catch (RuntimeException e) {
+                chatsgate.whatsappfx.core.Log.warn("unread count not written: " + e.getMessage());
+            }
+        });
     }
 
     /** A call's state changed: its row in an open chat is redrawn (ringing, then missed or answered with its length). */

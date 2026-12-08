@@ -1,0 +1,53 @@
+package chatsgate.whatsappfx.ui.chat;
+
+import chatsgate.whatsappfx.daemon.ChatStates;
+import chatsgate.whatsappfx.ui.theme.Theme;
+import javafx.geometry.Side;
+import javafx.scene.Node;
+import javafx.scene.control.ContextMenu;
+import javafx.scene.control.MenuItem;
+
+import java.util.List;
+
+/**
+ * What can be done to a chat as a whole: pin it, mark it unread or read. Right click on its row, or Right in the empty search box
+ * (or the Menu key) for the chosen chat; the menu is driven with the arrows and Enter.
+ */
+final class ChatActions {
+
+    private ChatActions() {}
+
+    static List<MenuItem> items(ChatWindow w, ChatRow row) {
+        var pinned = row.pinned > 0;
+        var waiting = row.unread > 0 || row.marked;
+        var pin = MessageMenu.item(pinned ? "Unpin chat" : "Pin chat", () -> w.write(pinned ? "unpinning" : "pinning", () -> {
+            w.hub.app.allow("write");
+            ChatStates.pin(w.hub, row.jid, !pinned);
+        }, w::reload));
+        var mark = MessageMenu.item(waiting ? "Mark as read" : "Mark as unread", () -> mark(w, row.jid, waiting));
+        return List.of(pin, mark);
+    }
+
+    static void mark(ChatWindow w, String jid, boolean asRead) {
+        w.write(asRead ? "marking as read" : "marking as unread", () -> {
+            w.hub.app.allow("write");
+            ChatStates.mark(w.hub, jid, asRead);
+        }, w::reload);
+    }
+
+    static void menu(ChatWindow w, ChatRow row, Node at, double x, double y) {
+        var m = new ContextMenu();
+        m.setStyle(Theme.css(w.hub.colour()));
+        m.getItems().addAll(items(w, row));
+        if (x < 0) m.show(at, Side.BOTTOM, 40, 0);
+        else m.show(at, x, y);
+    }
+
+    /** The menu of the chosen chat, at its row (keyboard). */
+    static void menuOfSelected(ChatWindow w) {
+        var row = w.list.selected();
+        if (row == null) return;
+        var cell = w.list.view.lookupAll(".list-cell").stream().filter(n -> n instanceof ChatCell c && c.getItem() == row).findFirst();
+        menu(w, row, cell.orElse(w.list.view), -1, -1);
+    }
+}

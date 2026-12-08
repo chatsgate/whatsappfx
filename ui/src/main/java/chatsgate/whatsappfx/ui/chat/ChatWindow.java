@@ -114,9 +114,18 @@ public final class ChatWindow {
             if (voice.active()) voice.cancel("Voice message deleted: another chat was opened");
             cancelContext();
             pane.open(now);
-            Live.of(hub).read(now.jid);
-            list.view.refresh();
+            opened(now);
         });
+        list.view.setOnContextMenuRequested(e -> {
+            var n = e.getPickResult().getIntersectedNode();
+            while (n != null && !(n instanceof ChatCell)) n = n.getParent();
+            var row = e.isKeyboardTrigger() ? list.selected() : n instanceof ChatCell c ? c.getItem() : null;
+            if (e.isKeyboardTrigger()) ChatActions.menuOfSelected(this);
+            else if (row != null) ChatActions.menu(this, row, n, e.getScreenX(), e.getScreenY());
+            e.consume();
+        });
+        // the Menu key in the search box is the chosen chat's; a right click there keeps the box's own menu
+        search.addEventFilter(javafx.scene.input.ContextMenuEvent.CONTEXT_MENU_REQUESTED, e -> { if (e.isKeyboardTrigger()) { ChatActions.menuOfSelected(this); e.consume(); } });
         var keys = new Legend()
                 .bind(KeyCode.F1, "Settings", () -> chatsgate.whatsappfx.ui.SettingsWindow.show(hub))
                 .bind(KeyCode.F2, "Search", search::requestFocus)
@@ -153,7 +162,7 @@ public final class ChatWindow {
         status.visibleProperty().bind(status.textProperty().isNotEmpty());
         status.managedProperty().bind(status.visibleProperty());
         // One quiet line: the keys on the left, the state on the right. The longer reminder is a tooltip, not a third row.
-        Tooltip.install(keys.bar, new Tooltip("F9 opens and F10 closes the WhatsApp app. F4 goes to the next number. Up and Down choose a chat. Enter opens it, then sends. Shift+Enter is a new line. PgUp and PgDn scroll. Shift+F8 shows every picture of the open chat. A click on the chat's name shows the contact info."
+        Tooltip.install(keys.bar, new Tooltip("F9 opens and F10 closes the WhatsApp app. F4 goes to the next number. Up and Down choose a chat. Right in the empty search box: pin it or mark it unread. Enter opens it, then sends. Shift+Enter is a new line. PgUp and PgDn scroll. Shift+F8 shows every picture of the open chat. A click on the chat's name shows the contact info."
                 + " Shift+F3 records a voice message: Enter sends it, Esc deletes it."
                 + (pane.compose.dictates() ? " In the write box F3 dictates (again: pause, resume), Esc stops it, Shift+F7 checks spelling; Ctrl+B, Ctrl+I mark bold and italic." : "")));
         frame = new ChatFrame(stage, icon(), title(), side, pane.node, keys.bar, status, settingsIcon);
@@ -172,12 +181,27 @@ public final class ChatWindow {
         hub.onProblem = () -> Platform.runLater(this::showProblem);
         showProblem();
         stage.focusedProperty().addListener((o, was, now) -> {
-            if (now && pane.jid != null) { Live.of(hub).read(pane.jid); list.view.refresh(); }
+            if (now && pane.jid != null) { Live.of(hub).read(pane.jid); seen(list.selected()); }
         });
         var area = Screen.getPrimary().getVisualBounds();
         stage.setWidth(Math.min(1100, area.getWidth() * 0.9));
         stage.setHeight(Math.min(740, area.getHeight() * 0.9));
         reload();
+    }
+
+    /** A chat chosen: nothing in it waits here any more. A "mark as unread" is lifted on the phone too, as WhatsApp does. */
+    void opened(ChatRow row) {
+        if (row.marked) ChatActions.mark(this, row.jid, true);
+        else Live.of(hub).read(row.jid);
+        row.marked = false;
+        seen(row);
+    }
+
+    /** The count goes at once; a "marked as unread" on the open chat stays until it is chosen again. */
+    void seen(ChatRow row) {
+        if (row == null) return;
+        row.unread = 0;
+        list.view.refresh();
     }
 
     /** "WhatsappFx", and the number's name after it while there are several: the bar, the taskbar and Alt+Tab say the same. */
@@ -262,6 +286,8 @@ public final class ChatWindow {
         info.setOnAction(e -> contactInfo());
         info.setDisable(pane.jid == null || pane.group);
         m.getItems().addAll(info, older, refresh, official, pictures, always);
+        var row = list.selected();
+        if (row != null && row.jid.equals(pane.jid)) m.getItems().addAll(0, ChatActions.items(this, row));
         var b = at.localToScreen(at.getBoundsInLocal());
         m.show(at, b.getMinX() - 190, b.getMaxY());
     }
@@ -355,6 +381,7 @@ public final class ChatWindow {
         else if (c == KeyCode.F8 && e.isShiftDown() && !e.isControlDown() && !e.isAltDown()) pane.show.toggle();
         else if (c == KeyCode.ENTER && search.isFocused() && list.selected() != null) pane.compose.focus();
         else if ((c == KeyCode.UP || c == KeyCode.DOWN) && search.isFocused()) list.move(c == KeyCode.UP ? -1 : 1);
+        else if (c == KeyCode.RIGHT && search.isFocused() && search.getText().isEmpty()) ChatActions.menuOfSelected(this);
         else if (c == KeyCode.PAGE_UP || c == KeyCode.PAGE_DOWN) Flows.page(pane.view, c == KeyCode.PAGE_UP ? -1 : 1);
         else return;
         e.consume();

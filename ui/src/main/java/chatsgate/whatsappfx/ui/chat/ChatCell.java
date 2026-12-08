@@ -19,6 +19,7 @@ final class ChatCell extends ListCell<ChatRow> {
     final Label time = new Label();
     final OneLine snippet = new OneLine(20);
     final Label badge = new Label();
+    final javafx.scene.text.TextFlow pin = new javafx.scene.text.TextFlow();
     final HBox root;
 
     ChatCell(ChatData data) {
@@ -34,7 +35,9 @@ final class ChatCell extends ListCell<ChatRow> {
         HBox.setHgrow(snippet, Priority.ALWAYS);
         var top = new HBox(8, name, time);
         top.setAlignment(Pos.CENTER_LEFT);
-        var bottom = new HBox(8, snippet, badge);
+        pin.getChildren().setAll(Emoji.texts("📌", "-fx-font-size: 12px;"));
+        pin.setMinWidth(Region.USE_PREF_SIZE);
+        var bottom = new HBox(8, snippet, pin, badge);
         bottom.setAlignment(Pos.CENTER_LEFT);
         var text = new VBox(2, top, bottom);
         text.setAlignment(Pos.CENTER_LEFT);
@@ -58,12 +61,14 @@ final class ChatCell extends ListCell<ChatRow> {
         avatar.set(row.name, row.jid, row.group);
         name.set(row.name, "-fx-font-size: 15px;");
         time.setText(Times.list(row.lastTs));
-        var unread = Live.of(data.hub).unread(row);
+        var waiting = row.unread > 0 || row.marked;
         time.getStyleClass().remove("chat-time-unread");
-        if (unread > 0) time.getStyleClass().add("chat-time-unread");
-        badge.setText(String.valueOf(unread));
-        badge.setVisible(unread > 0);
-        badge.setManaged(unread > 0);
+        if (waiting) time.getStyleClass().add("chat-time-unread");
+        badge.setText(row.unread > 0 ? String.valueOf(row.unread) : " "); // marked as unread: a dot, as the phone draws it
+        badge.setVisible(waiting);
+        badge.setManaged(waiting);
+        pin.setVisible(row.pinned > 0);
+        pin.setManaged(row.pinned > 0);
         snippet.set(row.line(), "-fx-fill: -wa-frame-muted; -fx-font-size: 13.5px;");
         if (!row.asked) fetchSnippet(row);
         setGraphic(root);

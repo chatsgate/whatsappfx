@@ -64,7 +64,9 @@ func (s *session) onEvent(raw any) {
 	case *events.AppStateSyncComplete:
 		emit("appstate", map[string]any{"name": string(e.Name)})
 	default:
-		s.onCall(raw)
+		if !s.onChatState(raw) {
+			s.onCall(raw)
+		}
 	}
 }
 
@@ -105,6 +107,7 @@ func (s *session) chatPayload(chat types.JID, c *waHistorySync.Conversation) map
 		"pinned":          c.GetPinned(),
 		"muteEndTime":     c.GetMuteEndTime(),
 		"unreadCount":     c.GetUnreadCount(),
+		"markedUnread":    c.GetMarkedAsUnread(),
 		"lastMsgTs":       c.GetLastMsgTimestamp(),
 		"readOnly":        c.GetReadOnly(),
 		"endOfHistory":    c.GetEndOfHistoryTransfer(),

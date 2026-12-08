@@ -182,6 +182,7 @@ public final class Ingest {
                 .set(WaChat.$pinned, num(d, "pinned"))
                 .set(WaChat.$muteEndTime, num(d, "muteEndTime"))
                 .set(WaChat.$unreadCount, num(d, "unreadCount"))
+                .set(WaChat.$markedUnread, bool(d, "markedUnread"))
                 .set(WaChat.$lastMsgTs, num(d, "lastMsgTs"))
                 .set(WaChat.$endOfHistory, bool(d, "endOfHistory"));
             // A later chunk that carries no name must not erase a name already resolved for this chat.

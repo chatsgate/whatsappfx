@@ -32,6 +32,8 @@ public final class WaChat extends WaChat_A {
     Long pinned;
     Long muteEndTime;
     Long unreadCount;
+    /** "Mark as unread", here or on the phone: unread whatever the count says. */
+    Boolean markedUnread;
     Long lastMsgTs;
     Long msgCount;
     Boolean endOfHistory;

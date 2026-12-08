@@ -90,7 +90,7 @@ final class ChatList {
         // with tens of thousands of rows the selection model works through every change one by one: nothing selected while they change
         view.getSelectionModel().clearSelection();
         shown.setPredicate(r -> r.matches(t)
-                && switch (chip) { case "unread" -> r.unread > 0; case "groups" -> r.group; default -> true; });
+                && switch (chip) { case "unread" -> r.unread > 0 || r.marked; case "groups" -> r.group; default -> true; });
         if (keep != null && shown.contains(keep)) select(keep.jid);
         else if (!shown.isEmpty()) view.getSelectionModel().select(0);
     }
