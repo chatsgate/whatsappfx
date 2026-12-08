@@ -29,6 +29,7 @@ public final class Launcher {
         }
         // the program's own commands: before anything that would show or start the app
         if (args.length == 1 && args[0].equals("install")) System.exit(SelfInstall.run());
+        if (args.length == 1 && args[0].equals("uninstall")) System.exit(SelfInstall.uninstall());
         if (args.length == 1 && args[0].equals("update")) {
             System.out.println(SelfUpdate.update(AppVersion.now()));
             return;
@@ -71,6 +72,7 @@ public final class Launcher {
                   whatsappfx --wallet-open[=hours]   start with command-line approvals open (default and maximum 4 h; for test runs)
                   whatsappfx install                 install this program and its whatsappcli for you (no administrator)
                   whatsappfx update                  fetch the newest release, for whatsappfx and whatsappcli
+                  whatsappfx uninstall               Mac: remove the app and its commands (your data is kept)
                   whatsappcli status                 check it is up and linked
                   whatsappcli quit                   stop it cleanly, from anywhere
 

@@ -59,6 +59,32 @@ final class SelfInstall {
         }
     }
 
+    /** {@code whatsappfx uninstall}, Mac only: the app, both commands and start at logon go; the data folder stays. */
+    static int uninstall() {
+        if (!Os.MAC) {
+            System.err.println("uninstall is built for the Mac only.");
+            return 1;
+        }
+        try {
+            if (!stopRunning()) {
+                System.err.println("WhatsappFx is still running. Quit it (its menu bar icon, Quit), then run this again.");
+                return 1;
+            }
+            Autostart.disable();
+            var done = Install.uninstall("whatsappfx");
+            if (!done.ok()) return 1;
+            Files.deleteIfExists(Path.of(System.getProperty("user.home"), ".local/bin/whatsappcli"));
+            System.out.println("Your messages, link and settings in ~/chatsgate/whatsappfx were kept.");
+            return 0;
+        } catch (IOException e) {
+            System.err.println("Not uninstalled: " + e);
+            return 1;
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            return 1;
+        }
+    }
+
     /** The whatsappcli of this release, checked against the release's SHA256SUMS, beside the installed command. */
     private static boolean installCli(Path command) throws IOException, InterruptedException {
         var jar = AppVersion.prop(AppVersion.JAR_URL);
@@ -115,7 +141,7 @@ final class SelfInstall {
         var process = DaemonClient.readHandshake().flatMap(h -> ProcessHandle.of(h.pid()));
         System.out.println("WhatsappFx is running: asking it to quit. Press F2 in its window to allow that.");
         try {
-            DaemonClient.callerCommand = "whatsappfx install";
+            DaemonClient.callerCommand = "whatsappfx install or uninstall";
             running.get().callRaw("quit", Map.of());
         } catch (IOException e) {
             System.err.println(e.getMessage());
