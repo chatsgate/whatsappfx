@@ -132,8 +132,8 @@ foreach ($n in $names) {
 }
 # each app jar must carry its platform's connector and JavaFX natives, and not the other's
 Add-Type -AssemblyName System.IO.Compression.FileSystem
-foreach ($j in @(@('whatsappfx-????????.jar', 'connector/wa-connector.exe', 'glass.dll', '\.dylib$'),
-                 @('whatsappfx-mac-aarch64-????????.jar', 'connector/wa-connector', 'libglass.dylib', '\.dll$'))) {
+foreach ($j in @(@('whatsappfx-????????.jar', 'connector/wa-connector.exe', 'glass.dll', '^libglass\.dylib$'),
+                 @('whatsappfx-mac-aarch64-????????.jar', 'connector/wa-connector', 'libglass.dylib', '^glass\.dll$'))) {
     $zip = [IO.Compression.ZipFile]::OpenRead((Get-ChildItem $out -Filter $j[0]).FullName)
     try {
         $in = @($zip.Entries | ForEach-Object FullName)
