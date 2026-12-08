@@ -44,8 +44,8 @@
 
         <compiler.plugin.ver>3.13.0</compiler.plugin.ver>
         <shade.plugin.ver>3.5.1</shade.plugin.ver>
-        <!-- builds the exes (profile jrexe in ui and cli); 1.8.0 bundles jr 1.6.0 -->
-        <jr.plugin.ver>1.8.0</jr.plugin.ver>
+        <!-- builds the exes (profile jrexe in ui and cli); 1.9.0 bundles jr 1.6.1 -->
+        <jr.plugin.ver>1.9.0</jr.plugin.ver>
     </properties>
 
     <build>

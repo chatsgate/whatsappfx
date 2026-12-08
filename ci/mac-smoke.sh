@@ -52,7 +52,7 @@ grep -q '"CFBundleName" => "WhatsappFx"' "$OUT/info.plist.txt"; check "bundle na
 grep -q LSUIElement "$OUT/info.plist.txt"; [ $? -ne 0 ]; check "a regular app with a Dock icon (no LSUIElement)" $?
 ls "$APPDIR/Contents/Resources/" | grep -q icns; check "the app has its own .icns icon" $?
 [ ! -e "$HOME/Applications/whatsappcli.app" ]; check "no app is made for the command line" $?
-# both need the jr fix for jarrunner PRP 0023 (mac.yml input jr_ref until jr is released)
+# both fail on jr 1.6.0 and earlier (jarrunner PRP 0023)
 signed() {
   codesign --verify --strict "$APPDIR" 2>>"$OUT/codesign.txt"; check "$1: the app bundle verifies" $?
   codesign --verify --strict "$BIN/whatsappcli" 2>>"$OUT/codesign.txt"; check "$1: whatsappcli has a valid signature" $?

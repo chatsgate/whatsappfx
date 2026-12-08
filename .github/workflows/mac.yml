@@ -3,10 +3,6 @@
 name: Mac
 on:
   workflow_dispatch:
-    inputs:
-      jr_ref:
-        description: 'test only: build on the launcher of this jarrunner/jr branch'
-        default: ''
 jobs:
   mac:
     # macos-14 was retired by GitHub (December 2026: "The configuration 'macos-14-arm64-us-default' is not supported"); latest is Apple silicon
@@ -18,10 +14,6 @@ jobs:
         with: { distribution: temurin, java-version: '25' }
       - uses: actions/setup-go@v6
         with: { go-version-file: connector/go.mod, cache-dependency-path: connector/go.sum }
-      - name: "Unreleased jr launcher (test only)"
-        if: inputs.jr_ref != ''
-        env: { JR_REF: '${{ inputs.jr_ref }}' }
-        run: bash ci/mac-jr.sh "$JR_REF"
       - name: "Build the connector and the two Mac programs (two versions, for the update test)"
         run: bash ci/mac-build.sh
       - name: "Gate and number harnesses (the real caller check on macOS)"
