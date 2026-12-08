@@ -114,6 +114,16 @@ public final class Config {
     /** The coloured frame around the chat in the chats window, in pixels (0 to 24); the title bar and its buttons never move with it. */
     int frameThickness = 8;
 
+    /** Desktop notices, for every number: message cards, tray balloons and sounds are three separate choices. Muted chats stay silent regardless. */
+    boolean notifications = true;
+    boolean notifyCards = true;
+    boolean notifyBalloons = true;
+    boolean notifySounds = true;
+    /** Per number (its account name): the parts turned off for that number only, comma-separated from cards, balloons, sounds. */
+    java.util.Map<String, String> notifyOff = new java.util.LinkedHashMap<>();
+    /** What an incoming call does: "ring" (card and ring), "card" (card only) or "none". A missed-call row still appears in the chat. */
+    String callNotice = "ring";
+
     public static Config load() {
         var f = Paths2.configFile();
         try {
@@ -219,4 +229,55 @@ public final class Config {
     public String theme() { return "dark".equalsIgnoreCase(theme == null ? "" : theme.strip()) ? "dark" : "light"; }
     public synchronized void theme(String v) { theme = "dark".equalsIgnoreCase(v) ? "dark" : "light"; save(); }
     public int frameThickness() { return Math.max(0, Math.min(24, frameThickness)); }
+
+    /** The parts of a notice: "cards", "balloons", "sounds". */
+    public static final java.util.List<String> NOTIFY_PARTS = java.util.List.of("cards", "balloons", "sounds");
+
+    public boolean notifications() { return notifications; }
+    public synchronized void notifications(boolean on) { notifications = on; save(); }
+
+    /** Is this part of the notices on for everyone (the switch over all is separate)? */
+    public boolean notifyGlobal(String part) {
+        return switch (part) { case "cards" -> notifyCards; case "balloons" -> notifyBalloons; case "sounds" -> notifySounds; default -> true; };
+    }
+
+    public synchronized void notifyGlobal(String part, boolean on) {
+        switch (part) { case "cards" -> notifyCards = on; case "balloons" -> notifyBalloons = on; case "sounds" -> notifySounds = on; default -> { } }
+        save();
+    }
+
+    private java.util.Set<String> offFor(String account) {
+        var v = notifyOff == null || account == null ? null : notifyOff.get(account);
+        var out = new java.util.LinkedHashSet<String>();
+        if (v != null) for (var p : v.split(",")) if (!p.isBlank()) out.add(p.strip().toLowerCase(java.util.Locale.ROOT));
+        return out;
+    }
+
+    /** Is this part off for this number only (the global switch is separate)? */
+    public boolean notifyOffFor(String account, String part) { return offFor(account).contains(part); }
+
+    public synchronized void notifyOffFor(String account, String part, boolean off) {
+        if (account == null) return;
+        var s = offFor(account);
+        if (off) s.add(part); else s.remove(part);
+        if (notifyOff == null) notifyOff = new java.util.LinkedHashMap<>();
+        if (s.isEmpty()) notifyOff.remove(account); else notifyOff.put(account, String.join(",", s));
+        save();
+    }
+
+    /** The one question the app asks: does this part of a notice show for this number right now? */
+    public boolean notifyOn(String account, String part) { return notifications && notifyGlobal(part) && !notifyOffFor(account, part); }
+
+    /** "ring", "card" or "none". */
+    public String callNotice() {
+        var v = callNotice == null ? "ring" : callNotice.strip().toLowerCase(java.util.Locale.ROOT);
+        return v.equals("card") || v.equals("none") ? v : "ring";
+    }
+
+    public synchronized void callNotice(String v) { callNotice = v; save(); }
+
+    /** The next of card and ring, card only, nothing. */
+    public synchronized void nextCallNotice() { callNotice(switch (callNotice()) { case "ring" -> "card"; case "card" -> "none"; default -> "ring"; }); }
+
+    public String callNoticeLabel() { return switch (callNotice()) { case "card" -> "card only"; case "none" -> "nothing"; default -> "card and ring"; }; }
 }

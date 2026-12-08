@@ -32,6 +32,7 @@ public final class Notices {
         var state = Json.str(call, "state");
         if (callId == null || state == null) return;
         if (Calls.isIncomingOffer(data)) {
+            if (hub.config.callNotice().equals("none")) return;
             var name = Calls.callerName(hub, data);
             var chat = Json.str(data, "chat");
             var video = String.valueOf(Json.str(data, "text")).contains("video");

@@ -86,7 +86,8 @@ public final class Tray {
     public static void linkLost(Hub hub) {
         var which = hub.accounts.count() > 1 ? hub.title() + ": " : "";
         tooltip(TIP + " - " + which + "NOT LINKED");
-        warn(which + "WhatsApp unlinked this PC", "Nothing new arrives until it is linked again. Click to link.", () -> LinkWindow.show(hub));
+        if (hub.config.notifyOn(hub.account, "balloons")) 
+warn(which + "WhatsApp unlinked this PC", "Nothing new arrives until it is linked again. Click to link.", () -> LinkWindow.show(hub));
     }
 
     /** The one line on top of the tray menu: one number says how it stands, several say how each does. */
@@ -154,8 +155,9 @@ public final class Tray {
         out.add(item(accounts.walletOpen() ? "Command-line access (WALLET OPEN)…" : "Command-line access…", () -> CliAccessWindow.show(first)));
         out.add(item("Programs approved to use whatsappcli…", () -> new leasegate.ui.AccessListWindow<>(accounts.callers.engine, App.NO_PASSPHRASE, App.BRAND).show()));
         out.add(item(accounts.callers.approvals() == 0 ? "No program approvals to revoke" : "Revoke every program approval (" + accounts.callers.approvals() + ")", accounts.callers::revokeAll, accounts.callers.approvals() == 0));
-        out.add(item(Sound.on() ? "Sound for new messages: on" : "Sound for new messages: off", () -> Sound.on(!Sound.on())));
-        out.add(item(Sound.ringOn() ? "Ring for incoming calls: on" : "Ring for incoming calls: off", () -> Sound.ringOn(!Sound.ringOn())));
+        var cfg = accounts.config;
+        out.add(item("Notifications: " + (cfg.notifications() ? "on" : "off"), () -> cfg.notifications(!cfg.notifications())));
+        out.add(item("Incoming calls: " + cfg.callNoticeLabel(), cfg::nextCallNotice));
         out.add(item("Test notification", () -> testMessage(first)));
         out.add(item("Test call notification", () -> testCall(first)));
         out.add(item(UpdateText.menu(AppVersion.now()), () -> SelfUpdate.run(line -> notice("WhatsappFx", line, null))));
@@ -189,6 +191,7 @@ public final class Tray {
 
     /** A ringing call card with no chat behind it: to see and hear it. F4, F6, Esc or the close button stop it. */
     static void testCall(Hub hub) {
+        if (hub.config.callNotice().equals("none")) { notice("WhatsappFx", "Incoming calls are set to show nothing (Settings, Notifications).", null); return; }
         var d = new com.google.gson.JsonObject();
         var call = new com.google.gson.JsonObject();
         call.addProperty("callId", "test-" + System.currentTimeMillis());

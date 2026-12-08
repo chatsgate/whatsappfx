@@ -21,7 +21,8 @@ public final class CardShots {
 
     /** FX thread. One message card with this text (PRP 0018): its picture, and the text as the card's label shows it and how tall that is. */
     public static Object[] message(Hub hub, String body) {
-        if (Sound.on()) Sound.on(false);
+        hub.config.notifications(false);
+        Sound.use(hub.config);
         var stack = new VBox(8);
         stack.setPadding(new Insets(10, 12, 16, 12));
         stack.setPrefWidth(Cards.WIDTH + 24);
@@ -43,8 +44,9 @@ public final class CardShots {
 
     /** FX thread. The stack of {@code hubs}' cards: a message card for each, and one call card for the first. */
     public static Image stack(Hub first, Hub second) {
-        if (Sound.ringOn()) Sound.ringOn(false);
-        if (Sound.on()) Sound.on(false);
+        first.config.callNotice("card");
+        first.config.notifications(false);
+        Sound.use(first.config);
         var stack = new VBox(8);
         stack.setPadding(new Insets(10, 12, 16, 12));
         stack.setPrefWidth(Cards.WIDTH + 24);

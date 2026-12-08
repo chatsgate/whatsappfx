@@ -9,6 +9,7 @@ import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.StackPane;
+import chatsgate.whatsappfx.ui.KeyHelp;
 import prosefx.view.embed.MarkdownEditor;
 import prosefx.writer.Writer;
 
@@ -34,6 +35,7 @@ public final class RichCompose implements Compose {
         var view = md.view();
         fit = new ComposeFit(view);
         tools = ComposeTools.of(md, writer);
+        ComposeTools.guard(tools, this::dictate);
         dictating = ComposeTools.dictating(tools);
         prompt.getStyleClass().add("compose-prompt");
         prompt.setMouseTransparent(true);
@@ -102,7 +104,7 @@ public final class RichCompose implements Compose {
 
     @Override public boolean dictates() { return true; }
 
-    @Override public void dictate() { writer.dictate(); }
+    @Override public void dictate() { KeyHelp.dictate(box.getScene().getWindow(), writer::dictate); }
 
     @Override public boolean busy() { return writer.busy(); }
 

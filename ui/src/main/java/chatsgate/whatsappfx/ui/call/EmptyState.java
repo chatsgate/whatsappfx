@@ -1,7 +1,10 @@
 package chatsgate.whatsappfx.ui.call;
 
+import chatsgate.whatsappfx.daemon.transcribe.Engines;
+import chatsgate.whatsappfx.ui.KeyHelp;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
+import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
@@ -17,6 +20,8 @@ final class EmptyState {
     final Label words = new Label();
     final LevelMeter them = new LevelMeter(Color.web("#53bdeb")), me = new LevelMeter(Color.web("#5ee093"));
     final HBox meters;
+    final Button keys = new Button("F9  Manage keys…");
+    final Label help = new Label(KeyHelp.WHAT);
     EmptyKind kind;
 
     EmptyState(String contact, BiFunction<Boolean, Double, Node> avatars) {
@@ -25,6 +30,10 @@ final class EmptyState {
         words.getStyleClass().add("empty-words");
         words.setWrapText(true);
         words.setTextAlignment(TextAlignment.CENTER);
+        help.getStyleClass().add("empty-words");
+        help.setWrapText(true);
+        help.setTextAlignment(TextAlignment.CENTER);
+        keys.setFocusTraversable(false);
         var a = new HBox(8, avatars.apply(false, 30.0), new VBox(2, label(contact), them.node));
         var b = new VBox(2, label("Me"), me.node);
         b.setAlignment(Pos.CENTER_RIGHT);
@@ -52,7 +61,10 @@ final class EmptyState {
             case UNAVAILABLE -> "Transcription is not available:\n" + problem;
         });
         node.getChildren().setAll(k == EmptyKind.LISTENING ? meters : icon, words);
+        if (noKey(k, problem)) node.getChildren().addAll(help, keys);
     }
+
+    static boolean noKey(EmptyKind k, String problem) { return k == EmptyKind.UNAVAILABLE && Engines.NO_KEY.equals(problem); }
 
     void draw() {
         them.draw();

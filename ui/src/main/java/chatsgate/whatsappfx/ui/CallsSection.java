@@ -4,13 +4,10 @@ import chatsgate.whatsappfx.daemon.transcribe.KeyFiles;
 import chatsgate.whatsappfx.daemon.transcribe.KeyTest;
 import javafx.application.Platform;
 import javafx.scene.Node;
+import javafx.scene.control.Button;
 import javafx.scene.control.ChoiceDialog;
 import javafx.scene.control.TextInputDialog;
 import javafx.scene.input.KeyCode;
-import javafx.stage.Window;
-import javafx.stage.WindowEvent;
-import speechfx.dictation.SpeechKeys;
-import speechfx.dictation.controls.SpeechKeysDialog;
 
 import module java.base;
 
@@ -35,6 +32,12 @@ final class CallsSection {
 
     static void build(SettingsWindow w, List<Node> rows, List<SettingsWindow.Act> acts) {
         var c = w.hub.config;
+        var missing = KeyHelp.missing(c);
+        if (missing != null) {
+            var manage = new Button("Manage keys…");
+            manage.setOnAction(e -> manageKeys(w));
+            rows.add(row(missing, KeyHelp.WHAT, manage, true));
+        }
         var live = !"off".equals(c.callsMode());
         var forced = System.getenv("WHATSAPPFX_CALLS") != null && !System.getenv("WHATSAPPFX_CALLS").isBlank();
         rows.add(row("Calls on this PC", (live ? "On: one-to-one voice calls ring here, F7 on the call card answers, F7 in a chat calls. Group and video calls stay on the phone."
@@ -69,23 +72,13 @@ final class CallsSection {
         acts.add(new SettingsWindow.Act(KeyCode.F9, "Manage keys…", () -> manageKeys(w)));
     }
 
-    /**
-     * speechfx's key manager (PRP 0012) on this app's keys folder, Deepgram and Groq only, over the settings window. It shows itself at
-     * once on the FX thread; when it closes, the two status lines are read again.
-     */
     static void manageKeys(SettingsWindow w) {
-        var before = Set.copyOf(Window.getWindows());
-        try {
-            SpeechKeysDialog.open(w.stage, KeyFiles.folder(w.hub.config), List.of(SpeechKeys.DEEPGRAM, SpeechKeys.GROQ));
-        } catch (LinkageError | RuntimeException e) {
-            w.say("The key manager did not open: " + e.getMessage());
-            return;
-        }
-        Window.getWindows().stream().filter(x -> !before.contains(x)).findFirst().ifPresent(d -> d.addEventHandler(WindowEvent.WINDOW_HIDDEN, e -> {
+        var failed = KeyHelp.manage(w.stage, KeyFiles.folder(w.hub.config), () -> {
             statusAt = 0;
             w.say("Keys read again from the keys folder.");
             w.refresh();
-        }));
+        });
+        if (failed != null) w.say(failed);
     }
 
     static void flip(SettingsWindow w, Runnable change) {

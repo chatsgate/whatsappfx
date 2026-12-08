@@ -1,5 +1,7 @@
 package chatsgate.whatsappfx.ui.call;
 
+import chatsgate.whatsappfx.daemon.transcribe.KeyFiles;
+import chatsgate.whatsappfx.ui.KeyHelp;
 import chatsgate.whatsappfx.core.Log;
 import chatsgate.whatsappfx.daemon.Hub;
 import chatsgate.whatsappfx.daemon.call.*;
@@ -96,6 +98,7 @@ public final class CallWindow {
         header = new CallHeader(setup.who, setup.face);
         layout = new CallLayout(header, setup.face);
         empty = new EmptyState(setup.who, setup.avatars);
+        empty.keys.setOnAction(e -> manageKeys());
         buttons = new CallButtons(act::mute, act::transcription, s::hangup);
         edit = new EditMode(setup.allowEdit, model, view, ctx, this::draw, id -> act.corrected());
         find = new FindBar(model, ctx, view, this::draw, act::copy);
@@ -143,6 +146,8 @@ public final class CallWindow {
     }
 
     void drawMeters() { empty.draw(); }
+
+    void manageKeys() { KeyHelp.manage(stage, KeyFiles.folder(chatsgate.whatsappfx.core.Config.load()), () -> {}); }
 
     void present() {
         stage.show();

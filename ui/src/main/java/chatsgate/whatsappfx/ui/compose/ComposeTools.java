@@ -46,6 +46,12 @@ final class ComposeTools {
         return row;
     }
 
+    /** The writer's own dictate button (the first of its bar) goes through the app, as F3 does, so a missing key is explained. */
+    static void guard(HBox row, Runnable dictate) {
+        if (row.getChildren().getLast() instanceof Pane bar && !bar.getChildren().isEmpty() && bar.getChildren().getFirst() instanceof Button b)
+            b.setOnAction(e -> dictate.run());
+    }
+
     /** Dictation is on: the writer's stop button is enabled exactly then (it has no property of its own to watch). */
     static ObservableBooleanValue dictating(HBox row) {
         return row.lookupAll(".button").stream()

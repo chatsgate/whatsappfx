@@ -29,7 +29,7 @@ final class CallWindowKeys {
                 .bind(KeyCode.F6, "Transcript off", () -> { if (s.phase().live()) w.act.transcription(); else if (w.feed != null) CallChores.reveal(w.feed.saved()); })
                 .bind(KeyCode.F7, "Edit", w.edit::toggle)
                 .bind(KeyCode.F8, "Copy", () -> { if (w.transcriptLayout) w.act.copy(); })
-                .bind(KeyCode.F9, "Open the file", () -> { if (w.feed != null) CallChores.open(w.feed.saved()); })
+                .bind(KeyCode.F9, "Open the file", () -> { if (EmptyState.noKey(w.empty.kind, w.feed == null ? null : w.feed.problem())) w.manageKeys(); else if (w.feed != null) CallChores.open(w.feed.saved()); })
                 .bind(KeyCode.F10, "Delete audio", () -> { if (w.end.showing) w.end.deleteAudio(); })
                 .bind(KeyCode.END, "Latest", w.view.follow::jump)
                 .bind(KeyCode.ESCAPE, "Minimise", () -> escape(w))

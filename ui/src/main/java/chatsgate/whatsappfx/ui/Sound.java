@@ -1,5 +1,6 @@
 package chatsgate.whatsappfx.ui;
 
+import chatsgate.whatsappfx.core.Config;
 import chatsgate.whatsappfx.core.Log;
 import chatsgate.whatsappfx.wire.Paths2;
 
@@ -15,7 +16,7 @@ import java.nio.file.Path;
 
 /**
  * The chime for a new message: two quick marimba notes made in memory, or {@code sound.wav} in the app's
- * home if the user drops one there. {@code sound.off} beside it turns it off, so the choice survives a restart.
+ * home if the user drops one there.
  */
 public final class Sound {
 
@@ -24,17 +25,29 @@ public final class Sound {
 
     private Sound() {}
 
-    public static boolean on() {
-        return !Files.exists(OFF);
+    private static volatile Config config;
+
+    /** The app's one settings object, given at start; the marker files of earlier versions become settings in it. */
+    public static void use(Config c) {
+        config = c;
+        retire(OFF, () -> c.notifyGlobal("sounds", false));
+        retire(Paths2.home().resolve("ring.off"), () -> c.callNotice("card"));
     }
 
-    public static void on(boolean on) {
+    private static void retire(Path marker, Runnable keep) {
         try {
-            if (on) Files.deleteIfExists(OFF);
-            else Files.writeString(OFF, "off");
+            if (!Files.exists(marker)) return;
+            keep.run();
+            Files.delete(marker);
         } catch (IOException e) {
-            Log.warn("sound setting not saved: " + e.getMessage());
+            Log.warn("old sound setting not moved: " + e.getMessage());
         }
+    }
+
+    /** Are the app's sounds (not the ring) on? */
+    public static boolean on() {
+        var c = config;
+        return c == null || c.notifications() && c.notifyGlobal("sounds");
     }
 
     /**
@@ -85,21 +98,7 @@ public final class Sound {
         });
     }
 
-    static final Path RING_OFF = Paths2.home().resolve("ring.off");
     static final Path RING_CUSTOM = Paths2.home().resolve("ring.wav");
-
-    public static boolean ringOn() {
-        return !Files.exists(RING_OFF);
-    }
-
-    public static void ringOn(boolean on) {
-        try {
-            if (on) Files.deleteIfExists(RING_OFF);
-            else Files.writeString(RING_OFF, "off");
-        } catch (IOException e) {
-            Log.warn("ring setting not saved: " + e.getMessage());
-        }
-    }
 
     /** A ringtone playing in a loop; {@link #stop} ends it from any thread. */
     public static final class Ring {
@@ -115,11 +114,13 @@ public final class Sound {
 
     /**
      * Rings until stopped: a short rising phrase twice, then a pause, over and over ({@code ring.wav} in the app's home
-     * replaces it; {@code ring.off} silences calls). Never throws.
+     * replaces it; the call notice setting silences it
+). Never throws.
      */
     public static Ring ring() {
         var r = new Ring();
-        if (!ringOn()) return r;
+        var c = config;
+        if (c != null && !c.callNotice().equals("ring")) return r;
         Thread.ofVirtual().name("ring").start(() -> {
             try {
                 var f = resolve("call-ring");

@@ -48,7 +48,8 @@ public final class SettingsWindow {
         ATTACHMENTS("Attachments", "What was filed, and where"),
         GOOGLE("Google contacts", "Names from your address book"),
         CALLS("Calls and transcription", "Calls on this PC, transcription, keys"),
-        GENERAL("General", "Theme, start at logon, sounds"),
+        NOTIFICATIONS("Notifications", "Cards, balloons, sounds, calls"),
+        GENERAL("General", "Theme, start at logon, add a number"),
         ABOUT("About", "Version, updates, data, licences");
 
         final String title, sub;
@@ -188,6 +189,7 @@ public final class SettingsWindow {
             case ATTACHMENTS -> attachments(s, rows, list);
             case GOOGLE -> google(rows, list);
             case CALLS -> CallsSection.build(this, rows, list);
+            case NOTIFICATIONS -> NotificationsSection.build(this, rows, list);
             case GENERAL -> general(s, rows, list);
             case ABOUT -> about(rows, list);
         }
@@ -315,11 +317,9 @@ public final class SettingsWindow {
         ThemeRow.add(this, rows, acts);
         var auto = Boolean.TRUE.equals(s.get("autostart"));
         rows.add(row("Start at logon", auto ? "On, in the tray" : "Off: a PC offline for about 14 days is unlinked by WhatsApp", toggle(auto, this::toggleAutostart), !auto));
-        rows.add(row("Sound for new messages", "A short chime when a message arrives", toggle(Sound.on(), () -> { Sound.on(!Sound.on()); refresh(); }), false));
-        rows.add(row("Ring for incoming calls", "Rings until you accept or reject", toggle(Sound.ringOn(), () -> { Sound.ringOn(!Sound.ringOn()); refresh(); }), false));
+        rows.add(row("Notifications", "Cards, balloons, sounds and incoming calls have a section of their own (Up to it, or click it).", null, false));
         rows.add(row("Calls and transcription", "Calls on this PC, live transcription, recording, the language and the Deepgram and Groq keys have a section of their own (Down to it).", null, false));
         acts.add(new Act(KeyCode.F7, "Start at logon on/off", this::toggleAutostart));
-        acts.add(new Act(KeyCode.F3, "Sound on/off", () -> { Sound.on(!Sound.on()); refresh(); }));
         rows.add(row("WhatsApp sounds", "Use the sounds of the WhatsApp Desktop installed on this PC (copied to your own sounds folder, never shipped). F8 imports; 'whatsappcli sounds reset' goes back to the built-in chimes", null, false));
         acts.add(new Act(KeyCode.F8, "Import WhatsApp sounds", this::importSounds));
         rows.add(row("Add a number", "Another phone number in its own window and colour (up to " + chatsgate.whatsappfx.daemon.Accounts.MAX + "). Press F4: its window opens with a QR to scan from that phone", null, false));

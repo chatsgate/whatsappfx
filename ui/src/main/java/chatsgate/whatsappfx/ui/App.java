@@ -76,9 +76,12 @@ public final class App extends Application {
         // A second launch finds this one running and asks it to come forward (Launcher): with several numbers, which one.
         accounts.showHook = () -> Platform.runLater(Tray::chooseCentred);
         accounts.onAdded = h -> Platform.runLater(() -> { wire(h); Look.restyleAll(); LinkWindow.show(h); });
-        accounts.onDuplicate = (h, other) -> Platform.runLater(() -> Tray.warn("Same phone number in two windows", h.title() + " and " + other.title() + " are both +" + h.ownUser() + ". Fine for a test; on the command line they need --account.", () -> SettingsWindow.showNumber(h)));
+        accounts.onDuplicate = (h, other) -> Platform.runLater(() -> { if (accounts.config.notifyOn(h.account, "balloons")) 
+Tray.warn("Same phone number in two windows", h.title() + " and " + other.title() + " are both +" + h.ownUser() + ". Fine for a test; on the command line they need --account.", () -> SettingsWindow.showNumber(h)); });
+
         accounts.onChanged = h -> Platform.runLater(() -> Look.restyle(h));
         accounts.onRemoved = h -> Platform.runLater(() -> { ChatWindow.close(h); Look.restyleAll(); });
+        Sound.use(accounts.config);
         Tray.install(accounts);
         chatsgate.whatsappfx.core.google.GoogleContacts.shared().defaultCountry(accounts.config.googleDefaultCountry());
         chatsgate.whatsappfx.core.google.GoogleContacts.shared().startBackground();
@@ -140,8 +143,9 @@ public final class App extends Application {
         chatsgate.whatsappfx.daemon.CallVocabulary.warm(hub);
         Thread.ofVirtual().name("wa-warm").start(() -> hub.media.stats()); // the first attachment count takes seconds on a large account
         Live.install(hub, (title, text, chat) -> {
-            chatsgate.whatsappfx.ui.notify.Notices.message(hub, title, text, chat);
-            Sound.chime();
+            var cfg = hub.config;
+            if (cfg.notifyOn(hub.account, "cards")) chatsgate.whatsappfx.ui.notify.Notices.message(hub, title, text, chat);
+            if (cfg.notifyOn(hub.account, "sounds")) Sound.chime();
         });
     }
 
@@ -154,7 +158,8 @@ public final class App extends Application {
             for (var h : accounts.all()) if (Boolean.TRUE.equals(h.status().get("needsPairing"))) Platform.runLater(() -> {
                 var which = accounts.count() > 1 ? h.title() + ": " : "";
                 Tray.tooltip(Tray.TIP + " - " + which + "NOT LINKED");
-                Tray.warn(which + "WhatsappFx is not linked to WhatsApp", "Nothing arrives until this number is linked. Click to link it.", () -> LinkWindow.show(h));
+                if (h.config.notifyOn(h.account, "balloons")) 
+Tray.warn(which + "WhatsappFx is not linked to WhatsApp", "Nothing arrives until this number is linked. Click to link it.", () -> LinkWindow.show(h));
                 LinkWindow.show(h);
             });
         }, 20, TimeUnit.SECONDS);
