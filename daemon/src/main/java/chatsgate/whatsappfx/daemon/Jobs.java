@@ -77,6 +77,11 @@ public final class Jobs {
         write(id, u -> u.set(WaJob.$total, total));
     }
 
+    /** What the job found or made, for the person who started it (JSON text, shown under "note"). */
+    public void note(String id, String text) {
+        write(id, u -> u.set(WaJob.$note, text));
+    }
+
     private static boolean finished(WaJob j) {
         return j != null && j.totalOr0() > 0
                 && j.doneOr0() + n(j.failed()) + n(j.skipped()) >= j.totalOr0();
@@ -145,7 +150,16 @@ public final class Jobs {
         m.put("finishedAt", j.finishedAt());
         m.put("error", j.error());
         m.put("args", j.args());
+        if (j.note() != null) m.put("note", noteOf(j.note()));
         return m;
+    }
+
+    private static Object noteOf(String note) {
+        try {
+            return note.startsWith("{") ? chatsgate.whatsappfx.wire.DaemonClient.GSON.fromJson(note, com.google.gson.JsonObject.class) : note;
+        } catch (RuntimeException e) {
+            return note;
+        }
     }
 
     private static Object eta(WaJob j, long settled, long elapsed) {

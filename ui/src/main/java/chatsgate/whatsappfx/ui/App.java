@@ -75,10 +75,9 @@ public final class App extends Application {
         Runtime.getRuntime().addShutdownHook(Thread.ofPlatform().name("wa-calls-at-exit").unstarted(() -> chatsgate.whatsappfx.daemon.call.LiveCalls.endAndFinish(Duration.ofSeconds(4))));
         // A second launch finds this one running and asks it to come forward (Launcher): with several numbers, which one.
         accounts.showHook = () -> Platform.runLater(Tray::chooseCentred);
-        accounts.onAdded = h -> Platform.runLater(() -> { wire(h); Look.restyleAll(); LinkWindow.show(h); });
-        accounts.onDuplicate = (h, other) -> Platform.runLater(() -> { if (accounts.config.notifyOn(h.account, "balloons")) 
+        accounts.onAdded = h -> Platform.runLater(() -> { wire(h); Look.restyleAll(); if (!h.archive()) LinkWindow.show(h); });
+        accounts.onDuplicate = (h, other) -> Platform.runLater(() -> { if (accounts.config.notifyOn(h.account, "balloons"))
 Tray.warn("Same phone number in two windows", h.title() + " and " + other.title() + " are both +" + h.ownUser() + ". Fine for a test; on the command line they need --account.", () -> SettingsWindow.showNumber(h)); });
-
         accounts.onChanged = h -> Platform.runLater(() -> Look.restyle(h));
         accounts.onRemoved = h -> Platform.runLater(() -> { ChatWindow.close(h); Look.restyleAll(); });
         Sound.use(accounts.config);

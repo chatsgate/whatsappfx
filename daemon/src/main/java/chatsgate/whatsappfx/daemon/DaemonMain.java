@@ -25,6 +25,11 @@ public final class DaemonMain {
     public static void main(String[] args) throws Exception {
         Log.echo = true;
         var accounts = start();
+        if (testApprove()) {
+            // headless has no window to ask in; for a test on a scratch home only (as the app's own CI switch), every program is approved
+            accounts.callers.approval(req -> java.util.Optional.of(new leasegate.core.access.Approval.Decision<>(req.chain().get(0), 60, 480, req.requested())));
+            Log.warn("TEST MODE: every program is approved automatically (scratch home, WHATSAPPFX_TEST_APPROVE)");
+        }
         Runtime.getRuntime().addShutdownHook(new Thread(accounts::shutdown));
         Thread.currentThread().join();
     }
@@ -47,6 +52,13 @@ public final class DaemonMain {
         Log.info("daemon listening on 127.0.0.1:" + app.port());
         accounts.start();
         return accounts;
+    }
+
+    /** WHATSAPPFX_TEST_APPROVE=1 AND a WHATSAPPFX_HOME that is not the default home: a person's own home never gets it. */
+    static boolean testApprove() {
+        var home = System.getenv(Paths2.HOME_ENV);
+        return "1".equals(System.getenv("WHATSAPPFX_TEST_APPROVE")) && home != null && !home.isBlank()
+                && !java.nio.file.Path.of(home).equals(java.nio.file.Path.of(System.getProperty("user.home"), "chatsgate", "whatsappfx"));
     }
 
     private static void writeHandshake(int port, String token) throws Exception {

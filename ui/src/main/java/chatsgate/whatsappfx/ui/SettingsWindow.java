@@ -100,6 +100,7 @@ public final class SettingsWindow {
     /** The one line that says how things stand, on top of the tray menu and in the chats window. */
     static String headline(Hub hub) {
         var s = hub.status();
+        if (hub.archive()) return "An imported archive: history read from a backup, not linked to WhatsApp";
         if (!Boolean.TRUE.equals(s.get("connectorAlive"))) return "The WhatsApp connector is not running";
         if (!Boolean.TRUE.equals(s.get("loggedIn"))) return "Not linked to WhatsApp: open settings to link this " + chatsgate.whatsappfx.wire.Os.DEVICE;
         var who = s.get("pushName") == null ? "" : " as " + s.get("pushName");
@@ -209,6 +210,11 @@ public final class SettingsWindow {
     }
 
     void linked(Map<String, Object> s, List<Node> rows, List<Act> acts) {
+        if (hub.archive()) {
+            rows.add(row("An imported archive", "History read from a phone's backup with 'whatsappcli import-backup'" + (hub.ownUser() == null ? "" : ", of +" + hub.ownUser())
+                    + ". It is never linked: read and search it here and with whatsappcli; nothing is sent from it.", null, false));
+            return;
+        }
         var linked = Boolean.TRUE.equals(s.get("loggedIn"));
         rows.add(row(linked ? String.valueOf(s.get("pushName")) : "Not linked",
                 linked ? "+" + digits(s.get("jid")) : s.get("logoutReason") == null ? "Link this " + chatsgate.whatsappfx.wire.Os.DEVICE + " to your WhatsApp to get your chats here" : "WhatsApp ended the link: " + s.get("logoutReason"), null, !linked));

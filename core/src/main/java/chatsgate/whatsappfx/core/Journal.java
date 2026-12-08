@@ -10,8 +10,10 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.TreeSet;
 
@@ -43,6 +45,11 @@ public final class Journal {
 
     /** Appends one line and returns the offset it starts at. */
     public synchronized long append(String chatJid, String jsonLine) throws IOException {
+        return appendAll(chatJid, List.of(jsonLine)).getFirst();
+    }
+
+    /** Several lines of one chat in one write, and the offset each starts at: an import files a chat at a time. */
+    public synchronized List<Long> appendAll(String chatJid, List<String> jsonLines) throws IOException {
         var f = fileFor(chatJid);
         var at = sizes.computeIfAbsent(f.toString(), k -> {
             try {
@@ -51,10 +58,16 @@ public final class Journal {
                 return 0L;
             }
         });
-        var bytes = (jsonLine + "\n").getBytes(StandardCharsets.UTF_8);
-        Files.write(f, bytes, StandardOpenOption.CREATE, StandardOpenOption.APPEND);
-        sizes.put(f.toString(), at + bytes.length);
-        return at;
+        var out = new ByteArrayOutputStream();
+        var offsets = new ArrayList<Long>(jsonLines.size());
+        for (var line : jsonLines) {
+            var bytes = (line + "\n").getBytes(StandardCharsets.UTF_8);
+            offsets.add(at + out.size());
+            out.write(bytes);
+        }
+        Files.write(f, out.toByteArray(), StandardOpenOption.CREATE, StandardOpenOption.APPEND);
+        sizes.put(f.toString(), at + out.size());
+        return offsets;
     }
 
     /** Reads back one line by the offset {@link #append} returned. */

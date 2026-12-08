@@ -43,6 +43,7 @@ final class NumberSection {
 
     static String state(Hub h) {
         var s = h.status();
+        if (h.archive()) return "imported archive" + (h.ownUser() == null ? "" : ", +" + h.ownUser());
         if (!Boolean.TRUE.equals(s.get("loggedIn"))) return "not linked";
         return "+" + h.ownUser() + (s.get("connectedSince") == null ? ", offline" : ", online");
     }

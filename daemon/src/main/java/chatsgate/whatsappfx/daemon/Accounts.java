@@ -61,7 +61,7 @@ public final class Accounts {
     /** Another number of this app linked to the same phone number as this one, or null. Two windows for one number can only tell apart by name on the command line. */
     public Hub duplicateOf(Hub h) {
         var u = h.ownUser();
-        return u == null ? null : hubs.stream().filter(o -> o != h && u.equals(o.ownUser())).findFirst().orElse(null);
+        return u == null || h.archive() ? null : hubs.stream().filter(o -> o != h && !o.archive() && u.equals(o.ownUser())).findFirst().orElse(null);
     }
 
     void checkDuplicate(Hub h) {
@@ -88,18 +88,28 @@ public final class Accounts {
     }
 
     /** A new number: its folder is made on first start; it opens unlinked, ready for a QR or a code. */
-    public synchronized Hub add(String title, String colour) throws IOException {
+    public Hub add(String title, String colour) throws IOException {
+        return add(title, colour, null, null);
+    }
+
+    /**
+     * A new number, or with {@code kind} {@link AccountSpec#ARCHIVE} an imported archive: a number that is never linked and runs no
+     * connector, filled by {@code import-backup} from another phone's backup, so that history never mixes with a linked number's.
+     */
+    public synchronized Hub add(String title, String colour, String kind, String number) throws IOException {
         if (hubs.size() >= MAX) throw new IllegalStateException("at most " + MAX + " numbers");
         var name = title == null || title.isBlank() ? "Number " + (hubs.size() + 1) : title.strip();
         if (hubs.stream().anyMatch(h -> h.title().equalsIgnoreCase(name))) throw new IllegalArgumentException("a number is already called '" + name + "'");
         var taken = hubs.stream().map(h -> h.colour()).toList();
-        var spec = new AccountSpec(AccountSpec.idFor(name, hubs.stream().map(h -> h.account).toList()), name, colour == null ? Palette.free(taken) : colour);
+        var digits = number == null ? null : number.replaceAll("[^0-9]", "");
+        var spec = new AccountSpec(AccountSpec.idFor(name, hubs.stream().map(h -> h.account).toList()), name, colour == null ? Palette.free(taken) : colour,
+                null, kind, digits == null || digits.isBlank() ? null : digits);
         if (colour != null && taken.contains(colour)) throw new IllegalArgumentException("that colour is already worn by another number");
         var hub = new Hub(this, spec);
         hubs.add(hub);
         save();
         hub.start();
-        Log.info("number added: " + spec.id() + " (" + spec.title() + ")");
+        Log.info("number added: " + spec.id() + " (" + spec.title() + (spec.archive() ? ", an imported archive" : "") + ")");
         var l = onAdded;
         if (l != null) l.accept(hub);
         return hub;

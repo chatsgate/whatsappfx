@@ -99,6 +99,8 @@ public final class Ingest {
                                 : Boolean.TRUE.equals(bool(media, "expired")) ? "expired" : "none");
             }
             callAudio(u, data);
+            // a backup knows what the account starred; live messages never say, and leave the field alone
+            if (Boolean.TRUE.equals(bool(data, "starred"))) u.set(WaMessage.$starred, true);
             u.save();
         });
         return true;
@@ -158,6 +160,12 @@ public final class Ingest {
 
     private WaMessage existing(String key) {
         return query(db, WaMessage.TYPEDEF).eq(WaMessage.$key, key).firstOrNull();
+    }
+
+    /** Where the journal already holds this message, or null when it does not: a re-run of an import writes nothing twice. */
+    public Long offsetOf(String chat, String msgId) {
+        var row = existing(WaMessage.keyOf(account, chat, msgId));
+        return row == null ? null : row.joff();
     }
 
     public void chat(JsonObject d) {

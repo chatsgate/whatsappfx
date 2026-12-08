@@ -46,7 +46,9 @@ import static chatsgate.whatsappfx.cli.Out.emit;
                 "SEVERAL NUMBERS. WhatsappFx can hold several linked phone numbers, each with its own window, name and colour.",
                 "Every command is for ONE of them: --account <short name|name|phone number> (or the variable",
                 "WHATSAPPFX_ACCOUNT). With one number the flag is optional; with several, a command without it is refused and the reply lists them, like cdpg and its profiles. 'accounts' lists them (no approval); 'account-add', 'account-set' and",
-                "'account-remove' change the list. A chat id (JID) and a message id belong to one number: the same person",
+                "'account-remove' change the list. 'account-add --archive' adds an IMPORTED ARCHIVE: a number never linked,",
+                "holding another phone's history read from its backup with 'import-backup' (read and search it like any",
+                "number; nothing can be sent from it). A chat id (JID) and a message id belong to one number: the same person",
                 "is a different chat under each number. An approval is for one number: using a second asks again.",
                 "",
                 "TWO RESPONSE SHAPES, so nothing has to be guessed:",
@@ -153,7 +155,7 @@ import static chatsgate.whatsappfx.cli.Out.emit;
                 "               select chat, max(ts), count(*) from WaMessage group by chat",
                 "",
                 "FIELDS WORTH KNOWING on WaMessage: account, chat, chatPn, sender, senderPn, msgId,",
-                "fromMe, ts (unix seconds), pushName, text, source (live|sent|history), mediaKind,",
+                "fromMe, ts (unix seconds), pushName, text, source (live|sent|history|import), mediaKind,",
                 "mimetype, filename, size, mediaState, localPath, localSha256, reaction, starred, joff.",
                 "  'search' and 'messages --contains' match the text field only.",
                 "  'type' is empty on most rows — whatsmeow fills it for live messages only. Do not filter",
@@ -179,7 +181,7 @@ import static chatsgate.whatsappfx.cli.Out.emit;
                 "The app can be offline for about a fortnight before WhatsApp deregisters it, so keep",
                 "'autostart --set on'. 'status' reports secondsSinceLastEvent for exactly this."
         },
-        subcommands = CommandLine.HelpCommand.class)
+        subcommands = {CommandLine.HelpCommand.class, ImportBackup.class})
 public final class WaCli {
 
     /** The version shown by --version: the release this jar was built as (see wire.Version). */
@@ -232,12 +234,16 @@ public final class WaCli {
         return 0;
     }
 
-    @Command(name = "account-add", description = "Add another number: it opens in its own window, unlinked, ready for 'pair' (or the QR in its window). A new number needs your phone to link it.")
+    @Command(name = "account-add", description = "Add another number: it opens in its own window, unlinked, ready for 'pair' (or the QR in its window). A new number needs your phone to link it. With --archive, an imported archive instead: never linked, filled by 'import-backup'.")
     int accountAdd(@Option(names = "--title", paramLabel = "<name>", description = "what you call it (its window and tray entry)") String title,
-                   @Option(names = "--colour", paramLabel = "<name|#rrggbb>", description = "green, blue, red, amber, violet, cyan, pink or orange; default the first one no number wears") String colour) throws Exception {
+                   @Option(names = "--colour", paramLabel = "<name|#rrggbb>", description = "green, blue, red, amber, violet, cyan, pink or orange; default the first one no number wears") String colour,
+                   @Option(names = "--archive", description = "an imported archive: the history of another phone read from its backup, kept apart from your linked numbers; it can be read and searched, nothing sent from it") boolean archive,
+                   @Option(names = "--number", paramLabel = "<digits>", description = "with --archive: the phone number the backup is of (then --account takes its last digits too)") String number) throws Exception {
         var m = new LinkedHashMap<String, Object>();
         if (title != null) m.put("title", title);
         if (colour != null) m.put("colour", colour);
+        if (archive) m.put("archive", true);
+        if (number != null) m.put("number", number);
         emit(call("account.add", m), true);
         return 0;
     }

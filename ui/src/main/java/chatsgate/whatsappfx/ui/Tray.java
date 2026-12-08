@@ -97,7 +97,7 @@ warn(which + "WhatsApp unlinked this " + chatsgate.whatsappfx.wire.Os.DEVICE, "N
         var sb = new StringBuilder();
         for (var h : all) {
             var s = h.status();
-            sb.append(sb.isEmpty() ? "" : "  ·  ").append(h.title()).append(Boolean.TRUE.equals(s.get("loggedIn")) ? (s.get("connectedSince") == null ? " offline" : " online") : " NOT LINKED");
+            sb.append(sb.isEmpty() ? "" : "  ·  ").append(h.title()).append(h.archive() ? " archive" : Boolean.TRUE.equals(s.get("loggedIn")) ? (s.get("connectedSince") == null ? " offline" : " online") : " NOT LINKED");
         }
         return sb.toString();
     }
@@ -105,7 +105,7 @@ warn(which + "WhatsApp unlinked this " + chatsgate.whatsappfx.wire.Os.DEVICE, "N
     /** What a click on the icon asks, with several numbers: which one to open, or all of them. */
     List<MenuItem> choices() {
         var out = new ArrayList<MenuItem>();
-        for (var h : accounts.all()) out.add(dot(item("Open  " + h.title() + "   ·   " + Palette.nameOf(h.colour()) + (h.ownUser() == null ? "   ·   not linked" : "   ·   +" + h.ownUser()), () -> ChatWindow.show(h)), h));
+        for (var h : accounts.all()) out.add(dot(item("Open  " + h.title() + "   ·   " + Palette.nameOf(h.colour()) + (h.archive() ? "   ·   archive" : "") + (h.ownUser() == null ? (h.archive() ? "" : "   ·   not linked") : "   ·   +" + h.ownUser()), () -> ChatWindow.show(h)), h));
         out.add(new SeparatorMenuItem());
         out.add(item("Open all", Tray::openAll));
         return out;
@@ -142,7 +142,7 @@ warn(which + "WhatsApp unlinked this " + chatsgate.whatsappfx.wire.Os.DEVICE, "N
             out.add(item("Open all chats", Tray::openAll));
             for (var h : all) out.add(dot(item("Open  " + h.title(), () -> ChatWindow.show(h)), h));
             for (var h : all) out.add(item("Settings  -  " + h.title() + "…", () -> SettingsWindow.show(h)));
-            for (var h : all) if (!Boolean.TRUE.equals(h.status().get("loggedIn"))) out.add(item("Link  " + h.title() + "…", () -> LinkWindow.show(h)));
+            for (var h : all) if (!h.archive() && !Boolean.TRUE.equals(h.status().get("loggedIn"))) out.add(item("Link  " + h.title() + "…", () -> LinkWindow.show(h)));
         }
         out.add(item("Add another number…", () -> SettingsWindow.showNumber(first), all.size() >= Accounts.MAX));
         out.add(OfficialApp.running()

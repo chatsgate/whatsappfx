@@ -6,6 +6,8 @@ import io.javalin.http.Context;
 import chatsgate.whatsappfx.core.Json;
 import chatsgate.whatsappfx.core.Log;
 import chatsgate.whatsappfx.daemon.call.CallOps;
+import chatsgate.whatsappfx.daemon.imports.BackupImport;
+import chatsgate.whatsappfx.daemon.imports.ImportRequest;
 import chatsgate.whatsappfx.daemon.timeline.Timeline;
 import chatsgate.whatsappfx.wire.DaemonClient;
 
@@ -128,7 +130,14 @@ public final class Verbs {
         // The numbers: which are linked, their names and colours. Naming one is `--account` (the header X-Wa-Account), or "account" in the body.
         // Open, like `cdpg profiles`: a program must be able to learn what to ask for before it has been approved for anything; the phone numbers are masked.
         open(app, "accounts", (hub, b) -> accounts.all().stream().map(Verbs::summary).toList());
-        control(app, "account.add", (hub, b) -> summary(accounts.add(Json.str(b, "title"), Palette.parse(Json.str(b, "colour")))));
+        control(app, "account.add", (hub, b) -> summary(accounts.add(Json.str(b, "title"), Palette.parse(Json.str(b, "colour")),
+                Boolean.TRUE.equals(Json.bool(b, "archive")) ? AccountSpec.ARCHIVE : null, Json.str(b, "number"))));
+        // A phone's backup read into a number (an imported archive, normally): changes what the app holds, so a CONTROL approval.
+        control(app, "import.backup", (hub, b) -> BackupImport.start(hub, new ImportRequest().from(require(b, "from"))
+                        .media(Json.str(b, "media") == null ? "copy" : Json.str(b, "media"))
+                        .since(Json.str(b, "since")).number(Json.str(b, "number"))
+                        .dryRun(Boolean.TRUE.equals(Json.bool(b, "dryRun")))
+                        .intoLinked(Boolean.TRUE.equals(Json.bool(b, "intoLinked")))));
         control(app, "account.set", (hub, b) -> {
             var colour = Palette.parse(Json.str(b, "colour"));
             if (Json.str(b, "colour") != null && colour == null) throw new IllegalArgumentException("colour must be one of " + String.join(", ", Palette.NAMES) + " or #rrggbb");
@@ -208,6 +217,7 @@ public final class Verbs {
         m.put("colour", h.colour());
         m.put("colourName", Palette.nameOf(h.colour()));
         m.put("short", h.shortName());
+        if (h.archive()) m.put("archive", true);
         m.put("number", Accounts.mask(h.ownUser()));
         m.put("loggedIn", s.get("loggedIn"));
         m.put("online", s.get("connectedSince") != null);
@@ -327,6 +337,7 @@ public final class Verbs {
     }
 
     private Object connector(Hub hub, String cmd, Map<String, Object> args) throws Exception {
+        if (hub.archive()) throw new IllegalStateException("'" + hub.title() + "' is an imported archive: it is not linked to WhatsApp, so it can be read and searched, not linked, sent from or changed");
         var reply = hub.connector.call(cmd, args, 120);
         if (!reply.get("ok").getAsBoolean()) throw new IllegalStateException(reply.get("error").getAsString());
         var out = new LinkedHashMap<String, Object>();

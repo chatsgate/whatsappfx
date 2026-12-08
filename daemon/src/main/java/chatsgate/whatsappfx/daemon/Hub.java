@@ -119,8 +119,12 @@ public final class Hub implements CallerGate.Env {
         if (orphans > 0) Log.warn(orphans + " job(s) left running by a previous process marked interrupted");
         var stale = media.clearStaleQueued();
         if (stale > 0) Log.info(stale + " attachment(s) marked queued by a previous process reset to none");
-        connector.start();
+        // an imported archive is history read from a backup: nothing is linked, so there is nothing to connect
+        if (!archive()) connector.start();
     }
+
+    /** An imported archive: never linked, no connector, filled from a backup (see {@link AccountSpec}). */
+    public boolean archive() { return spec.archive(); }
 
     /** One number that cannot start (its store is locked, its connector is missing) must not stop the others. */
     void startQuietly() {
@@ -275,6 +279,7 @@ public final class Hub implements CallerGate.Env {
      * be stable from before pairing, while this one has to be recognisable to a person browsing Drive.
      */
     public String driveFolder() {
+        if (archive()) return spec.number() == null ? account : "+" + spec.number();
         var s = lastStatus.get();
         // lastJid, because being logged out must not silently refile a paired account's attachments
         // under a placeholder folder the moment WhatsApp drops the link.
@@ -306,6 +311,7 @@ public final class Hub implements CallerGate.Env {
 
     /** The user part of the linked number (digits), or null before the first link. */
     @Override public String ownUser() {
+        if (archive()) return spec.number();
         var s = lastStatus.get();
         var jid = Json.str(s, "jid");
         if (jid == null) jid = Json.str(s, "lastJid");
@@ -320,6 +326,7 @@ public final class Hub implements CallerGate.Env {
         m.put("title", title());
         m.put("colour", colour());
         m.put("driveFolder", driveFolder());
+        if (archive()) m.put("archive", true);
         m.put("connectorAlive", connector.alive());
         m.put("restarts", restarts);
         m.put("approvals", callers.approvals());

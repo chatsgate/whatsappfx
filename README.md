@@ -241,6 +241,32 @@ and the one recovery code (`whatsappcli key --recovery-code`) restores the key o
 
 Each number runs its own small connector process (about 75 MB working set in the measurement above) and shares the one index, so memory grows by that, not by a second app.
 
+## Importing a phone's backup
+
+A phone's whole WhatsApp history can be read in from its backup, and from then on it is read and searched like any other number: `chats`, `messages`, `search`, `query`, `media` and the chats window.
+
+**What it reads:** an **Android** WhatsApp or WhatsApp Business backup that is **decrypted**: `msgstore.db` (the messages), and beside it, when they are there, `wa.db` (saved contact names) and the `Media` folder (the attachments, in WhatsApp's own layout). The usual layouts are found by themselves: a folder holding `msgstore.db`, or holding `db\` or `Databases\` with it. An encrypted backup (`msgstore.db.crypt14` or `.crypt15`, as WhatsApp writes it) is refused by name: decrypt it first with the 64-digit key of the backup's end-to-end encryption; this app does not decrypt. An iPhone backup and the "Export chat" text files are not read.
+
+**Import into an archive**, a number that is never linked to WhatsApp and runs no connector, so another phone's history never mixes with a linked number's:
+
+    whatsappcli account-add --archive --title "Old phone" --number 1555xxxxxxx
+    whatsappcli --account "Old phone" import-backup D:\backups\old-phone --dry-run --wait
+    whatsappcli --account "Old phone" import-backup D:\backups\old-phone --wait
+
+The dry run reads the backup and counts what it would bring, writing nothing. The import is a job: `--wait` follows it, and `whatsappcli job <id>` shows it later, with a `note` that says what was read, written and skipped. It needs a CONTROL approval. An archive shows in the app as one more number, in its own colour, marked "archive"; it can be read and searched, and nothing can be sent from it.
+
+**What comes in, as the phone had it:** every chat (a person under the phone number when the backup knows it, a group with its subject), every message with its WhatsApp id, its time, who wrote it, the message it replies to, its forwarded mark and its star; reactions; edits (the text as it reads now, marked edited); deletes for everyone, by the sender or by a group admin; contact cards, locations and polls; calls, from the phone's call log (voice or video, answered and for how long, missed), and a call line whose call-log entry the phone no longer kept says only that a call happened; and the names people gave themselves. Every row carries `source` = `import`, so an agent can tell history from what arrived live. Nothing is announced, no chat is counted unread, nothing goes to WhatsApp and nothing goes over the network: the connector reads the database as a one-off reader (`wa-connector import-android`) and the app files what it prints like a history sync.
+
+**Attachments:** `--media copy` (the default) copies each file the backup holds into the attachments folder, under the archive's folder, named like every attachment (time, message id, original name), with its SHA-256 recorded; `--media link` points at the file where it lies in the backup and copies nothing (the backup must then stay where it is); `--media none` files none. An attachment the backup holds is `done`; one it does not hold (the phone deleted it or never downloaded it) is `expired`: an archive has no link, so nothing can fetch it.
+
+**Not imported:** system lines (joined, left, subject changed, security code changed, and the like), rows of kinds that carry neither text nor a file, link previews and thumbnails, and the status updates' files the phone no longer had.
+
+**Running it again writes nothing twice:** a message already imported keeps its journal line and a file already copied is not copied again, so an interrupted import is finished by running it again. `--since YYYY-MM-DD` imports only from that day on.
+
+**Into a linked number** only with `--into-linked`, and only a backup of that same number (to add history older than the linked device's sync brought): a message the sync already filed keeps its line. The backup files a person's chat under the phone number when it knows it, so a chat the sync filed under a linked-device id (`@lid`) can show twice.
+
+**From a cloud-synced folder** (Google Drive for desktop and the like): SQLite reads a database in small pieces, and a file not yet on this PC is fetched piece by piece, very slowly. Read the file through once first (or make the folder available offline), then import.
+
 ## The command line
 
     whatsappcli status

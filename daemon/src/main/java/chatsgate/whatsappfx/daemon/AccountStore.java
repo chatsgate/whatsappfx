@@ -47,7 +47,7 @@ public final class AccountStore {
         var out = new ArrayList<AccountSpec>();
         for (var a : read) {
             var colour = a.colour() == null || a.colour().isBlank() ? Palette.free(out.stream().map(AccountSpec::colour).toList()) : a.colour();
-            out.add(new AccountSpec(a.id(), a.title() == null || a.title().isBlank() ? a.id() : a.title(), colour, a.shortName()));
+            out.add(new AccountSpec(a.id(), a.title() == null || a.title().isBlank() ? a.id() : a.title(), colour, a.shortName(), a.kind(), a.number()));
         }
         return out;
     }
