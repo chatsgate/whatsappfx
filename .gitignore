@@ -8,6 +8,7 @@ target/
 node_modules/
 *.class
 connector/wa-connector.exe
+connector/wa-connector
 connector/wa-connector-darwin-*
 
 # runtime logs (ArcadeDB writes log/ into the working directory)

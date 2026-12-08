@@ -25,6 +25,9 @@
              this works from any build machine regardless of its own OS. -->
         <javafx.classifier>win</javafx.classifier>
         <speechfx.ver>0.3.0</speechfx.ver>
+        <!-- the connector a release jar carries, and the jar's name in a release; the mac-aarch64 profile changes both -->
+        <connector.file>wa-connector.exe</connector.file>
+        <jr.jarname>whatsappfx</jr.jarname>
     </properties>
 
     <dependencyManagement>
@@ -42,6 +45,12 @@
     </dependencyManagement>
 
     <dependencies>
+        <dependency>
+            <!-- 'whatsappfx install' on a Mac -->
+            <groupId>io.github.jarrunner</groupId>
+            <artifactId>jr-apputils</artifactId>
+            <version>1.2</version>
+        </dependency>
         <dependency>
             <!-- FIRST on purpose. The editor of the reply box (PRP 0012) needs Kotlin 2 (kotlin.uuid), and the daemon's shaded jar carries
                  javalin's Kotlin 1.9.25 inside it: whichever comes first on the class path and in this module's shade wins, and a mix of the
@@ -232,6 +241,17 @@
     <!-- The cmdtools launcher(s), built by jr-maven-plugin with the config baked in (replaces the .jrc):
          mvn -Djrexe -Djr.installDir=<folder on PATH> package -->
     <profiles>
+        <!-- The Apple silicon build, from any machine: mvn -Pmac-aarch64 (with -Djrexe also whatsappfx-macos-arm64) -->
+        <profile>
+            <id>mac-aarch64</id>
+            <properties>
+                <javafx.classifier>mac-aarch64</javafx.classifier>
+                <connector.file>wa-connector</connector.file>
+                <jr.jarname>whatsappfx-mac-aarch64</jr.jarname>
+                <jr.platforms>macos</jr.platforms>
+                <jr.macosArchitecture>arm64</jr.macosArchitecture>
+            </properties>
+        </profile>
         <!-- A release jar carries the Windows connector (built from connector/ by release.ps1: go build -o connector/wa-connector.exe), so the exe that fetched
              the jar needs no zip: core.ConnectorProvision copies it into the data folder at start. Opt-in, so a build folder never ships a stale connector. -->
         <profile>
@@ -246,7 +266,7 @@
                     <resource><directory>${project.basedir}/src/main/resources</directory></resource>
                     <resource>
                         <directory>${project.basedir}/../connector</directory>
-                        <includes><include>wa-connector.exe</include></includes>
+                        <includes><include>${connector.file}</include></includes>
                         <targetPath>connector</targetPath>
                     </resource>
                 </resources>
@@ -273,7 +293,7 @@
                                     <name>whatsappfx</name>
                                     <jar>${wa.ui.jar}</jar>
                                     <appVersion>${jrexe.version}</appVersion>
-                                    <jarUrl>${jrexe.release}/whatsappfx-{sha8}.jar</jarUrl>
+                                    <jarUrl>${jrexe.release}/${jr.jarname}-{sha8}.jar</jarUrl>
                                     <updateUrl>${jrexe.updates}/whatsappfx.json</updateUrl>
                                     <updateChannel>${jrexe.channel}</updateChannel>
                                     <appId>io.github.chatsgate:whatsappfx</appId>
@@ -285,6 +305,11 @@
                                     <jvmMode>dll</jvmMode>
                                     <aot>true</aot>
                                     <icon>${project.basedir}/src/main/jr/whatsappfx.ico</icon>
+                                    <macosIcon>${project.basedir}/src/main/resources/chatsgate/whatsappfx/ui/whatsappfx-256.png</macosIcon>
+                                    <macosDisplayName>WhatsappFx</macosDisplayName>
+                                    <macosPermissions>
+                                        <microphone>WhatsappFx uses the microphone for calls, voice messages and dictation.</microphone>
+                                    </macosPermissions>
                                     <vmArgs><vmArg>-Xms16m</vmArg><vmArg>-Xmx384m</vmArg><vmArg>-Xss512k</vmArg><vmArg>-XX:+UseG1GC</vmArg><vmArg>-XX:ParallelGCThreads=2</vmArg><vmArg>-XX:ConcGCThreads=1</vmArg><vmArg>-XX:MarkStackSize=64K</vmArg><vmArg>-XX:MinHeapFreeRatio=10</vmArg><vmArg>-XX:MaxHeapFreeRatio=30</vmArg><vmArg>-XX:MaxNewSize=48m</vmArg><vmArg>-XX:MaxMetaspaceSize=128m</vmArg><vmArg>-XX:ReservedCodeCacheSize=48m</vmArg><vmArg>-XX:MaxDirectMemorySize=64m</vmArg><vmArg>--enable-native-access=ALL-UNNAMED</vmArg></vmArgs>
                                 </configuration>
                             </execution>

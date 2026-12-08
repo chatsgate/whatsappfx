@@ -19,6 +19,7 @@
 
     <properties>
         <main.class>chatsgate.whatsappfx.cli.WaCli</main.class>
+        <jr.jarname>whatsappcli</jr.jarname>
     </properties>
 
     <dependencies>
@@ -73,6 +74,15 @@
     <!-- The cmdtools launcher(s), built by jr-maven-plugin with the config baked in (replaces the .jrc):
          mvn -Djrexe -Djr.installDir=<folder on PATH> package -->
     <profiles>
+        <!-- mvn -Pmac-aarch64 -Djrexe: whatsappcli-macos-arm64 -->
+        <profile>
+            <id>mac-aarch64</id>
+            <properties>
+                <jr.jarname>whatsappcli-mac-aarch64</jr.jarname>
+                <jr.platforms>macos</jr.platforms>
+                <jr.macosArchitecture>arm64</jr.macosArchitecture>
+            </properties>
+        </profile>
         <profile>
             <id>jrexe</id>
             <activation>
@@ -94,7 +104,7 @@
                                     <name>whatsappcli</name>
                                     <jar>${wa.cli.jar}</jar>
                                 <appVersion>${jrexe.version}</appVersion>
-                                <jarUrl>${jrexe.release}/whatsappcli-{sha8}.jar</jarUrl>
+                                <jarUrl>${jrexe.release}/${jr.jarname}-{sha8}.jar</jarUrl>
                                 <updateUrl>${jrexe.updates}/whatsappcli.json</updateUrl>
                                 <updateChannel>${jrexe.channel}</updateChannel>
                                 <appId>io.github.chatsgate:whatsappcli</appId>
@@ -102,6 +112,7 @@
                                 <productName>WhatsappFx</productName>
                                 <companyName>chatsgate</companyName>
                                 <copyright>chatsgate contributors</copyright>
+                                <macosDisplayName>whatsappcli</macosDisplayName>
                                 <javaVersion>25+</javaVersion>
                                     <jvmMode>dll</jvmMode>
                                     <aot>true</aot>

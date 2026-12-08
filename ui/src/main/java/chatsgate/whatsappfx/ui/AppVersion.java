@@ -1,5 +1,6 @@
 package chatsgate.whatsappfx.ui;
 
+import chatsgate.whatsappfx.wire.Os;
 import chatsgate.whatsappfx.wire.Version;
 
 import module java.base;
@@ -31,6 +32,9 @@ public final class AppVersion {
         if (exe == null) return b;
         var app = Path.of(exe);
         var cli = app.resolveSibling(app.getFileName().toString().replace("whatsappfx", "whatsappcli"));
-        return b.exe(app.toString()).exeOnDisk(ExeVersion.of(app)).cli(cli.toString()).cliPresent(Files.isRegularFile(cli)).cliVersion(ExeVersion.of(cli));
+        // on a Mac the app is inside WhatsappFx.app and the command line is in ~/.local/bin ('whatsappcli install')
+        if (!Files.isRegularFile(cli) && Os.MAC) cli = Path.of(System.getProperty("user.home"), ".local", "bin", "whatsappcli");
+        var at = cli;
+        return b.exe(app.toString()).exeOnDisk(ExeVersion.of(app)).cli(at.toString()).cliPresent(Files.isRegularFile(at)).cliVersion(ExeVersion.of(at));
     }
 }
