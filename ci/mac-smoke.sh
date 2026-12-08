@@ -52,10 +52,9 @@ grep -q '"CFBundleName" => "WhatsappFx"' "$OUT/info.plist.txt"; check "bundle na
 grep -q LSUIElement "$OUT/info.plist.txt"; [ $? -ne 0 ]; check "a regular app with a Dock icon (no LSUIElement)" $?
 ls "$APPDIR/Contents/Resources/" | grep -q icns; check "the app has its own .icns icon" $?
 [ ! -e "$HOME/Applications/whatsappcli.app" ]; check "no app is made for the command line" $?
-# known limits of jr 1.6.0, reported there: said, not counted as failures
-known() { if [ "$2" = "0" ]; then echo "ok    $1"; else echo "known $1: NOT SO (jr)"; fi; }
+# both need the jr fix for jarrunner PRP 0023 (mac.yml input jr_ref until jr is released)
 signed() {
-  codesign --verify --strict "$APPDIR" 2>>"$OUT/codesign.txt"; known "$1: the app bundle verifies" $?
+  codesign --verify --strict "$APPDIR" 2>>"$OUT/codesign.txt"; check "$1: the app bundle verifies" $?
   codesign --verify --strict "$BIN/whatsappcli" 2>>"$OUT/codesign.txt"; check "$1: whatsappcli has a valid signature" $?
   codesign -dv "$APPDIR" >>"$OUT/codesign.txt" 2>&1
 }
@@ -71,7 +70,7 @@ dock() {
   grep -q '"WhatsappFx" ASN' "$OUT/lsappinfo-$1.txt"; $2 "$1: the running app is registered as WhatsappFx" $?
   grep -q '"java" ASN' "$OUT/lsappinfo-$1.txt"; [ $? -ne 0 ]; check "$1: nothing registered as java" $?
 }
-dock from-command known
+dock from-command check
 # the command line must never become an app: look while it runs, several times
 SEEN=0; for i in 1 2 3 4 5; do CLI --account work chats >/dev/null 2>&1 & C=$!; while kill -0 $C 2>/dev/null; do lsappinfo list | grep -q whatsappcli && SEEN=1; sleep 0.1; done; done
 [ $SEEN = 0 ]; check "whatsappcli makes no Dock tile" $?
@@ -132,5 +131,10 @@ sleep 3; shot 06-opened-from-bundle
 
 cp "$WHATSAPPFX_HOME/wa.log" "$OUT/wa-final.log" 2>/dev/null
 CLI quit > /dev/null 2>&1; gone; check "quit stops the app" $?
+
+"$BIN/whatsappfx" uninstall > "$OUT/uninstall.txt" 2>&1; check "whatsappfx uninstall" $?
+cat "$OUT/uninstall.txt"
+[ ! -e "$APPDIR" ] && [ ! -e "$BIN/whatsappfx" ] && [ ! -L "$BIN/whatsappfx" ] && [ ! -e "$BIN/whatsappcli" ] && [ ! -e "$PL" ]; check "uninstall leaves no app, command or agent" $?
+[ -f "$HOME/chatsgate/whatsappfx/keep.txt" ]; check "uninstall keeps the data folder" $?
 echo "---- $FAILS check(s) failed"
 exit $FAILS
