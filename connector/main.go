@@ -47,12 +47,10 @@ func main() {
 		logf("fatal: %v", err)
 		os.Exit(1)
 	}
-	if cfg.AutoConnect && s.cli().Store.ID != nil {
-		if err := s.connect(); err != nil {
-			logf("connect failed: %v", err)
-		}
-	}
 	emit("ready", s.status())
+	if cfg.AutoConnect && s.cli().Store.ID != nil {
+		go s.connectUntilUp()
+	}
 
 	sig := make(chan os.Signal, 1)
 	signal.Notify(sig, os.Interrupt, syscall.SIGTERM)

@@ -174,7 +174,13 @@ public final class Hub implements CallerGate.Env {
                 }
                 case "callstate" -> CallEngines.onState(this, data);
                 case "chat" -> ingest.chat(data);
-                case "mute" -> ingest.mute(data);
+                case "mute" -> {
+                    for (var jid : ChatStates.targets(index.db(), account, Json.str(data, "jid"), Json.str(data, "alt"))) {
+                        data.addProperty("jid", jid);
+                        ingest.mute(data);
+                    }
+                }
+                case "appstate" -> background.execute(() -> appState.run(this));
                 case "chatstate" -> {
                     var changed = ChatStates.apply(index.db(), account, data);
                     var l = onChatState;
@@ -189,6 +195,7 @@ public final class Hub implements CallerGate.Env {
                     lastStatus.set(data);
                     connectedAt = lastEventAt;
                     lastQr.set(null);
+                    background.execute(() -> appState.run(this));
                     background.execute(() -> { try { Names.groups(this); } catch (Exception e) { Log.warn("group names not synced: " + e.getMessage()); }
                         try { Names.numbers(this); } catch (Exception e) { Log.warn("numbers of chats not synced: " + e.getMessage()); } });
                 }
@@ -217,6 +224,7 @@ public final class Hub implements CallerGate.Env {
     /** Lookups that call the connector: never on its reader thread, which is the one that would deliver the reply. */
     private final java.util.concurrent.ExecutorService background =
             java.util.concurrent.Executors.newSingleThreadExecutor(Thread.ofVirtual().name("wa-hub-bg").factory());
+    private final AppStateOnce appState = new AppStateOnce();
     private final java.util.Set<String> groupsAsked = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
     /** A group heard from that the index has no name for gets one looked up, once per run. */
@@ -265,6 +273,7 @@ public final class Hub implements CallerGate.Env {
         lastQr.set(null);
         lastPairCode.set(null);
         Log.info("paired as " + Json.str(data, "jid"));
+        AppStateOnce.forget(account);
         accounts.checkDuplicate(this);
     }
 

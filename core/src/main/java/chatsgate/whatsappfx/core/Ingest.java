@@ -177,14 +177,15 @@ public final class Ingest {
                 .set(WaChat.$account, account)
                 .set(WaChat.$jid, jid)
                 .set(WaChat.$isGroup, jid.endsWith("@g.us"))
-                .set(WaChat.$mediaVisibility, str(d, "mediaVisibility"))
+                .set(WaChat.$endOfHistory, bool(d, "endOfHistory"));
+            // older history asked for one chat carries none of its state, and must not erase it
+            if (d.has("archived")) u.set(WaChat.$mediaVisibility, str(d, "mediaVisibility"))
                 .set(WaChat.$archived, bool(d, "archived"))
                 .set(WaChat.$pinned, num(d, "pinned"))
                 .set(WaChat.$muteEndTime, num(d, "muteEndTime"))
                 .set(WaChat.$unreadCount, num(d, "unreadCount"))
                 .set(WaChat.$markedUnread, bool(d, "markedUnread"))
-                .set(WaChat.$lastMsgTs, num(d, "lastMsgTs"))
-                .set(WaChat.$endOfHistory, bool(d, "endOfHistory"));
+                .set(WaChat.$lastMsgTs, num(d, "lastMsgTs"));
             // A later chunk that carries no name must not erase a name already resolved for this chat.
             setIfPresent(u, WaChat.$name, str(d, "name"));
             setIfPresent(u, WaChat.$labels, str(d, "labels"));

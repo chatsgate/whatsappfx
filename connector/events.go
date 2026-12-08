@@ -60,7 +60,7 @@ func (s *session) onEvent(raw any) {
 				end = -1
 			}
 		}
-		emit("mute", map[string]any{"jid": e.JID.String(), "muted": e.Action.GetMuted(), "muteEndTime": end})
+		emit("mute", map[string]any{"jid": e.JID.String(), "alt": s.altJID(e.JID), "muted": e.Action.GetMuted(), "muteEndTime": end})
 	case *events.AppStateSyncComplete:
 		emit("appstate", map[string]any{"name": string(e.Name)})
 	default:
@@ -87,13 +87,25 @@ func (s *session) onHistory(e *events.HistorySync) {
 			logf("history: unparseable chat id %q: %v", conv.GetID(), err)
 			continue
 		}
-		emit("chat", s.chatPayload(chat, conv))
+		payload := s.chatPayload(chat, conv)
+		if d.GetSyncType() == waHistorySync.HistorySync_ON_DEMAND {
+			// older messages asked for one chat say nothing about its state: absent is not "unpinned and read"
+			for _, k := range []string{"archived", "pinned", "muteEndTime", "unreadCount", "markedUnread", "mediaVisibility", "lastMsgTs"} {
+				delete(payload, k)
+			}
+		}
+		emit("chat", payload)
+		unreadable := 0
 		for _, hm := range conv.GetMessages() {
 			parsed, err := s.cli().ParseWebMessage(chat, hm.GetMessage())
 			if err != nil {
+				unreadable++
 				continue
 			}
 			emit("message", s.fromEvent("history", parsed))
+		}
+		if unreadable > 0 {
+			logf("history: %d message(s) of one chat could not be read", unreadable)
 		}
 	}
 }

@@ -11,7 +11,8 @@ import (
 	"go.mau.fi/whatsmeow/types/events"
 )
 
-// What the phone and the other linked devices say about a chat as a whole (app state): pinned, marked unread or read.
+// What the phone and the other linked devices say about a chat as a whole: pinned, archived, marked unread or read (app state),
+// and "I have read it there" (a receipt from one of our own devices).
 func (s *session) onChatState(raw any) bool {
 	switch e := raw.(type) {
 	case *events.Pin:
@@ -20,6 +21,12 @@ func (s *session) onChatState(raw any) bool {
 			at = e.Timestamp.Unix()
 		}
 		s.emitChatState(e.JID, map[string]any{"pinned": at})
+	case *events.Archive:
+		s.emitChatState(e.JID, map[string]any{"archived": e.Action.GetArchived()})
+	case *events.Receipt:
+		if readElsewhere(e) {
+			s.emitChatState(e.Chat, map[string]any{"read": true, "ts": e.Timestamp.Unix()})
+		}
 	case *events.MarkChatAsRead:
 		// the newest message the action covers: a later one is still unread
 		ts := e.Action.GetMessageRange().GetLastMessageTimestamp()
@@ -31,6 +38,28 @@ func (s *session) onChatState(raw any) bool {
 		return false
 	}
 	return true
+}
+
+func readElsewhere(e *events.Receipt) bool {
+	return e.Type == types.ReceiptTypeReadSelf || (e.Type == types.ReceiptTypeRead && e.IsFromMe)
+}
+
+// The collections that hold chat state. Contacts (critical_unblock_low) are left alone.
+var chatCollections = []appstate.WAPatchName{appstate.WAPatchRegularLow, appstate.WAPatchRegularHigh, appstate.WAPatchRegular}
+
+// whatsmeow reports nothing from a first (full) sync, so a device linked before this version never heard what was already pinned,
+// archived or marked. Reading the collections again, with events, tells it once.
+func (s *session) resync(r request) error {
+	c := s.cli()
+	c.EmitAppStateEventsOnFullSync = true
+	defer func() { c.EmitAppStateEventsOnFullSync = false }()
+	for _, name := range chatCollections {
+		if err := c.FetchAppState(context.Background(), name, true, false); err != nil {
+			return errorf("%s: %w", name, err)
+		}
+	}
+	ok(r.ID, map[string]any{"resynced": len(chatCollections)})
+	return nil
 }
 
 // A chat can be named by its phone number or by its LID, and which one the index holds depends on how its messages came:

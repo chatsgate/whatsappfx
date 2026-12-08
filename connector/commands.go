@@ -38,7 +38,7 @@ func (m msgRef) jids() (chat, sender types.JID, err error) {
 
 var needsLogin = map[string]bool{
 	"groups": true, "contacts": true, "history.request": true, "media.download": true,
-	"media.retry": true, "react": true, "chat.pin": true, "chat.mark": true, "star": true, "send.text": true, "send.media": true, "reply": true,
+	"media.retry": true, "react": true, "chat.pin": true, "chat.mark": true, "appstate.resync": true, "star": true, "send.text": true, "send.media": true, "reply": true,
 	"resolve": true, "contact.info": true, "profile.picture": true, "call.reject": true, "edit": true, "delete": true, "forward": true,
 	"call.accept": true, "call.place": true, "call.hangup": true, "call.mute": true,
 }
@@ -59,6 +59,7 @@ func (s *session) handle(r request) {
 			ok(r.ID, s.status())
 		}
 	case "disconnect":
+		s.stayOffline.Store(true)
 		s.cli().Disconnect()
 		ok(r.ID, s.status())
 	case "logout":
@@ -89,6 +90,8 @@ func (s *session) handle(r request) {
 		err = s.star(r)
 	case "chat.pin":
 		err = s.pinChat(r)
+	case "appstate.resync":
+		err = s.resync(r)
 	case "chat.mark":
 		err = s.markChat(r)
 	case "send.text":
@@ -250,6 +253,25 @@ func (s *session) star(r request) error {
 	}
 	ok(r.ID, map[string]any{"starred": a.Starred})
 	return nil
+}
+
+const startupRetry = time.Minute
+
+// whatsmeow reconnects a link it has made once; a first dial that fails (the computer just woke or logged in, no network yet)
+// would otherwise leave the app offline until restarted.
+func (s *session) connectUntilUp() {
+	for !s.stayOffline.Load() {
+		c := s.cli()
+		if c.Store.ID == nil || c.Store.Deleted || c.IsConnected() {
+			return
+		}
+		if err := s.connect(); err == nil {
+			return
+		} else {
+			logf("connect failed, trying again in %v: %v", startupRetry, err)
+		}
+		time.Sleep(startupRetry)
+	}
 }
 
 // A device row that has never been paired has nil sub-stores, so every verb that touches account

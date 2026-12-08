@@ -93,6 +93,7 @@ public final class Queries {
             m.put(Columns.printedName(WaChat.__, WaChat.$unreadCount.name()),
                     c == null ? null : c.get(WaChat.$unreadCount.name()));
             m.put("pinned", c == null ? null : c.get("pinned"));
+            m.put("archived", c == null ? null : c.get("archived"));
             m.put("markedUnread", c == null ? null : c.get("markedUnread"));
             m.put("mediaVisibility", c == null ? null : c.get("mediaVisibility"));
             m.put("mediaPolicy", c == null || c.get("mediaPolicy") == null ? "inherit" : c.get("mediaPolicy"));

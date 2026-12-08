@@ -43,6 +43,7 @@ type session struct {
 	callsOn   bool
 	calls     atomic.Pointer[callEngine]
 
+	stayOffline  atomic.Bool
 	lastJid      atomic.Value
 	logoutReason atomic.Value
 	logoutAt     atomic.Int64
@@ -125,6 +126,8 @@ func (s *session) newClient(dev *store.Device) *whatsmeow.Client {
 	c := whatsmeow.NewClient(dev, waLog.Noop)
 	c.AddEventHandler(s.onEvent)
 	c.AutoTrustIdentity = true
+	// a message this device cannot decrypt is asked from the phone instead of staying missing
+	c.AutomaticMessageRerequestFromPhone = true
 	s.attachCalls(c)
 	return c
 }

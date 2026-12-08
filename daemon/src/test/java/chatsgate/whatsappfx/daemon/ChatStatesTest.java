@@ -39,6 +39,11 @@ class ChatStatesTest {
 
             ChatStates.apply(db, "a", json("{'jid':'" + LID + "','read':false,'ts':100}"));
             assertTrue(ChatStates.find(db, "a", LID).markedUnread());
+            ChatStates.apply(db, "a", json("{'jid':'" + LID + "','archived':true}"));
+            assertTrue(ChatStates.find(db, "a", LID).archived());
+            // older history for one chat must leave its state alone
+            new chatsgate.whatsappfx.core.Ingest("a", null, db).chat(json("{'jid':'" + LID + "','endOfHistory':false}"));
+            assertTrue(ChatStates.find(db, "a", LID).archived());
             assertEquals(55L, ChatStates.find(db, "a", LID).pinned());
         }
     }

@@ -22,7 +22,7 @@ final class ChatColumn {
         chips.setAlignment(Pos.CENTER_LEFT);
         chips.setPadding(new Insets(4, 8, 8, 12));
         var filters = new java.util.ArrayList<Label>();
-        for (var c : new String[][]{{"all", "All"}, {"unread", "Unread"}, {"groups", "Groups"}}) {
+        for (var c : new String[][]{{"all", "All"}, {"unread", "Unread"}, {"groups", "Groups"}, {"archived", "Archived"}}) {
             var chip = new Label(c[1]);
             chip.getStyleClass().add("filter-chip");
             if (c[0].equals("all")) chip.getStyleClass().add("on");

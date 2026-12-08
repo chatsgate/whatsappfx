@@ -310,6 +310,8 @@ public final class ChatWindow {
     /** Selects that chat (a clicked notice); before the first load is in, it is selected when it arrives. */
     void goTo(String jid) {
         search.clear();
+        list.held = jid;
+        list.filter("");
         pendingJid = jid;
         if (list.rows.stream().anyMatch(r -> r.jid.equals(jid))) { list.select(jid); pendingJid = null; }
         pane.compose.focus();

@@ -16,7 +16,7 @@ import static datapotter.arcadedbhelper.Query.query;
 import static datapotter.arcadedbhelper.Upsert.upsert;
 
 /**
- * What a chat is as a whole (pinned, unread), in the index. Changes come from the phone ({@code chatstate} events) and from this
+ * What a chat is as a whole (pinned, archived, unread), in the index. Changes come from the phone ({@code chatstate} events) and from this
  * app, which tells WhatsApp first and writes here once it has said yes.
  */
 public final class ChatStates {
@@ -33,6 +33,8 @@ public final class ChatStates {
             var pinned = Json.num(d, "pinned");
             var read = Json.bool(d, "read");
             if (pinned != null) save(db, account, jid, u -> u.set(WaChat.$pinned, pinned));
+            var archived = Json.bool(d, "archived");
+            if (archived != null) save(db, account, jid, u -> u.set(WaChat.$archived, archived));
             if (Boolean.FALSE.equals(read)) save(db, account, jid, u -> u.set(WaChat.$markedUnread, true));
             if (Boolean.TRUE.equals(read)) {
                 var ts = Json.num(d, "ts");

@@ -65,6 +65,7 @@ final class ChatData {
             row.labels = labels;
             row.pinned = num(c.get("pinned"));
             row.marked = Boolean.TRUE.equals(c.get("markedUnread"));
+            row.archived = Boolean.TRUE.equals(c.get("archived"));
             out.add(row);
         }
         return pinnedFirst(out);

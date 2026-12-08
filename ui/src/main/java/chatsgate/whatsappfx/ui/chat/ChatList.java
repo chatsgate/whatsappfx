@@ -22,7 +22,11 @@ final class ChatList {
         view.setCellFactory(v -> new ChatCell(data));
         view.setMinWidth(300);
         view.setPrefWidth(380);
+        refilter();
     }
+
+    /** An archived chat gone to from a notice or a number: shown although archived. */
+    String held;
 
     /** Chats a message or call arrived in since the last reload: their last line is read again. */
     final java.util.Set<String> changed = new java.util.HashSet<>();
@@ -71,7 +75,7 @@ final class ChatList {
     }
 
     String needle = "";
-    /** Which chips is on: "all", "unread" or "groups". */
+    /** Which chip is on: "all", "unread", "groups" or "archived". Archived chats are in the last one only, and in a search. */
     String chip = "all";
 
     void filter(String text) {
@@ -89,7 +93,7 @@ final class ChatList {
         var t = Search.of(needle);
         // with tens of thousands of rows the selection model works through every change one by one: nothing selected while they change
         view.getSelectionModel().clearSelection();
-        shown.setPredicate(r -> r.matches(t)
+        shown.setPredicate(r -> r.matches(t) && (chip.equals("archived") ? r.archived : !r.archived || !t.empty() || r.jid.equals(held))
                 && switch (chip) { case "unread" -> r.unread > 0 || r.marked; case "groups" -> r.group; default -> true; });
         if (keep != null && shown.contains(keep)) select(keep.jid);
         else if (!shown.isEmpty()) view.getSelectionModel().select(0);
