@@ -28,7 +28,7 @@ public final class Launcher {
             }
         }
         // the program's own commands: before anything that would show or start the app
-        if (args.length == 1 && args[0].equals("install")) System.exit(MacInstall.run());
+        if (args.length == 1 && args[0].equals("install")) System.exit(SelfInstall.run());
         if (args.length == 1 && args[0].equals("update")) {
             System.out.println(SelfUpdate.update(AppVersion.now()));
             return;
@@ -69,7 +69,7 @@ public final class Launcher {
                   whatsappfx                start it and open the chats (if running: just open the chats)
                   whatsappfx --background   start it in the tray only (how start-at-logon runs it)
                   whatsappfx --wallet-open[=hours]   start with command-line approvals open (default and maximum 4 h; for test runs)
-                  whatsappfx install                 Mac: put WhatsappFx.app in ~/Applications and the command in ~/.local/bin
+                  whatsappfx install                 install this program and its whatsappcli for you (no administrator)
                   whatsappfx update                  fetch the newest release, for whatsappfx and whatsappcli
                   whatsappcli status                 check it is up and linked
                   whatsappcli quit                   stop it cleanly, from anywhere
