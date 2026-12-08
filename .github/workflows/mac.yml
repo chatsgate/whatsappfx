@@ -5,8 +5,8 @@ on:
   workflow_dispatch:
 jobs:
   mac:
-    # macos-14 was retired by GitHub (December 2026: "The configuration 'macos-14-arm64-us-default' is not supported"); latest is Apple silicon
-    runs-on: macos-latest
+    # macos-14 was retired by GitHub (December 2026: "The configuration 'macos-14-arm64-us-default' is not supported"); macos-15 is Apple silicon, and macos-latest often could not be acquired
+    runs-on: macos-15
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v5

@@ -1,0 +1,41 @@
+# Runs "whatsappfx install" of a published release on a throwaway Windows machine, then installs again over it. Manual only:
+# gh workflow run windows-install.yml -f version=X.Y.Z     (it writes the user PATH and Start Menu, so it is never run on a person's PC)
+name: Windows install
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'released version to install'
+        required: true
+jobs:
+  install:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/setup-java@v5
+        with: { distribution: temurin, java-version: '25' }
+      - name: Install the released program, twice
+        shell: pwsh
+        env: { VERSION: '${{ inputs.version }}' }
+        run: |
+          $base = "https://github.com/$env:GITHUB_REPOSITORY/releases/download/v$env:VERSION"
+          curl.exe -fsSLo "$env:RUNNER_TEMP\whatsappfx.exe" "$base/whatsappfx.exe"
+          curl.exe -fsSLo "$env:RUNNER_TEMP\SHA256SUMS" "$base/SHA256SUMS"
+          $dir = "$env:LOCALAPPDATA\Programs\whatsappfx"
+          $fails = 0
+          function Check($what, $ok) { if ($ok) { "ok    $what" } else { "FAIL  $what"; $script:fails++ } }
+          foreach ($from in "$env:RUNNER_TEMP\whatsappfx.exe", "$dir\whatsappfx.exe") {
+            cmd /c "`"$from`" install > `"$env:RUNNER_TEMP\install.txt`" 2>&1"
+            $code = $LASTEXITCODE
+            Get-Content "$env:RUNNER_TEMP\install.txt"
+            Check "install exit 0 (from $from)" ($code -eq 0)
+          }
+          Check 'whatsappfx.exe installed' (Test-Path "$dir\whatsappfx.exe")
+          $want = (Get-Content "$env:RUNNER_TEMP\SHA256SUMS" | Where-Object { $_ -match '\s+whatsappcli\.exe$' }) -split '\s+' | Select-Object -First 1
+          Check 'whatsappcli.exe of the same release beside it' ((Test-Path "$dir\whatsappcli.exe") -and (Get-FileHash "$dir\whatsappcli.exe").Hash -eq $want)
+          $path = [Environment]::GetEnvironmentVariable('Path', 'User') -split ';'
+          Check 'the folder is on the user PATH once' (@($path | Where-Object { $_.TrimEnd('\') -eq $dir }).Count -eq 1)
+          Check 'Start Menu shortcut' (Test-Path "$([Environment]::GetFolderPath('Programs'))\WhatsappFx.lnk")
+          cmd /c "`"$dir\whatsappcli.exe`" --help > `"$env:RUNNER_TEMP\help.txt`" 2>&1"
+          Check 'the installed whatsappcli runs' ($LASTEXITCODE -eq 0)
+          exit $fails
