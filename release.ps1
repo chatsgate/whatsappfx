@@ -130,7 +130,7 @@ foreach ($n in $names) {
         if (-not $listed.exe.$platform) { throw "$n.update.json has no $platform entry for $Version" }
     }
 }
-# each app jar must carry its platform's connector and JavaFX natives, and none of the other's
+# each app jar must carry its platform's connector and JavaFX natives, and not the other's
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 foreach ($j in @(@('whatsappfx-????????.jar', 'connector/wa-connector.exe', 'glass.dll', '\.dylib$'),
                  @('whatsappfx-mac-aarch64-????????.jar', 'connector/wa-connector', 'libglass.dylib', '\.dll$'))) {
