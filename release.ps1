@@ -1,4 +1,4 @@
-# Build whatsappfx.exe and whatsappcli.exe (jr launchers, one release, one build) and, only when asked, publish them as a GitHub release and write their update files.
+# Build whatsappfx and whatsappcli, Windows exes and Apple silicon binaries (jr launchers, one release, one build) and, only when asked, publish them as a GitHub release and write their update files.
 # Run from this folder:
 #
 #     .\release.ps1 -Version 0.3.0                    build and checksum only; nothing leaves this machine
@@ -15,7 +15,8 @@
 # fetches one jar and the app puts the connector in its data folder itself.
 #
 # The release is v<Version> in github.com/chatsgate/whatsappfx with: whatsappfx.exe, whatsappfx-<sha8>.jar,
-# whatsappcli.exe, whatsappcli-<sha8>.jar, version.txt, SHA256SUMS. The update files whatsappfx.json and whatsappcli.json
+# whatsappcli.exe, whatsappcli-<sha8>.jar, for Apple silicon whatsappfx-macos-arm64, whatsappcli-macos-arm64 and a
+# <name>-mac-aarch64-<sha8>.jar each, version.txt, SHA256SUMS. The update files whatsappfx.json and whatsappcli.json
 # are written into update\ of THIS working copy only after the release exists and every asset url answers; the script
 # never commits or pushes them: test the update path first, then commit and push (the exes read them from main).
 # $env:GH names the GitHub CLI to use (default: gh).
@@ -76,6 +77,12 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'connector tests failed (the call hook guard among them)' }
     & go build -trimpath -o wa-connector.exe .
     if ($LASTEXITCODE -ne 0) { throw 'go build of the connector failed' }
+    # and for Apple silicon, cross built (no CGO); Go signs a darwin/arm64 binary ad hoc by itself
+    $env:GOOS = 'darwin'; $env:GOARCH = 'arm64'
+    & go build -trimpath -o wa-connector .
+    $macExit = $LASTEXITCODE
+    Remove-Item Env:GOOS, Env:GOARCH
+    if ($macExit -ne 0) { throw 'go build of the Mac connector failed' }
 } finally { Pop-Location }
 
 # -Djrexe.version names the exe's own version (and the jars' Implementation-Version); -Djrexe.channel keeps a beta off
@@ -102,6 +109,9 @@ foreach ($m in @(@('whatsappfx', 'ui'), @('whatsappcli', 'cli'))) {
     $merge = @(if (Test-Path $u) { "-Djr.updateMergeFrom=$((Resolve-Path $u).Path)" })
     Build ($merge + @('-pl', $m[1], '-am'))
     Copy-Item (Join-Path $src "$($m[1])\target\jr\release\*") $all -Force
+    # The same release for Apple silicon: its own jar and the macOS binary that runs it, added to the update file of the run above.
+    Build @("-Djr.updateMergeFrom=$(Join-Path $all "$($m[0]).update.json")", '-Pmac-aarch64', '-pl', $m[1], '-am')
+    Copy-Item (Join-Path $src "$($m[1])\target\jr\release\*") $all -Force
 }
 $out = $all
 # SHA256SUMS over everything gathered (each run wrote one for its own files only); the update files are not assets.
@@ -109,30 +119,45 @@ $updates = $names | ForEach-Object { "$_.update.json" }
 $sums = Get-ChildItem $out -File | Where-Object { $_.Name -ne 'SHA256SUMS' -and $_.Name -notin $updates } | Sort-Object Name |
     ForEach-Object { "$((Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLower())  $($_.Name)" }
 [IO.File]::WriteAllText((Join-Path $out 'SHA256SUMS'), (($sums -join "`n") + "`n"))
-foreach ($f in @('whatsappfx.exe', 'whatsappcli.exe', 'version.txt', 'SHA256SUMS') + $updates) {
+foreach ($f in @('whatsappfx.exe', 'whatsappcli.exe', 'whatsappfx-macos-arm64', 'whatsappcli-macos-arm64', 'version.txt', 'SHA256SUMS') + $updates) {
     if (-not (Test-Path (Join-Path $out $f))) { throw "the release folder has no $f - see the jr:exe output above" }
 }
 foreach ($n in $names) {
     if (@(Get-ChildItem $out -Filter "$n-????????.jar").Count -ne 1) { throw "expected exactly one $n jar" }
+    if (@(Get-ChildItem $out -Filter "$n-mac-aarch64-????????.jar").Count -ne 1) { throw "expected exactly one $n Mac jar" }
+    $listed = (Get-Content (Join-Path $out "$n.update.json") -Raw | ConvertFrom-Json).releases | Where-Object version -eq $Version
+    foreach ($platform in 'windows-x86_64', 'macos-arm64') {
+        if (-not $listed.exe.$platform) { throw "$n.update.json has no $platform entry for $Version" }
+    }
 }
-# the app's jar must carry the connector, or the exe cannot start on a machine without the zip
-$appJar = (Get-ChildItem $out -Filter 'whatsappfx-????????.jar').FullName
+# each app jar must carry its platform's connector and JavaFX natives, and none of the other's
 Add-Type -AssemblyName System.IO.Compression.FileSystem
-$zip = [IO.Compression.ZipFile]::OpenRead($appJar)
-try { if (-not ($zip.Entries | Where-Object FullName -eq 'connector/wa-connector.exe')) { throw 'whatsappfx jar does not carry the connector' } } finally { $zip.Dispose() }
+foreach ($j in @(@('whatsappfx-????????.jar', 'connector/wa-connector.exe', 'glass.dll', '\.dylib$'),
+                 @('whatsappfx-mac-aarch64-????????.jar', 'connector/wa-connector', 'libglass.dylib', '\.dll$'))) {
+    $zip = [IO.Compression.ZipFile]::OpenRead((Get-ChildItem $out -Filter $j[0]).FullName)
+    try {
+        $in = @($zip.Entries | ForEach-Object FullName)
+        foreach ($need in $j[1], $j[2]) { if ($in -cnotcontains $need) { throw "$($j[0]) does not carry $need" } }
+        $other = @($in | Where-Object { $_ -match $j[3] -or ($_ -like 'connector/*' -and $_ -ne $j[1] -and $_ -ne 'connector/') })
+        if ($other) { throw "$($j[0]) carries another platform's files: $($other -join ', ')" }
+    } finally { $zip.Dispose() }
+}
 Get-ChildItem $out | ForEach-Object { Write-Host ('  {0,-34} {1,7:N1} MB' -f $_.Name, ($_.Length / 1MB)) }
 if (-not $Publish) { Write-Host "dry run - nothing published. Assets are in $out"; return }
 
 $assets = (Get-ChildItem $out -File | Where-Object { $_.Name -notin $updates }).FullName
 $base = "https://github.com/$repo/releases/download/$tag"
-$notes = "WhatsappFx $Version, for Windows. Both programs are one file each; the first run of each fetches its jar from this release, checked against the sha256 it carries (and a Java 25 if there is none)." +
-         "`n`nInstall, in PowerShell (curl.exe ships with Windows 10 and 11):" +
+$notes = "WhatsappFx $Version, for Windows and for Macs with Apple silicon. Both programs are one file each; the first run of each fetches its jar from this release, checked against the sha256 it carries (and a Java 25 if there is none)." +
+         "`n`nInstall on Windows, in PowerShell (curl.exe ships with Windows 10 and 11):" +
          "`n`n    mkdir `$env:LOCALAPPDATA\Programs\whatsappfx -Force; cd `$env:LOCALAPPDATA\Programs\whatsappfx" +
          "`n    curl.exe -fLO $base/whatsappfx.exe" +
          "`n    curl.exe -fLO $base/whatsappcli.exe" +
          "`n    .\whatsappfx.exe" +
-         "`n`nwhatsappcli.exe is the command line and only works while whatsappfx is running: start whatsappfx first. Put the folder on your PATH to type both from anywhere. They are one build; update both: whatsappfx -Xjr:update, whatsappcli -Xjr:update."
-if ($pre) { $notes += "`n`nThis is a pre-release: installed copies of other versions on the stable channel are not offered it. Mac: still the whatsappfx-mac.tar.gz of v0.1.0." }
+         "`n`nwhatsappcli.exe is the command line and only works while whatsappfx is running: start whatsappfx first. Put the folder on your PATH to type both from anywhere. They are one build; update both: whatsappfx update." +
+         "`n`nInstall on a Mac (Apple silicon), in Terminal, one line; the same line moves a copy made by the old install.sh to this one:" +
+         "`n`n    cd /tmp && curl -fLo whatsappfx $base/whatsappfx-macos-arm64 && curl -fLo whatsappcli $base/whatsappcli-macos-arm64 && chmod +x whatsappfx whatsappcli && ./whatsappfx install && ./whatsappcli install" +
+         "`n`nThat puts WhatsappFx.app in ~/Applications and both commands in ~/.local/bin; update later with ``whatsappfx update`` or Settings, About, F5. Messages and settings stay in ~/chatsgate/whatsappfx. Signed ad hoc, not by an Apple developer: fetch it with curl, not a browser. On a Mac it is still a preview."
+if ($pre) { $notes += "`n`nThis is a pre-release: installed copies of other versions on the stable channel are not offered it." }
 # A private repository answers an anonymous GET of its release assets and of raw.githubusercontent.com with 404: the assets
 # are checked with a signed-in download then, and the notes say that the exe cannot fetch its jar or its updates by itself.
 $ErrorActionPreference = 'Continue'

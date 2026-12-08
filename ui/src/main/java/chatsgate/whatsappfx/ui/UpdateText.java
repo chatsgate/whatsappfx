@@ -1,5 +1,7 @@
 package chatsgate.whatsappfx.ui;
 
+import chatsgate.whatsappfx.wire.Os;
+
 import java.nio.file.Path;
 import java.util.Objects;
 
@@ -74,6 +76,7 @@ final class UpdateText {
     /** Whether whatsappcli is the same build as the app: they are one release and are updated together. */
     static String cliSub(AppBuild b) {
         if (!b.fromExe()) return "whatsappcli.exe sits beside whatsappfx.exe; this run has no exe, so its version is not known.";
+        if (Os.MAC) return b.cliPresent() ? "Installed at " + b.cli() + ". F5 updates it with the app." : "Not installed: download whatsappcli from the same release and run './whatsappcli install'.";
         if (!b.cliPresent()) return "Not found beside whatsappfx.exe, in " + Path.of(b.exe()).getParent() + ". Install both from the same release.";
         if (b.cliVersion() == null) return "Its version could not be read.";
         if (b.cliVersion().equals(b.version())) return "The same build as the app.";

@@ -98,6 +98,14 @@ public final class Autostart {
         return status();
     }
 
+    /** After an install on a Mac: an agent that is already there is rewritten to start {@code launcher}. False when there is none. */
+    public static boolean repointMac(Path launcher) throws java.io.IOException {
+        var plist = AutostartMac.plist(Paths.get(System.getProperty("user.home")));
+        if (!Files.exists(plist)) return false;
+        AutostartMac.write(plist, AutostartMac.launcherCommand(launcher));
+        return true;
+    }
+
     /** {@code %APPDATA%\Microsoft\Windows\Start Menu\Programs\Startup}, without asking the shell for it. */
     private static Path link() {
         if (isMac()) return AutostartMac.plist(Paths.get(System.getProperty("user.home")));
@@ -111,6 +119,9 @@ public final class Autostart {
      * command line is no help — it names java, not the wrapper that knows the module path.
      */
     private static Path exe() {
+        // On a Mac the program that is running, inside its app: a login item's PATH has no ~/.local/bin
+        var own = System.getProperty("io.github.jarrunner.jr.exe");
+        if (isMac() && own != null && Files.isRegularFile(Paths.get(own))) return Paths.get(own).toAbsolutePath();
         var path = System.getenv("PATH");
         if (path != null) {
             for (var dir : path.split(java.io.File.pathSeparator)) {

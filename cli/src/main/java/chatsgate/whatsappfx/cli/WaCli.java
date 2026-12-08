@@ -587,6 +587,16 @@ public final class WaCli {
         return 0;
     }
 
+    @Command(name = "install", description = "Mac: put this program in ~/.local/bin (the app has its own: 'whatsappfx install'). Needs no running app.")
+    int install() throws Exception {
+        return SelfCommands.install();
+    }
+
+    @Command(name = "update", description = "Replace this program with the newest release of its channel; 'whatsappfx update' does both. Needs no running app.")
+    int update() throws Exception {
+        return SelfCommands.update();
+    }
+
     @Command(name = "autostart", description = "Start the app at logon, so the link never lapses.")
     int autostart(@Option(names = "--set", paramLabel = "<on|off|status>", defaultValue = "status", description = "a shortcut in the Startup folder; no administrator needed") String set) throws Exception {
         emit(call("autostart", Map.of("set", set)), true);
