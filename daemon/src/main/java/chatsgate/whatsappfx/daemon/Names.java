@@ -53,6 +53,22 @@ public final class Names {
         return n;
     }
 
+    /** The phone numbers of the LID chats stored without one, so a search by number finds them. Run on every connect. */
+    public static int numbers(Hub hub) throws Exception {
+        var pending = new ArrayList<String>();
+        for (var c : query(hub.index.db(), WaChat.TYPEDEF).eq(WaChat.$account, hub.account).list()) {
+            if (c.jid() != null && c.jid().endsWith("@lid") && (c.pn() == null || c.pn().isBlank())) pending.add(c.jid());
+        }
+        for (var i = 0; i < pending.size(); i += BATCH) resolve(hub, pending.subList(i, Math.min(pending.size(), i + BATCH)));
+        return pending.size();
+    }
+
+    private static int resolve(Hub hub, List<String> jids) throws Exception {
+        var reply = hub.connector.call("resolve", Map.of("jids", jids), 120);
+        if (!reply.get("ok").getAsBoolean()) throw new IllegalStateException(reply.get("error").getAsString());
+        return apply(hub, reply.getAsJsonArray("result").asList().stream().map(e -> e.getAsJsonObject()).toList());
+    }
+
     /** One group the index has no name for (a message arrived in it), looked up through the connector. */
     public static void group(Hub hub, String jid) {
         try {
@@ -92,14 +108,11 @@ public final class Names {
         var pending = new ArrayList<String>();
         for (var c : query(db, WaChat.TYPEDEF).eq(WaChat.$account, hub.account).list()) {
             if (c.name() == null || c.name().isBlank()) pending.add(c.jid());
+
         }
         var done = 0;
         for (var i = 0; i < pending.size(); i += BATCH) {
-            var slice = pending.subList(i, Math.min(pending.size(), i + BATCH));
-            var reply = hub.connector.call("resolve", Map.of("jids", slice), 120);
-            if (!reply.get("ok").getAsBoolean()) throw new IllegalStateException(reply.get("error").getAsString());
-            done += apply(hub, reply.getAsJsonArray("result").asList().stream()
-                    .map(e -> e.getAsJsonObject()).toList());
+            done += resolve(hub, pending.subList(i, Math.min(pending.size(), i + BATCH)));
         }
         Log.info("name sync: " + done + " of " + pending.size() + " nameless chats resolved");
         return done;

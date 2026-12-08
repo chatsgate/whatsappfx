@@ -1,6 +1,8 @@
 package chatsgate.whatsappfx.daemon;
 
 import com.arcadedb.database.Database;
+import chatsgate.whatsappfx.core.Search;
+import chatsgate.whatsappfx.core.google.Phones;
 import chatsgate.whatsappfx.core.model.WaChat;
 import chatsgate.whatsappfx.core.model.WaMessage;
 import datapotter.datahelper.Field_I;
@@ -10,7 +12,6 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 
 import static chatsgate.whatsappfx.daemon.Sql.esc;
@@ -58,12 +59,14 @@ public final class Queries {
         var a = esc(account);
         var newest = new HashMap<String, Long>();
         var counts = new HashMap<String, Long>();
-        for (var r : Sql.all(db, "select chat, max(ts) as newest, count(*) as n from WaMessage"
+        var numbers = new HashMap<String, String>();
+        for (var r : Sql.all(db, "select chat, max(ts) as newest, count(*) as n, max(chatPn) as pn from WaMessage"
                 + " where account = '" + a + "' group by chat")) {
             var jid = str(r.get("chat"));
             if (jid == null) continue;
             newest.put(jid, num(r.get("newest")));
             counts.put(jid, num(r.get("n")));
+            if (r.get("pn") != null) numbers.put(jid, str(r.get("pn")));
         }
         var attachments = new HashMap<String, Long>();
         for (var r : Sql.all(db, "select chat, count(*) as n from WaMessage where account = '" + a
@@ -86,8 +89,10 @@ public final class Queries {
         for (var jid : order) {
             var c = records.get(jid);
             var pn = c == null ? null : str(c.get("pn"));
+            // a LID chat whose record has no number: its messages carry it
+            if ((pn == null || pn.isBlank()) && jid.endsWith("@lid")) pn = numbers.get(jid);
             var name = displayName(c, jid, pn, names);
-            if (contains != null && !matches(contains, jid, name, pn)) continue;
+            if (contains != null && !matches(Search.of(contains), jid, name, pn)) continue;
             var m = new LinkedHashMap<String, Object>();
             m.put("jid", jid);
             m.put("name", name);
@@ -178,7 +183,7 @@ public final class Queries {
         for (var c : Sql.all(db, "select from WaContact where account = '" + esc(account) + "'")) {
             var jid = str(c.get("jid"));
             var name = best(c);
-            if (contains != null && !matches(contains, jid, name)) continue;
+            if (contains != null && !matches(Search.of(contains), jid, name, null)) continue;
             var m = new LinkedHashMap<String, Object>();
             m.put("jid", jid);
             m.put("name", name == null ? jid : name);
@@ -200,10 +205,10 @@ public final class Queries {
         return m;
     }
 
-    private static boolean matches(String needle, String... fields) {
-        var n = needle.toLowerCase(Locale.ROOT);
-        for (var f : fields) if (f != null && f.toLowerCase(Locale.ROOT).contains(n)) return true;
-        return false;
+    /** By name or id, else by the digits of the phone number (a LID is not one). */
+    private static boolean matches(Search s, String jid, String name, String pn) {
+        var of = pn != null ? pn : jid != null && jid.endsWith("@s.whatsapp.net") ? jid : null;
+        return s.text(Search.fold(name)) || s.text(Search.fold(jid)) || s.text(Search.fold(pn)) || s.number(Phones.ofJid(of));
     }
 
     private static String str(Object v) {

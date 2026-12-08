@@ -42,13 +42,15 @@ final class ChatData {
             var pn = str(c.get("pn"));
             var group = Boolean.TRUE.equals(c.get("isGroup")) || jid.endsWith("@g.us");
             var name = str(c.get("name"));
+            var alias = name;
             if (group) { if (name == null || name.isBlank()) name = People.group(jid); }
             else {
                 // like a phone: the address book first, then WhatsApp's name for them (saved, or "~their own")
                 var book = People.addressBook(pn, jid);
                 if (book != null) name = book;
             }
-            out.add(new ChatRow(jid, label(name, pn, jid, group), digits(pn != null ? pn : jid),
+            var phone = group || pn == null && jid.endsWith("@lid") ? null : digits(pn != null ? pn : jid);
+            out.add(new ChatRow(jid, label(name, pn, jid, group), alias, phone,
                     group, num(c.get("lastMsgTs")), num(c.get("unread"))));
         }
         return out;

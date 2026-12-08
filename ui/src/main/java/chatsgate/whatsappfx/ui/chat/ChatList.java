@@ -1,5 +1,6 @@
 package chatsgate.whatsappfx.ui.chat;
 
+import chatsgate.whatsappfx.core.Search;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.collections.transformation.FilteredList;
@@ -68,8 +69,8 @@ final class ChatList {
 
     private void refilter() {
         var keep = selected();
-        var t = needle;
-        shown.setPredicate(r -> (t.isEmpty() || r.matches(t))
+        var t = Search.of(needle);
+        shown.setPredicate(r -> r.matches(t)
                 && switch (chip) { case "unread" -> r.unread > 0; case "groups" -> r.group; default -> true; });
         if (keep != null && shown.contains(keep)) select(keep.jid);
         else if (!shown.isEmpty()) view.getSelectionModel().select(0);

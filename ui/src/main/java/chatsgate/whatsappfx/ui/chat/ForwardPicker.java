@@ -131,8 +131,8 @@ final class ForwardPicker {
     }
 
     void filter(String text) {
-        var t = text == null ? "" : text.strip();
-        shown.setPredicate(r -> t.isEmpty() || r.matches(t));
+        var t = chatsgate.whatsappfx.core.Search.of(text);
+        shown.setPredicate(r -> r.matches(t));
         if (!shown.isEmpty()) view.getSelectionModel().select(0);
     }
 

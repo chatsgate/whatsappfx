@@ -164,7 +164,8 @@ public final class Hub implements CallerGate.Env {
                     lastStatus.set(data);
                     connectedAt = lastEventAt;
                     lastQr.set(null);
-                    background.execute(() -> { try { Names.groups(this); } catch (Exception e) { Log.warn("group names not synced: " + e.getMessage()); } });
+                    background.execute(() -> { try { Names.groups(this); } catch (Exception e) { Log.warn("group names not synced: " + e.getMessage()); }
+                        try { Names.numbers(this); } catch (Exception e) { Log.warn("numbers of chats not synced: " + e.getMessage()); } });
                 }
                 // Each of these now carries the whole session state, which is the point: this copy used
                 // to be written only on "ready" and "connected", so a logout changed nothing here and
