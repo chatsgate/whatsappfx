@@ -13,3 +13,5 @@ connector/wa-connector-darwin-*
 
 # runtime logs (ArcadeDB writes log/ into the working directory)
 log/
+ci-served/
+ci-out/

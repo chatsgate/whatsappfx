@@ -162,18 +162,28 @@ WhatsApp does not allow unofficial clients and can restrict or ban numbers that 
 
 ## Get it
 
-**Windows.** Two small programs, `whatsappfx.exe` (the app) and `whatsappcli.exe` (the command line for agents), one file each, no installer, no zip. In PowerShell (`curl.exe` ships with Windows 10 and 11):
+**Windows.** Download the one program and run it with `install`. In PowerShell (`curl.exe` ships with Windows 10 and 11):
 
-    mkdir $env:LOCALAPPDATA\Programs\whatsappfx -Force; cd $env:LOCALAPPDATA\Programs\whatsappfx
-    curl.exe -fLO https://github.com/chatsgate/whatsappfx/releases/latest/download/whatsappfx.exe
-    curl.exe -fLO https://github.com/chatsgate/whatsappfx/releases/latest/download/whatsappcli.exe
-    .\whatsappfx.exe
+    curl.exe -fLo whatsappfx.exe https://github.com/chatsgate/whatsappfx/releases/latest/download/whatsappfx.exe
+    .\whatsappfx.exe install
 
-The first run of each fetches its program from the release and checks it against the SHA-256 baked into the exe, and, if the PC has no Java 25, offers to download one (a Temurin JDK, into your own profile, no administrator rights). The app opens a window with a QR code; scan it from the phone (WhatsApp, Settings, Linked devices, Link a device). The connector that speaks WhatsApp travels inside the app and is put next to your data by itself. `whatsappcli.exe` only works while the app is running (with the app closed it answers "WhatsappFx is not running", so start `whatsappfx.exe` first); the two are one build, and the command line says so if it ever meets an app of another build. Put that folder on your `PATH` (`[Environment]::SetEnvironmentVariable('Path', [Environment]::GetEnvironmentVariable('Path','User') + ';' + "$env:LOCALAPPDATA\Programs\whatsappfx", 'User')`, then open a new terminal) to type `whatsappfx` and `whatsappcli` from anywhere, and run `whatsappcli autostart --set on` (it finds `whatsappfx` on the `PATH`) so the app starts at logon (leave it running: a PC that stays off for about two weeks is unlinked by WhatsApp).
+It copies itself to `%LOCALAPPDATA%\Programs\whatsappfx` with the `whatsappcli.exe` of the same release beside it, puts that folder on your `PATH` and WhatsappFx in the Start Menu; no administrator rights. Then start WhatsappFx from the Start Menu.
 
-These lines fetch the latest stable release. Update both from the tray menu's "Check for updates" or Settings, About (**F5**), which say first which version you have, or with `whatsappfx -Xjr:update` and `whatsappcli -Xjr:update` (`-Xjr:update-check` only asks). The exes follow the `stable` channel of the update files in [`update/`](update): 0.3.0 is offered 0.3.1. A copy of 0.2.0-beta.1 or 0.3.0-beta.1 follows the `beta` channel and is offered 0.3.1 all the same, as every beta is offered a stable release that is newer than it; after that update it is on the stable channel. Each release page lists the SHA-256 of every file in `SHA256SUMS`. To build it yourself: `mvn install` and `cd connector && go build -o wa-connector.exe .` (JDK 25, Go 1.26+); `release.ps1` is how the release is made.
+The first run of each program fetches its jar from the release and checks it against the SHA-256 baked in, and, if the machine has no Java 25, offers to download one (a Temurin JDK, into your own profile). The app opens a window with a QR code; scan it from the phone (WhatsApp, Settings, Linked devices, Link a device). The connector that speaks WhatsApp travels inside the app and is put next to your data by itself. `whatsappcli` only works while the app is running (with the app closed it answers "WhatsappFx is not running"); the two are one build, and the command line says so if it ever meets an app of another build. Run `whatsappcli autostart --set on` so the app starts at logon (leave it running: a computer that stays off for about two weeks is unlinked by WhatsApp).
 
-**macOS:** no download at present. A self-installing executable, like the Windows one, is being built.
+These lines fetch the latest stable release. Update both from the tray menu's "Check for updates" or Settings, About (**F5**), which say first which version you have, or with `whatsappfx update`, which updates both. The exes follow the `stable` channel of the update files in [`update/`](update): 0.3.0 is offered 0.3.1. A copy of 0.2.0-beta.1 or 0.3.0-beta.1 follows the `beta` channel and is offered 0.3.1 all the same, as every beta is offered a stable release that is newer than it; after that update it is on the stable channel. Each release page lists the SHA-256 of every file in `SHA256SUMS`. To build it yourself: `mvn install` and `cd connector && go build -o wa-connector.exe .` (JDK 25, Go 1.26+); `release.ps1` is how the release is made.
+
+**macOS (Apple silicon), a preview.** Download the one program and run it with `install`:
+
+    curl -fLo /tmp/whatsappfx https://github.com/chatsgate/whatsappfx/releases/latest/download/whatsappfx-macos-arm64 && chmod +x /tmp/whatsappfx && /tmp/whatsappfx install
+
+Then `open -a WhatsappFx`. This puts `WhatsappFx.app` in `~/Applications` and the commands `whatsappfx` and `whatsappcli` in `~/.local/bin`; no sudo. **If you have the earlier Mac preview, run the same line:** it asks a running app to quit (F2 allows it), replaces what the preview installed, and points start at logon at the new program; your messages, link and settings in `~/chatsgate/whatsappfx` stay. Update later with `whatsappfx update`, the menu bar's "Check for updates" or Settings, About. Download with `curl`, not a browser, so macOS does not put its quarantine flag on the files: the programs are signed ad hoc, not notarised. The F-keys are media keys on a Mac laptop: hold **Fn**, or tick "Use F1, F2, etc. keys as standard function keys" in System Settings, Keyboard.
+
+**What has been tried on a Mac, and what has not.** On GitHub's Apple-silicon runner (macOS 26.7.2, a virtual machine with software rendering, two invented numbers) the app starts and stays up, each number runs its own connector, `whatsappcli` is identified by the real caller check and answers, the chat windows in the new look, Settings, the link window with its QR, a notification card, the "which number" chooser and a recolour all show, start at logon writes a valid LaunchAgent, and quit stops the app. The screenshots show the light theme (the default) and the reply box with its bar, but nothing was clicked or typed in them. **Not tried on a Mac at all:** calls (answering, placing, the call window, recording, the transcript), the microphone (calls, voice messages, dictation; whether and how macOS asks for access to it has not been seen), colour emoji and the emoji picker, writing and formatting in the reply box and **F3** dictation, WebP pictures, the speech key manager, the dark theme and switching themes, contact names from Google, sounds, and real messages (the runner has no WhatsApp account). On a Mac the chat window draws its three window buttons at the top right, in the Windows order, not at the left as macOS does.
+
+> **Mac testing is poor, and we say so.** The Mac build is tested on a CI runner (GitHub's Apple-silicon machines) and, as 0.1.0, was tried **once on one person's real MacBook, where it did not go smoothly**: windows may open behind others or on another desktop until you click its Dock icon. The `.app`, its Dock tile and Finder icon, and the microphone prompt have not been seen by a person. Treat the Mac version as a preview, expect rough edges, and please open an issue with what you see.
+
+**Add another number** at any time: Settings, This number, **F4** (or General, **F6**), or `whatsappcli account-add --title "Shop"`. A new window opens with a QR for that phone.
 
 ## Credits and licences
 
@@ -460,20 +470,14 @@ connector to `~\chatsgate\whatsappfx\bin\` after building it.
 
 ## On a Mac
 
-**Status, said plainly: Mac testing is poor.** It runs on GitHub's Apple-silicon CI runner (macOS 26 since 0.3.0; macOS 14 before) and 0.1.0 was installed once on a real MacBook (macOS 26), where windows did not come to the front by themselves. It is a preview and has no download at present. On every manual run of the
-"Mac" workflow (Actions tab) GitHub's Apple-silicon runner builds the connector and the app, starts the app on a scratch home, and checks:
-the app starts and stays up, two numbers each get their own connector process, `whatsappcli` is identified by the real caller check (the
-kernel's socket table) so `status` works, a command without `--account` is refused with several numbers, the chats, Settings and Link (QR)
-windows open, a notification card appears, the "which number" chooser opens, a recolour works, the LaunchAgent is written and valid, and
-quit stops everything; screenshots of each are kept with the run. What only a person at a Mac can tell: see "First things a Mac user meets" below.
+**Status, said plainly: Mac testing is poor.** It runs on GitHub's Apple-silicon CI runner (macOS 26 since 0.3.0; macOS 14 before) and 0.1.0 was installed once on a real MacBook (macOS 26), where windows did not come to the front by themselves. It is a preview; what has not been tried on a Mac is listed under *Get it*. `release.ps1` builds the Mac programs on Windows with the rest of the release; the "Mac" workflow (Actions tab, manual) only tests. It builds them on GitHub's Apple-silicon runner, installs over a copy of what the earlier preview left, starts the installed app on a scratch home, and checks the caller check, two numbers, the windows, start at logon, an update from one version to the next, a reinstall over the running app and a start as an app bundle; screenshots are kept with the run. What only a person at a Mac can tell: see "First things a Mac user meets" below.
 
 What differs from Windows:
 
 - The connector is `bin/wa-connector` (no `.exe`) in the app's home, `~/chatsgate/whatsappfx/`.
 - Start at logon is a LaunchAgent, `~/Library/LaunchAgents/io.github.chatsgate.whatsappfx.plist`, which runs the
-  launcher on PATH with `--background`. Turning it on writes the file and launchd reads it at the next login;
-  it is listed under System Settings, General, Login Items. The launcher is looked for on PATH, then in
-  `~/.local/bin`, `/opt/homebrew/bin` and `/usr/local/bin`.
+  installed program with `--background`. Turning it on writes the file and launchd reads it at the next login;
+  it is listed under System Settings, General, Login Items.
 - The program behind a `whatsappcli` connection is found by walking the macOS process table for the socket,
   as on Windows by the TCP table; macOS only lets a process look at its own user's, which is the case here.
   If it ever cannot be found, the command is refused rather than allowed.
@@ -482,17 +486,16 @@ What differs from Windows:
   `/Applications/WhatsApp.app/Contents/MacOS/WhatsApp`. Where its sound files are on a Mac was not checked, so
   the Sounds section above has no Mac recipe yet; your own `sound.wav` and `ring.wav` work the same.
 
-To build for a Mac from any machine (Maven downloads the native bundle, so the build machine's own system
-does not matter; use `clean` between targets, or an earlier shaded jar is shaded into the next):
+To build the Mac programs from any machine (Maven downloads the native bundle, so the build machine's own system
+does not matter):
 
     cd connector
-    CGO_ENABLED=0 GOOS=darwin GOARCH=arm64 go build -trimpath -o wa-connector .      # Apple silicon; amd64 for Intel
-    cd .. && mvn clean package -DskipTests -pl ui -am -Djavafx.classifier=mac-aarch64    # mac for Intel
+    CGO_ENABLED=0 GOOS=darwin GOARCH=arm64 go build -trimpath -o wa-connector .
+    cd .. && mvn clean package -DskipTests -Pmac-aarch64 -DembedConnector -Djrexe
 
-Put `wa-connector` in `~/chatsgate/whatsappfx/bin/` and make it executable. `ui/target/whatsappfx.jar` is the
-app (`java --enable-native-access=ALL-UNNAMED -jar whatsappfx.jar`) and `cli/target/whatsappcli.jar` the command
-line. A downloaded binary on a Mac may need the quarantine flag cleared (`xattr -d com.apple.quarantine <file>`).
-Native launchers for `whatsappfx` and `whatsappcli` on a Mac are not built yet: that needs a Mac runner, and is
+`ui/target/jr/macos/` and `cli/target/jr/macos/` then hold the programs. Intel Macs are not built.
+
+
 not part of this change.
 
 ## Long-running work: jobs
@@ -574,11 +577,9 @@ In a chat, **F6** (or the paperclip) chooses files; you can also **paste** a scr
 
 - **F-keys are media keys on a Mac laptop.** The whole window is driven by F1 to F12; hold **Fn**, or turn on System Settings, Keyboard, "Use F1, F2, etc. keys as standard function keys". Every key on the bottom row is also a button you can click.
 - **Install with curl, not a browser.** A file downloaded in a browser carries a quarantine flag and Gatekeeper refuses to open it ("cannot be opened because the developer cannot be verified"). `curl -L -o <file> <url>` leaves no flag. The app also clears the flag on its own connector before starting it. The app is not signed or notarised yet.
-- **Notifications.** New messages show as WhatsappFx's own cards (windows on top of the others), which need no permission. They do not appear over a full-screen app. The few system notifications (link lost) come through macOS's notification centre and need notifications allowed for "java" (or the launcher) in System Settings, Notifications.
+- **Notifications.** New messages show as WhatsappFx's own cards (windows on top of the others), which need no permission. They do not appear over a full-screen app. The few system notifications (link lost) come through macOS's notification centre and need notifications allowed for WhatsappFx in System Settings, Notifications.
 - **No menu-bar icon?** On a Mac with a notch the menu bar can hide it. Click the Dock icon: it asks which number to open. The app keeps running with no window open; quit it with Cmd+Q, the tray menu, or `whatsappcli quit`.
 - **Software rendering in a VM.** In a virtual machine without a Metal GPU, JavaFX can crash at start with `NSInvalidArgumentException ... newArgumentEncoderWithLayout`; start with `-Dprism.order=sw`.
-- **The menu bar may say "java"** when run as a jar. Start with `-Xdock:name=WhatsappFx -Dapple.awt.application.name=WhatsappFx`; the start-at-logon entry already does.
-- Start at logon needs no launcher: with none on the PATH, the LaunchAgent runs the jar this app was started from.
 
 ## Contact names from Google
 
