@@ -137,6 +137,7 @@ public final class ChatWindow {
         settingsIcon.setOnMouseClicked(e -> chatsgate.whatsappfx.ui.SettingsWindow.show(hub));
         numbersChip = keys.bar.getChildren().stream().filter(n -> n instanceof HBox b && b.getChildren().getFirst() instanceof Label l && "F4".equals(l.getText())).findFirst().orElse(null);
         pane.onSend = this::sendButton;
+        pane.onInfo = this::contactInfo;
         pane.onVoice = voice::start;
         pane.onCall = this::placeCall;
         pane.onAttach = this::chooseFiles;
@@ -152,7 +153,7 @@ public final class ChatWindow {
         status.visibleProperty().bind(status.textProperty().isNotEmpty());
         status.managedProperty().bind(status.visibleProperty());
         // One quiet line: the keys on the left, the state on the right. The longer reminder is a tooltip, not a third row.
-        Tooltip.install(keys.bar, new Tooltip("F9 opens and F10 closes the WhatsApp app. F4 goes to the next number. Up and Down choose a chat. Enter opens it, then sends. Shift+Enter is a new line. PgUp and PgDn scroll. Shift+F8 shows every picture of the open chat."
+        Tooltip.install(keys.bar, new Tooltip("F9 opens and F10 closes the WhatsApp app. F4 goes to the next number. Up and Down choose a chat. Enter opens it, then sends. Shift+Enter is a new line. PgUp and PgDn scroll. Shift+F8 shows every picture of the open chat. Shift+F2, or a click on the chat's name, shows the contact info."
                 + " Shift+F3 records a voice message: Enter sends it, Esc deletes it."
                 + (pane.compose.dictates() ? " In the write box F3 dictates (again: pause, resume), Esc stops it, Shift+F7 checks spelling; Ctrl+B, Ctrl+I mark bold and italic." : "")));
         frame = new ChatFrame(stage, icon(), title(), side, pane.node, keys.bar, status, settingsIcon);
@@ -257,7 +258,10 @@ public final class ChatWindow {
         always.setOnAction(e -> pane.show.always(always.isSelected()));
         pictures.setDisable(pane.jid == null);
         always.setDisable(pane.jid == null);
-        m.getItems().addAll(older, refresh, official, pictures, always);
+        var info = new MenuItem("Contact info (Shift+F2)");
+        info.setOnAction(e -> contactInfo());
+        info.setDisable(pane.jid == null || pane.group);
+        m.getItems().addAll(info, older, refresh, official, pictures, always);
         var b = at.localToScreen(at.getBoundsInLocal());
         m.show(at, b.getMinX() - 190, b.getMaxY());
     }
@@ -320,8 +324,16 @@ public final class ChatWindow {
         }));
     }
 
+    /** The open chat's person: a click on the header, the menu, or Shift+F2. A group has no card yet. */
+    void contactInfo() {
+        if (pane.jid == null) status.setText("Open a chat first.");
+        else if (pane.group) status.setText("Contact info is for a person: click a sender's name in the group.");
+        else ContactCard.show(this, pane.phone != null ? pane.phone + "@s.whatsapp.net" : pane.jid, null);
+    }
+
     void keys(KeyEvent e) {
         var c = e.getCode();
+        if (c == KeyCode.F2 && e.isShiftDown() && !e.isShortcutDown() && !e.isAltDown()) { contactInfo(); e.consume(); return; }
         // Ctrl+V (Cmd+V on a Mac) or Shift+Insert with files or a picture on the clipboard: they become an attachment, not text
         if (pane.jid != null && ((c == KeyCode.V && e.isShortcutDown()) || (c == KeyCode.INSERT && e.isShiftDown()))) {
             var got = Attach.from(javafx.scene.input.Clipboard.getSystemClipboard());

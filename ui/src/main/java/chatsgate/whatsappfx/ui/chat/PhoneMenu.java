@@ -9,7 +9,7 @@ import javafx.scene.text.Text;
 
 import module java.base;
 
-/** A phone number in a message: drawn like a link; a click offers to copy it, open its chat, or start one. Nothing is sent. */
+/** A phone number in a message: drawn like a link; a click offers to copy it, see who it is, open its chat, or start one. Nothing is sent. */
 final class PhoneMenu {
 
     private PhoneMenu() {}
@@ -36,6 +36,8 @@ final class PhoneMenu {
         out.add(MessageMenu.item("Copy number", () -> MessageMenu.copy(number)));
         var known = known(w.list.rows, number);
         var full = PhoneNumbers.international(number);
+        var person = known != null ? known.jid : full != null ? full + "@s.whatsapp.net" : null;
+        if (person != null) out.add(MessageMenu.item("Contact info", () -> ContactCard.show(w, person, known == null ? null : known.name)));
         if (known != null) out.add(MessageMenu.item("Open chat with this number", () -> w.goTo(known.jid)));
         else if (full != null) out.add(MessageMenu.item("Message this number", () -> w.startChat(full)));
         else {

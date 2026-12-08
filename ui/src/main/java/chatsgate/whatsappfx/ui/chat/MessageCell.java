@@ -49,6 +49,14 @@ final class MessageCell extends ListCell<Msg> {
         dayRow.setAlignment(Pos.CENTER);
         dayRow.setPadding(new Insets(10, 0, 8, 0));
         who.getStyleClass().add("msg-who");
+        who.setCursor(javafx.scene.Cursor.HAND);
+        who.setOnMouseClicked(e -> {
+            var m = getItem();
+            var w = ChatWindow.of(who);
+            if (e.getButton() != javafx.scene.input.MouseButton.PRIMARY || m == null || m.sender() == null || w == null) return;
+            e.consume();
+            ContactCard.show(w, m.sender(), m.who());
+        });
         forwarded.getStyleClass().add("msg-forwarded");
         spacer.setStyle("-fx-font-size: 11px; -fx-fill: transparent;");
         StackPane.setAlignment(body, Pos.TOP_LEFT);

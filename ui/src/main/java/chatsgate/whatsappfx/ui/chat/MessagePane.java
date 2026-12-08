@@ -43,6 +43,8 @@ final class MessagePane {
     Runnable onAttach;
     /** Sends what is in the write box; set by ChatWindow. */
     Runnable onSend;
+    /** The header's picture and name: this person's contact info; set by ChatWindow. */
+    Runnable onInfo;
     /** Calls the open chat; set by ChatWindow. */
     Runnable onCall;
     /** The microphone at the end of the pill: records a voice message; set by ChatWindow (PRP 0017). */
@@ -69,6 +71,10 @@ final class MessagePane {
         var names = new VBox(1, title, sub);
         names.setAlignment(Pos.CENTER_LEFT);
         HBox.setHgrow(names, Priority.ALWAYS);
+        for (var n : new javafx.scene.Node[]{avatar, names}) {
+            n.setCursor(javafx.scene.Cursor.HAND);
+            n.setOnMouseClicked(e -> { if (jid != null && !group && onInfo != null) onInfo.run(); });
+        }
         var header = new HBox(12, avatar, names, tools);
         header.setAlignment(Pos.CENTER_LEFT);
         header.setPadding(new Insets(8, 16, 8, 16));
