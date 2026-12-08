@@ -1,6 +1,5 @@
 package chatsgate.whatsappfx.ui.chat;
 
-import javafx.application.Platform;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Cursor;
@@ -120,23 +119,7 @@ final class AttachView {
         return String.format("%.1f MB", b / 1048576.0);
     }
 
-    /** Opens the attachment in the system viewer, fetching it first when it is not on this machine. */
     void open() {
-        var m = shown;
-        if (m == null || m.pic() == null) return;
-        var p = m.pic();
-        var w = ChatWindow.current(pane.data.hub);
-        Consumer<String> say = t -> Platform.runLater(() -> { if (w != null) w.status.setText(t); });
-        say.accept(p.file() != null ? "opening …" : "downloading into " + pane.data.hub.config.mediaRoot() + " …");
-        pane.data.io.submit(() -> {
-            try {
-                var f = pane.data.fileOf(p);
-                java.awt.Desktop.getDesktop().open(f.toFile());
-                say.accept(p.file() != null ? "" : "saved in " + f.getParent());
-            } catch (Exception ex) {
-                chatsgate.whatsappfx.core.Log.warn("could not open the attachment: " + ex.getMessage());
-                say.accept("could not open it: " + ex.getMessage());
-            }
-        });
+        Attachments.open(pane, shown);
     }
 }

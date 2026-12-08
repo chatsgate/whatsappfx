@@ -44,7 +44,7 @@ final class MessageCell extends ListCell<Msg> {
     MessageCell(MessagePane pane, ListView<Msg> view) {
         this.pane = pane;
         attach = new AttachView(pane);
-        call = new CallBox(t -> javafx.application.Platform.runLater(() -> { var w = ChatWindow.current(pane.data.hub); if (w != null) w.status.setText(t); }));
+        call = new CallBox(pane.data.hub.config, t -> javafx.application.Platform.runLater(() -> { var w = ChatWindow.current(pane.data.hub); if (w != null) w.status.setText(t); }));
         day.getStyleClass().add("day-chip");
         dayRow.setAlignment(Pos.CENTER);
         dayRow.setPadding(new Insets(10, 0, 8, 0));
@@ -75,11 +75,11 @@ final class MessageCell extends ListCell<Msg> {
         quote.setOnMouseClicked(e -> jumpToQuoted());
         setPrefWidth(0);
         setText(null);
-        // right click (or the Menu key) on a bubble: the actions for that message; a call or a deleted message has none
+        // right click (or the Menu key) on a bubble: the actions for that message; a call has its files, a deleted message none
         setOnContextMenuRequested(e -> {
             var m = getItem();
             var w = ChatWindow.current(pane.data.hub);
-            if (m == null || !m.actionable() || w == null) return;
+            if (m == null || !m.menu() || w == null) return;
             MessageMenu.of(w, m).show(bubble, e.getScreenX(), e.getScreenY());
             e.consume();
         });

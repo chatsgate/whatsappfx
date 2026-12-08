@@ -1,5 +1,7 @@
 package chatsgate.whatsappfx.ui.chat;
 
+import chatsgate.whatsappfx.ui.open.OpenMenu;
+import java.nio.file.Path;
 import javafx.scene.control.ContextMenu;
 import javafx.scene.control.Menu;
 import javafx.scene.control.MenuItem;
@@ -21,6 +23,15 @@ final class MessageMenu {
     static ContextMenu of(ChatWindow w, Msg m) {
         var menu = new ContextMenu();
         menu.setStyle(chatsgate.whatsappfx.ui.theme.Theme.css(w.hub.colour()));
+        if (m.call() != null) {
+            files(w, menu, "Recording", m.call().audio());
+            files(w, menu, "Transcript", m.call().transcript());
+            return menu;
+        }
+        if (m.pic() != null) {
+            menu.getItems().add(item("Open  (O)", () -> Attachments.open(w.pane, m)));
+            menu.getItems().add(Attachments.menu(w.pane, m));
+        }
         menu.getItems().add(item("Copy text", () -> copy(m.plain())));
         var links = RichText.linksIn(m.plain());
         for (var link : links.stream().limit(3).toList()) {
@@ -50,6 +61,14 @@ final class MessageMenu {
         }
         menu.getItems().forEach(i -> i.setMnemonicParsing(false));
         return menu;
+    }
+
+    private static void files(ChatWindow w, ContextMenu menu, String what, String file) {
+        if (file == null) return;
+        var sub = new Menu(what);
+        sub.setMnemonicParsing(false);
+        sub.getItems().addAll(OpenMenu.items(w.hub.config, w.stage, Path.of(file), w.status::setText, true));
+        menu.getItems().add(sub);
     }
 
     /**

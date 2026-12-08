@@ -8,7 +8,8 @@ import javafx.scene.input.KeyEvent;
 
 /**
  * The messages from the keyboard (PRP 001A): the list could not be reached at all. Up in an empty write box puts a cursor on the
- * last message; there the arrows, Home and End move it, Enter or the Menu key opens its menu, Space starts ticking with it (and
+ * last message; there the arrows, Home and End move it, Enter or the Menu key opens its menu, O opens its
+ * attachment or recording, Space starts ticking with it (and
  * ticks more while ticking, when Enter forwards), Esc goes back to the box. The window's other keys (F-keys, PgUp, PgDn) stay.
  */
 final class MsgKeys {
@@ -28,7 +29,7 @@ final class MsgKeys {
         if (pane.items.isEmpty()) return;
         pane.view.requestFocus();
         cursor(pane.items.size() - 1);
-        sel.say("Enter: menu   Space: tick   Esc: back");
+        sel.say("Enter: menu   O: open   Space: tick   Esc: back");
     }
 
     /** The window's keys, before anything else: true when one was ours. */
@@ -46,6 +47,7 @@ final class MsgKeys {
             case HOME -> cursor(0);
             case END -> cursor(pane.items.size() - 1);
             case SPACE -> { var m = current(); if (sel.on) sel.toggle(m); else if (m != null && m.actionable()) sel.start(m); }
+            case O -> Attachments.open(pane, current());
             case ENTER -> { if (sel.on) sel.forward(); else menu(current()); }
             default -> { return false; }
         }
@@ -75,7 +77,7 @@ final class MsgKeys {
     /** The menu of the message under the cursor, at its bubble (Enter, or the Menu key). */
     void menu(Msg m) {
         var w = ChatWindow.current(pane.data.hub);
-        if (m == null || !m.actionable() || w == null) return;
+        if (m == null || !m.menu() || w == null) return;
         var cell = pane.view.lookupAll(".list-cell").stream().filter(n -> n instanceof MessageCell mc && mc.getItem() == m).findFirst();
         var at = cell.map(n -> (Node) ((MessageCell) n).bubble).orElse(pane.view);
         MessageMenu.of(w, m).show(at, Side.BOTTOM, 0, 0);

@@ -42,6 +42,9 @@ public final class Config {
     /** Per-event sound override: event name (message-in, message-sent, call-ring, call-ringback, call-end, notification) to an audio file (.wav). Beats the imported file. */
     java.util.Map<String, String> sounds = new java.util.LinkedHashMap<>();
 
+    /** The program chosen to open a kind of file, by its extension ("m4a", "md"); a kind not named here opens with the system's. */
+    java.util.Map<String, String> openWith = new java.util.LinkedHashMap<>();
+
     /** Bills are small. A chat-export zip is not a bill, and one of those blocks everything behind it. */
     int maxAttachmentMb = 50;
 
@@ -164,6 +167,16 @@ public final class Config {
     public String defaultMediaPolicy() { return defaultMediaPolicy; }
     public List<String> mediaAllow() { return mediaAllow; }
     public java.util.Map<String, String> sounds() { return sounds == null ? java.util.Map.of() : sounds; }
+    public synchronized String openWith(String extension) { return openWith == null ? null : openWith.get(extension); }
+
+    /** null or blank: back to the system's program. */
+    public synchronized void openWith(String extension, String program) {
+        if (openWith == null) openWith = new java.util.LinkedHashMap<>();
+        if (program == null || program.isBlank()) openWith.remove(extension);
+        else openWith.put(extension, program);
+        save();
+    }
+
     public String mediaFolder() { return mediaFolder == null ? "" : mediaFolder; }
 
     /** Saves at once: the folder is a person's decision made in the window, not something to lose on a crash. */

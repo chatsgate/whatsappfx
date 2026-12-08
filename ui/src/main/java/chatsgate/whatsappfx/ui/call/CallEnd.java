@@ -77,7 +77,8 @@ final class CallEnd {
         var width = w.layout.mode == LayoutMode.WIDE ? 262 : Math.max(200, w.layout.root.getWidth() - 56);
         if (w.track.partial(end)) p.strip.show(0, end, w.track.spans(end), audio.recording(), w.track::hmsAt, width);
         var shown = new ArrayList<javafx.scene.layout.HBox>();
-        shown.add(p.buttons.computeIfAbsent("F9", k -> p.button("F9", "Open the file", true, () -> CallChores.open(w.feed == null ? null : w.feed.saved()))));
+        shown.add(p.buttons.computeIfAbsent("F9", k -> p.button("F9", "Open the file", true, () -> CallFiles.open(w))));
+        shown.add(p.buttons.computeIfAbsent("F11", k -> p.button("F11", "Open with…", false, () -> CallFiles.choose(w))));
         shown.add(p.buttons.computeIfAbsent("F8", k -> p.button("F8", "Copy all", false, w.act::copy)));
         if (w.setup.allowEdit) shown.add(p.buttons.computeIfAbsent("F7", k -> p.button("F7", "Edit", false, w.edit::toggle)));
         if (audio.file() != null && !audio.deleted()) shown.add(p.buttons.computeIfAbsent("F10", k -> p.button("F10", "Delete audio", false, this::deleteAudio)));
@@ -87,6 +88,7 @@ final class CallEnd {
         p.word("F7", w.edit.on ? "Done" : "Edit", null);
         p.word("F10", deleting ? "Deleting…" : armed ? "Press again to delete" : "Delete audio", armed ? "danger" : null);
         p.buttons.get("F9").setDisable(saved == null);
+        p.buttons.get("F11").setDisable(saved == null);
     }
 
     void deleteAudio() {

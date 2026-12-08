@@ -1,0 +1,168 @@
+package chatsgate.whatsappfx.ui.chat;
+
+import chatsgate.whatsappfx.core.Log;
+import chatsgate.whatsappfx.ui.open.OpenMenu;
+import chatsgate.whatsappfx.ui.open.Opener;
+import javafx.application.Platform;
+import javafx.geometry.Pos;
+import javafx.geometry.Side;
+import javafx.scene.Scene;
+import javafx.scene.control.Button;
+import javafx.scene.control.ContextMenu;
+import javafx.scene.control.Label;
+import javafx.scene.image.Image;
+import javafx.scene.image.ImageView;
+import javafx.scene.input.KeyCode;
+import javafx.scene.input.KeyEvent;
+import javafx.scene.layout.*;
+import javafx.stage.Stage;
+
+import module java.base;
+
+/**
+ * The photos of the open chat inside the app (PRP 001S): the one clicked at once (its small picture until the file is here), the
+ * arrows through the others. O opens it in its program, W chooses that program, F shows it in its folder, R replies to it, Esc closes.
+ */
+final class PhotoViewer {
+
+    /** The one open, so a second click reuses it. */
+    static PhotoViewer open;
+
+    final ChatWindow w;
+    final Stage stage = new Stage();
+    final ImageView view = new ImageView();
+    final Label note = new Label(), where = new Label();
+    final StackPane stand = new StackPane(view, note);
+    final Button withButton = button("Open with…  (W)", this::openWith);
+    List<Msg> photos = List.of();
+    int at;
+    /** The file of the photo shown; null while it is on its way. */
+    Path file;
+
+    private PhotoViewer(ChatWindow w) {
+        this.w = w;
+        view.setPreserveRatio(true);
+        view.setSmooth(true);
+        view.fitWidthProperty().bind(stand.widthProperty());
+        view.fitHeightProperty().bind(stand.heightProperty());
+        stand.setMinSize(0, 0);
+        VBox.setVgrow(stand, Priority.ALWAYS);
+        note.setStyle("-fx-text-fill: white; -fx-background-color: rgba(0,0,0,0.65); -fx-padding: 6 12; -fx-background-radius: 8;");
+        StackPane.setAlignment(note, Pos.BOTTOM_CENTER);
+        where.setStyle("-fx-text-fill: #d1d7db;");
+        var row = new FlowPane(8, 8, button("◀  (Left)", () -> go(-1)), where, button("(Right)  ▶", () -> go(1)),
+                button("Open in app  (O)", this::external), withButton, button("Show in folder  (F)", this::reveal),
+                button("Reply  (R)", this::reply), button("Close  (Esc)", stage::close));
+        row.setAlignment(Pos.CENTER);
+        row.setStyle("-fx-padding: 10;");
+        var root = new VBox(stand, row);
+        root.setStyle("-fx-background-color: #0b141a;");
+        var scene = new Scene(root, 900, 700);
+        scene.addEventFilter(KeyEvent.KEY_PRESSED, this::key);
+        stage.setScene(scene);
+        stage.initOwner(w.stage);
+        stage.setOnHidden(e -> { if (open == this) open = null; });
+    }
+
+    static void show(ChatWindow w, Msg clicked) {
+        if (open != null && open.w != w) open.stage.close();
+        if (open == null) open = new PhotoViewer(w);
+        open.photos = photos(w.pane.items, clicked);
+        open.at = Math.max(0, indexOf(open.photos, clicked.id()));
+        open.draw();
+        open.stage.show();
+        open.stage.toFront();
+    }
+
+    /** Every photo and sticker among the loaded messages, oldest first. */
+    static List<Msg> photos(List<Msg> items, Msg clicked) {
+        var all = items.stream().filter(m -> m.pic() != null && m.pic().still()).toList();
+        return indexOf(all, clicked.id()) < 0 ? List.of(clicked) : all;
+    }
+
+    static int indexOf(List<Msg> list, String id) {
+        for (var i = 0; i < list.size(); i++) if (Objects.equals(list.get(i).id(), id)) return i;
+        return -1;
+    }
+
+    void key(KeyEvent e) {
+        if (e.isControlDown() || e.isAltDown() || e.isMetaDown() || e.isShiftDown()) return;
+        switch (e.getCode()) {
+            case LEFT, UP -> go(-1);
+            case RIGHT, DOWN -> go(1);
+            case O -> external();
+            case W -> openWith();
+            case F -> reveal();
+            case R -> reply();
+            case ESCAPE -> stage.close();
+            default -> { return; }
+        }
+        e.consume();
+    }
+
+    void go(int by) {
+        var to = Math.clamp(at + by, 0, photos.size() - 1);
+        if (to == at) return;
+        at = to;
+        draw();
+    }
+
+    void draw() {
+        var m = photos.get(at);
+        var p = m.pic();
+        file = null;
+        where.setText((at + 1) + " of " + photos.size());
+        stage.setTitle((m.fromMe() ? "You" : m.who() == null ? "Photo" : m.who()) + "  ·  " + Times.day(m.ts()) + " " + Times.clock(m.ts()));
+        view.setImage(p.thumb64() == null ? null : new Image(new ByteArrayInputStream(Base64.getDecoder().decode(p.thumb64()))));
+        say(p.file() == null ? "Downloading…" : "");
+        Thread.ofVirtual().name("photo-view").start(() -> {
+            try {
+                var f = w.pane.show.source.fetch(p);
+                var img = Thumbs.decode(f, 2400, 2400);
+                Platform.runLater(() -> {
+                    if (photos.get(at) != m) return;
+                    file = f;
+                    if (img != null) view.setImage(img);
+                    say(img != null ? "" : "This picture cannot be drawn here: O opens it in its app");
+                });
+            } catch (Exception e) {
+                Log.warn("photo not shown: " + e.getMessage());
+                Platform.runLater(() -> { if (photos.get(at) == m) say(e instanceof PicGone ? "No longer on WhatsApp" : "Could not be downloaded: " + e.getMessage()); });
+            }
+        });
+    }
+
+    void say(String text) {
+        note.setText(text);
+        note.setVisible(!text.isEmpty());
+    }
+
+    void external() {
+        if (file != null) Opener.open(w.pane.data.hub.config, file, t -> Platform.runLater(() -> say(t)));
+    }
+
+    void openWith() {
+        if (file == null) return;
+        var menu = new ContextMenu();
+        menu.getItems().addAll(OpenMenu.items(w.pane.data.hub.config, stage, file, t -> Platform.runLater(() -> say(t)), false));
+        menu.show(withButton, Side.TOP, 0, 0);
+    }
+
+    void reveal() {
+        if (file != null) Opener.reveal(file, t -> Platform.runLater(() -> say(t)));
+    }
+
+    void reply() {
+        var m = photos.get(at);
+        stage.close();
+        w.startReply(m);
+    }
+
+    private static Button button(String text, Runnable action) {
+        var b = new Button(text);
+        b.setMnemonicParsing(false);
+        b.setFocusTraversable(false);
+        b.setOnAction(e -> action.run());
+        return b;
+    }
+}

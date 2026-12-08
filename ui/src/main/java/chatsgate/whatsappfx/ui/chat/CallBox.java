@@ -1,6 +1,8 @@
 package chatsgate.whatsappfx.ui.chat;
 
-import chatsgate.whatsappfx.core.Log;
+import chatsgate.whatsappfx.core.Config;
+import chatsgate.whatsappfx.ui.open.Opener;
+import java.nio.file.Path;
 import javafx.geometry.Pos;
 import javafx.scene.Cursor;
 import javafx.scene.control.Label;
@@ -13,7 +15,8 @@ import module java.base;
 /**
  * A call as one row, the way WhatsApp shows it in a chat: a round icon (red for a missed call), "Missed voice call" or "Voice call",
  * and under it the direction and the length, or "No answer". A call taken on this PC and recorded also offers its recording and its
- * transcript; a click opens each in the program Windows has for it.
+ * transcript; a click opens each in the program chosen for its kind of file, else the
+ * system's ({@link Opener}); the message's menu chooses it.
  */
 final class CallBox extends VBox {
 
@@ -23,7 +26,7 @@ final class CallBox extends VBox {
     final HBox files = new HBox(14, recording, transcript);
     String audio, notes;
 
-    CallBox(Consumer<String> say) {
+    CallBox(Config config, Consumer<String> say) {
         super(6);
         disc.getStyleClass().add("call-disc");
         disc.setMinSize(36, 36);
@@ -36,8 +39,8 @@ final class CallBox extends VBox {
         getChildren().addAll(head, files);
         getStyleClass().add("msg-call");
         setMinWidth(220);
-        recording.setOnMouseClicked(e -> open(audio, say));
-        transcript.setOnMouseClicked(e -> open(notes, say));
+        recording.setOnMouseClicked(e -> open(config, audio, say));
+        transcript.setOnMouseClicked(e -> open(config, notes, say));
     }
 
     void set(Msg m) {
@@ -72,15 +75,7 @@ final class CallBox extends VBox {
         return l;
     }
 
-    static void open(String file, Consumer<String> say) {
-        if (file == null) return;
-        Thread.ofVirtual().start(() -> {
-            try {
-                java.awt.Desktop.getDesktop().open(new File(file));
-            } catch (Exception e) {
-                Log.warn("call file not opened: " + e.getMessage());
-                say.accept("could not open it: " + e.getMessage());
-            }
-        });
+    static void open(Config config, String file, Consumer<String> say) {
+        if (file != null) Opener.open(config, Path.of(file), say);
     }
 }

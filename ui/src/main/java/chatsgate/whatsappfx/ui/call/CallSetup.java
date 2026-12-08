@@ -1,5 +1,6 @@
 package chatsgate.whatsappfx.ui.call;
 
+import chatsgate.whatsappfx.core.Config;
 import chatsgate.whatsappfx.daemon.CallVocabulary;
 import chatsgate.whatsappfx.daemon.Hub;
 import chatsgate.whatsappfx.daemon.call.CallSession;
@@ -28,6 +29,8 @@ final class CallSetup {
     Function<Consumer<TranscriptLine>, TranscriptFeed> feeds;
     CallAudio audio = CallAudio.NONE;
     boolean allowEdit;
+    /** Null in previews with no number behind them: files then open with the system's program. */
+    Config config;
 
     CallSetup(String who, String colour) {
         this.who = who;
@@ -43,7 +46,7 @@ final class CallSetup {
                 .title(() -> who + "  ·  call  ·  " + hub.title())
                 .faces(size -> Portrait.of(hub, s.chat(), size), (me, size) -> me ? Faces.initial("Me", Color.web(hub.colour()), size) : Portrait.of(hub, s.chat(), size))
                 .feeds(sink -> new LiveFeed(new CallTranscription(hub.config, s, who, sink, CallVocabulary.frequent(hub))))
-                .audio(new RecordedAudio(hub, s)).edit(edit);
+                .audio(new RecordedAudio(hub, s)).edit(edit).config(hub.config);
     }
 
     CallSetup chat(Runnable r) { openChat = r; return this; }
@@ -51,5 +54,6 @@ final class CallSetup {
     CallSetup faces(DoubleFunction<Node> big, BiFunction<Boolean, Double, Node> small) { face = big; avatars = small; return this; }
     CallSetup feeds(Function<Consumer<TranscriptLine>, TranscriptFeed> f) { feeds = f; return this; }
     CallSetup audio(CallAudio a) { audio = a; return this; }
+    CallSetup config(Config c) { config = c; return this; }
     CallSetup edit(boolean on) { allowEdit = on; return this; }
 }

@@ -50,6 +50,11 @@ public final class Msg extends Msg_A {
         return id != null && call == null && !deleted;
     }
 
+    /** Has a menu: an actionable message, or a call with a recording or a transcript. */
+    boolean menu() {
+        return actionable() || call != null && (call.audio() != null || call.transcript() != null);
+    }
+
     /** Who a run belongs to: this number, or the sender. */
     String runKey() {
         return fromMe ? "me" : String.valueOf(sender);
