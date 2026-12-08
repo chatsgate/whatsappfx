@@ -32,7 +32,7 @@ socket (callengine_audio.go); the daemon owns the microphone, the speaker, mute 
 
 // The whatsmeow version the hook was checked against. callengine_test.go fails when go.mod moves away from
 // it, so a whatsmeow upgrade cannot reach a release without the hook being looked at again.
-const hookVerifiedWhatsmeow = "v0.0.0-20260821141805-33cfac511629"
+const hookVerifiedWhatsmeow = "v0.0.0-20261202155347-f9f3b1a41006"
 
 // A call that was answered or placed but never got media is hung up after this long, so a relay that
 // never answers does not leave the window on "Connecting" for good.
