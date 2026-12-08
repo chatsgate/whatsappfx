@@ -147,16 +147,13 @@ if (-not $Publish) { Write-Host "dry run - nothing published. Assets are in $out
 
 $assets = (Get-ChildItem $out -File | Where-Object { $_.Name -notin $updates }).FullName
 $base = "https://github.com/$repo/releases/download/$tag"
-$notes = "WhatsappFx $Version, for Windows and for Macs with Apple silicon. Both programs are one file each; the first run of each fetches its jar from this release, checked against the sha256 it carries (and a Java 25 if there is none)." +
-         "`n`nInstall on Windows, in PowerShell (curl.exe ships with Windows 10 and 11):" +
-         "`n`n    mkdir `$env:LOCALAPPDATA\Programs\whatsappfx -Force; cd `$env:LOCALAPPDATA\Programs\whatsappfx" +
-         "`n    curl.exe -fLO $base/whatsappfx.exe" +
-         "`n    curl.exe -fLO $base/whatsappcli.exe" +
-         "`n    .\whatsappfx.exe" +
-         "`n`nwhatsappcli.exe is the command line and only works while whatsappfx is running: start whatsappfx first. Put the folder on your PATH to type both from anywhere. They are one build; update both: whatsappfx update." +
-         "`n`nInstall on a Mac (Apple silicon), in Terminal, one line; the same line moves a copy made by the old install.sh to this one:" +
-         "`n`n    cd /tmp && curl -fLo whatsappfx $base/whatsappfx-macos-arm64 && curl -fLo whatsappcli $base/whatsappcli-macos-arm64 && chmod +x whatsappfx whatsappcli && ./whatsappfx install && ./whatsappcli install" +
-         "`n`nThat puts WhatsappFx.app in ~/Applications and both commands in ~/.local/bin; update later with ``whatsappfx update`` or Settings, About, F5. Messages and settings stay in ~/chatsgate/whatsappfx. Signed ad hoc, not by an Apple developer: fetch it with curl, not a browser. On a Mac it is still a preview."
+$notes = "WhatsappFx $Version, for Windows and for Macs with Apple silicon. Download the one program and run it with ``install``: it installs itself and the command line (whatsappcli) for you, with no administrator rights, and fetches its jar from this release, checked by sha256 (and a Java 25 if there is none)." +
+         "`n`nWindows, in PowerShell:" +
+         "`n`n    curl.exe -fLo whatsappfx.exe $base/whatsappfx.exe" +
+         "`n    .\whatsappfx.exe install" +
+         "`n`nMac (Apple silicon), in Terminal; the same line also replaces the earlier preview:" +
+         "`n`n    curl -fLo /tmp/whatsappfx $base/whatsappfx-macos-arm64 && chmod +x /tmp/whatsappfx && /tmp/whatsappfx install" +
+         "`n`nUpdate later with ``whatsappfx update`` or Settings, About, F5. whatsappcli only works while WhatsappFx is running. On a Mac it is still a preview, signed ad hoc and not notarised: fetch it with curl, not a browser."
 if ($pre) { $notes += "`n`nThis is a pre-release: installed copies of other versions on the stable channel are not offered it." }
 # A private repository answers an anonymous GET of its release assets and of raw.githubusercontent.com with 404: the assets
 # are checked with a signed-in download then, and the notes say that the exe cannot fetch its jar or its updates by itself.

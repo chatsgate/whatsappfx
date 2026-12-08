@@ -1,6 +1,7 @@
 package chatsgate.whatsappfx.cli;
 
 import com.google.gson.JsonObject;
+import jarrunner.jr.apputils.Updater;
 import picocli.CommandLine;
 import picocli.CommandLine.Command;
 import picocli.CommandLine.Option;
@@ -587,14 +588,11 @@ public final class WaCli {
         return 0;
     }
 
-    @Command(name = "install", description = "Mac: put this program in ~/.local/bin (the app has its own: 'whatsappfx install'). Needs no running app.")
-    int install() throws Exception {
-        return SelfCommands.install();
-    }
-
     @Command(name = "update", description = "Replace this program with the newest release of its channel; 'whatsappfx update' does both. Needs no running app.")
-    int update() throws Exception {
-        return SelfCommands.update();
+    int update() {
+        var r = Updater.update();
+        System.out.println(r.message());
+        return r.ok() ? 0 : 1;
     }
 
     @Command(name = "autostart", description = "Start the app at logon, so the link never lapses.")

@@ -69,17 +69,7 @@ public final class Autostart {
         var link = link();
         if (link == null) throw new IllegalStateException("cannot locate the Startup folder");
         if (isMac()) return enableMac(link, exe == null ? AutostartMac.jarCommand() : AutostartMac.launcherCommand(exe));
-        // WScript.Shell is the only thing on the machine that writes a .lnk, and there is no JDK API
-        // for it; driving it through PowerShell keeps the alternative — hand-rolling the Shell Link
-        // binary format — out of this project.
-        var script = "$s = (New-Object -ComObject WScript.Shell).CreateShortcut('" + psQuote(link.toString())
-                + "'); $s.TargetPath = '" + psQuote(exe.toString())
-                + "'; $s.Arguments = '--background'; $s.WorkingDirectory = '" + psQuote(exe.getParent().toString())
-                + "'; $s.Description = 'Holds the WhatsApp session and the index for whatsappcli'; $s.Save()";
-        var r = run("powershell", "-NoProfile", "-NonInteractive", "-Command", script);
-        if (r.code() != 0 || !Files.exists(link)) {
-            throw new IllegalStateException("shortcut not created: " + r.text());
-        }
+        shortcut(link, exe);
         cachedEnabled = null;
         Log.info("autostart enabled: " + link);
         return status();
@@ -98,11 +88,26 @@ public final class Autostart {
         return status();
     }
 
-    /** After an install on a Mac: an agent that is already there is rewritten to start {@code launcher}. False when there is none. */
-    public static boolean repointMac(Path launcher) throws java.io.IOException {
-        var plist = AutostartMac.plist(Paths.get(System.getProperty("user.home")));
-        if (!Files.exists(plist)) return false;
-        AutostartMac.write(plist, AutostartMac.launcherCommand(launcher));
+    private static void shortcut(Path link, Path exe) {
+        // WScript.Shell is the only thing on the machine that writes a .lnk, and there is no JDK API
+        // for it; driving it through PowerShell keeps the alternative — hand-rolling the Shell Link
+        // binary format — out of this project.
+        var script = "$s = (New-Object -ComObject WScript.Shell).CreateShortcut('" + psQuote(link.toString())
+                + "'); $s.TargetPath = '" + psQuote(exe.toString())
+                + "'; $s.Arguments = '--background'; $s.WorkingDirectory = '" + psQuote(exe.getParent().toString())
+                + "'; $s.Description = 'Holds the WhatsApp session and the index for whatsappcli'; $s.Save()";
+        var r = run("powershell", "-NoProfile", "-NonInteractive", "-Command", script);
+        if (r.code() != 0 || !Files.exists(link)) {
+            throw new IllegalStateException("shortcut not created: " + r.text());
+        }
+    }
+
+    /** After an install: a start-at-logon entry that is already there is rewritten to start {@code launcher}. False when there is none. */
+    public static boolean repoint(Path launcher) throws java.io.IOException {
+        var link = link();
+        if (link == null || !Files.exists(link)) return false;
+        if (isMac()) AutostartMac.write(link, AutostartMac.launcherCommand(launcher));
+        else shortcut(link, launcher);
         return true;
     }
 

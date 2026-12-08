@@ -3,6 +3,8 @@ package chatsgate.whatsappfx.ui;
 import chatsgate.whatsappfx.core.Log;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import jarrunner.jr.apputils.JrApp;
+import jarrunner.jr.apputils.Updater;
 import javafx.application.Platform;
 
 import module java.base;
@@ -46,7 +48,14 @@ public final class SelfUpdate {
     /** What happened, in one line. Blocks while jr downloads. */
     static String update(AppBuild b) {
         if (!b.release()) return UpdateText.notUpdatable(b);
-        return UpdateText.result(run(Path.of(b.exe())), b.cliPresent() ? run(Path.of(b.cli())) : null);
+        return UpdateText.result(own(Path.of(b.exe())), b.cliPresent() ? run(Path.of(b.cli())) : null);
+    }
+
+    /** This program's own update through jr-apputils, which also clears the old version's jar from jr's cache. */
+    private static JrAnswer own(Path exe) {
+        if (!JrApp.exe().map(exe::equals).orElse(false)) return run(exe);
+        var r = Updater.run(true, true);
+        return new JrAnswer().status(r.status().name().toLowerCase(Locale.ROOT)).version(r.version()).latest(r.latest()).message(r.message());
     }
 
     /** jr's own answer for one exe, or why there was none. */
