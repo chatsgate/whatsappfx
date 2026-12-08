@@ -23,7 +23,7 @@ final class TranscriptStats {
         var cloud = lines.stream().filter(l -> !l.local() && !l.groq()).toList();
         if (!cloud.isEmpty()) out.add(Math.round(100.0 * cloud.stream().filter(CallLine::enhanced).count() / cloud.size()) + " % enhanced by Groq");
         var local = lines.stream().filter(CallLine::local).count();
-        if (local > 0) out.add(local + " lines written on this PC");
+        if (local > 0) out.add(local + " lines written on this " + chatsgate.whatsappfx.wire.Os.DEVICE);
         var fixed = lines.stream().filter(CallLine::corrected).count();
         if (fixed > 0) out.add(fixed == 1 ? "1 line corrected by you" : fixed + " lines corrected by you");
         return String.join(" · ", out);

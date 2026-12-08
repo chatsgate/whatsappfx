@@ -42,12 +42,12 @@ public final class SettingsWindow {
     record Act(KeyCode key, String label, Runnable run) {}
 
     enum Section {
-        LINKED("Linked device", "This PC's link to your phone"),
+        LINKED("Linked device", "This " + chatsgate.whatsappfx.wire.Os.DEVICE + "'s link to your phone"),
         NUMBER("This number", "Its name and colour; add another number"),
         PROGRAMS("Command line", "Programs approved to use whatsappcli"),
         ATTACHMENTS("Attachments", "What was filed, and where"),
         GOOGLE("Google contacts", "Names from your address book"),
-        CALLS("Calls and transcription", "Calls on this PC, transcription, keys"),
+        CALLS("Calls and transcription", "Calls on this " + chatsgate.whatsappfx.wire.Os.DEVICE + ", transcription, keys"),
         NOTIFICATIONS("Notifications", "Cards, balloons, sounds, calls"),
         GENERAL("General", "Theme, start at logon, add a number"),
         ABOUT("About", "Version, updates, data, licences");
@@ -99,7 +99,7 @@ public final class SettingsWindow {
     static String headline(Hub hub) {
         var s = hub.status();
         if (!Boolean.TRUE.equals(s.get("connectorAlive"))) return "The WhatsApp connector is not running";
-        if (!Boolean.TRUE.equals(s.get("loggedIn"))) return "Not linked to WhatsApp: open settings to link this PC";
+        if (!Boolean.TRUE.equals(s.get("loggedIn"))) return "Not linked to WhatsApp: open settings to link this " + chatsgate.whatsappfx.wire.Os.DEVICE;
         var who = s.get("pushName") == null ? "" : " as " + s.get("pushName");
         var online = s.get("connectedSince") != null;
         return "Linked" + who + (online ? ", online" : ", offline")
@@ -206,7 +206,7 @@ public final class SettingsWindow {
     void linked(Map<String, Object> s, List<Node> rows, List<Act> acts) {
         var linked = Boolean.TRUE.equals(s.get("loggedIn"));
         rows.add(row(linked ? String.valueOf(s.get("pushName")) : "Not linked",
-                linked ? "+" + digits(s.get("jid")) : s.get("logoutReason") == null ? "Link this PC to your WhatsApp to get your chats here" : "WhatsApp ended the link: " + s.get("logoutReason"), null, !linked));
+                linked ? "+" + digits(s.get("jid")) : s.get("logoutReason") == null ? "Link this " + chatsgate.whatsappfx.wire.Os.DEVICE + " to your WhatsApp to get your chats here" : "WhatsApp ended the link: " + s.get("logoutReason"), null, !linked));
         rows.add(row("Connection", s.get("connectedSince") == null ? "offline" : "online for " + StatusText.ago((Long) s.get("connectedSince")), null, s.get("connectedSince") == null));
         var quiet = s.get("secondsSinceLastEvent") instanceof Long l ? l : null;
         rows.add(row("Last heard", quiet == null ? "never" : StatusText.human(quiet) + " ago" + StatusText.warning(quiet), null, quiet != null && quiet > 5 * 86400));
@@ -214,9 +214,9 @@ public final class SettingsWindow {
         var alive = Boolean.TRUE.equals(s.get("connectorAlive"));
         rows.add(row("Connector", alive ? "running" + (restarts > 0 ? ", restarted " + restarts + " times" : "") : "DOWN", null, !alive));
         if (s.get("banReason") != null) rows.add(row("Banned", String.valueOf(s.get("banReason")), null, true));
-        if (!linked) acts.add(new Act(KeyCode.F4, "Link this PC", () -> LinkWindow.show(hub)));
-        else acts.add(new Act(KeyCode.F10, "Unlink this PC", this::forget));
-        rows.add(row(linked ? "Unlink this PC" : "Link this PC", linked ? "Ends the link; only the phone can link this PC again" : "Open the link window: a QR code, or a phone number", null, linked));
+        if (!linked) acts.add(new Act(KeyCode.F4, "Link this " + chatsgate.whatsappfx.wire.Os.DEVICE, () -> LinkWindow.show(hub)));
+        else acts.add(new Act(KeyCode.F10, "Unlink this " + chatsgate.whatsappfx.wire.Os.DEVICE, this::forget));
+        rows.add(row(linked ? "Unlink this " + chatsgate.whatsappfx.wire.Os.DEVICE : "Link this " + chatsgate.whatsappfx.wire.Os.DEVICE, linked ? "Ends the link; only the phone can link this " + chatsgate.whatsappfx.wire.Os.DEVICE + " again" : "Open the link window: a QR code, or a phone number", null, linked));
     }
 
     void programs(Map<String, Object> s, List<Node> rows, List<Act> acts) {
@@ -316,11 +316,11 @@ public final class SettingsWindow {
     void general(Map<String, Object> s, List<Node> rows, List<Act> acts) {
         ThemeRow.add(this, rows, acts);
         var auto = Boolean.TRUE.equals(s.get("autostart"));
-        rows.add(row("Start at logon", auto ? "On, in the tray" : "Off: a PC offline for about 14 days is unlinked by WhatsApp", toggle(auto, this::toggleAutostart), !auto));
+        rows.add(row("Start at logon", auto ? "On, in the tray" : "Off: a " + chatsgate.whatsappfx.wire.Os.DEVICE + " offline for about 14 days is unlinked by WhatsApp", toggle(auto, this::toggleAutostart), !auto));
         rows.add(row("Notifications", "Cards, balloons, sounds and incoming calls have a section of their own (Up to it, or click it).", null, false));
-        rows.add(row("Calls and transcription", "Calls on this PC, live transcription, recording, the language and the Deepgram and Groq keys have a section of their own (Down to it).", null, false));
+        rows.add(row("Calls and transcription", "Calls on this " + chatsgate.whatsappfx.wire.Os.DEVICE + ", live transcription, recording, the language and the Deepgram and Groq keys have a section of their own (Down to it).", null, false));
         acts.add(new Act(KeyCode.F7, "Start at logon on/off", this::toggleAutostart));
-        rows.add(row("WhatsApp sounds", "Use the sounds of the WhatsApp Desktop installed on this PC (copied to your own sounds folder, never shipped). F8 imports; 'whatsappcli sounds reset' goes back to the built-in chimes", null, false));
+        rows.add(row("WhatsApp sounds", "Use the sounds of the WhatsApp Desktop installed on this " + chatsgate.whatsappfx.wire.Os.DEVICE + " (copied to your own sounds folder, never shipped). F8 imports; 'whatsappcli sounds reset' goes back to the built-in chimes", null, false));
         acts.add(new Act(KeyCode.F8, "Import WhatsApp sounds", this::importSounds));
         rows.add(row("Add a number", "Another phone number in its own window and colour (up to " + chatsgate.whatsappfx.daemon.Accounts.MAX + "). Press F4: its window opens with a QR to scan from that phone", null, false));
         acts.add(new Act(KeyCode.F4, "Add a number", this::addNumber));
@@ -333,7 +333,7 @@ public final class SettingsWindow {
             try {
                 var cs = chatsgate.whatsappfx.wire.SoundImport.find(chatsgate.whatsappfx.wire.SoundImport.defaultRoots());
                 var m = chatsgate.whatsappfx.wire.SoundImport.autoMap(cs);
-                if (m.isEmpty()) msg = "No WhatsApp sounds found on this PC. Point at a folder with: whatsappcli sounds import --from <folder>";
+                if (m.isEmpty()) msg = "No WhatsApp sounds found on this " + chatsgate.whatsappfx.wire.Os.DEVICE + ". Point at a folder with: whatsappcli sounds import --from <folder>";
                 else {
                     var sb = new StringBuilder();
                     for (var e : m.entrySet()) sb.append(chatsgate.whatsappfx.wire.SoundImport.install(e.getKey(), e.getValue())).append("; ");
@@ -379,13 +379,13 @@ public final class SettingsWindow {
     }
 
     private void unlink() {
-        hub.app.allow("unlink this PC");
+        hub.app.allow("unlink this " + chatsgate.whatsappfx.wire.Os.DEVICE);
         say("Unlinking …");
         Thread.ofVirtual().start(() -> {
             try {
                 var reply = hub.connector.call("logout", Map.of(), 60);
                 Platform.runLater(() -> {
-                    if (reply.get("ok").getAsBoolean()) { say("This PC is unlinked."); LinkWindow.show(hub); }
+                    if (reply.get("ok").getAsBoolean()) { say("This " + chatsgate.whatsappfx.wire.Os.DEVICE + " is unlinked."); LinkWindow.show(hub); }
                     else say("Unlink refused: " + reply.get("error").getAsString());
                     refresh();
                 });
@@ -401,7 +401,7 @@ public final class SettingsWindow {
             var on = Boolean.TRUE.equals(hub.status().get("autostart"));
             var after = on ? Autostart.disable() : Autostart.enable();
             say(Boolean.TRUE.equals(after.get("enabled")) ? "WhatsappFx now starts at logon, in the tray."
-                    : "Start at logon is off. Run it at least every fortnight, or WhatsApp unlinks this PC.");
+                    : "Start at logon is off. Run it at least every fortnight, or WhatsApp unlinks this " + chatsgate.whatsappfx.wire.Os.DEVICE + ".");
         } catch (Exception e) {
             say("Start at logon unchanged: " + e.getMessage());
         }

@@ -87,7 +87,7 @@ public final class Tray {
         var which = hub.accounts.count() > 1 ? hub.title() + ": " : "";
         tooltip(TIP + " - " + which + "NOT LINKED");
         if (hub.config.notifyOn(hub.account, "balloons")) 
-warn(which + "WhatsApp unlinked this PC", "Nothing new arrives until it is linked again. Click to link.", () -> LinkWindow.show(hub));
+warn(which + "WhatsApp unlinked this " + chatsgate.whatsappfx.wire.Os.DEVICE, "Nothing new arrives until it is linked again. Click to link.", () -> LinkWindow.show(hub));
     }
 
     /** The one line on top of the tray menu: one number says how it stands, several say how each does. */

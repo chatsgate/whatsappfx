@@ -55,7 +55,7 @@ final class CallCard extends Card {
         action(KeyCode.F6, "Silence", "grey", this::silence);
         var here = chat != null && CallEngines.of(hub).canAnswer();
         if (here && !video && !group) offerAnswer();
-        else if (here) text.setText("Incoming WhatsApp " + (group ? "group " : "") + (video ? "video " : "") + "call. Answer it on your phone: this PC answers one-to-one voice calls only.");
+        else if (here) text.setText("Incoming WhatsApp " + (group ? "group " : "") + (video ? "video " : "") + "call. Answer it on your phone: this " + chatsgate.whatsappfx.wire.Os.DEVICE + " answers one-to-one voice calls only.");
         ring = Sound.ring();
         var stop = new PauseTransition(Duration.seconds(RING_MAX_S));
         stop.setOnFinished(e -> silence());
@@ -108,7 +108,7 @@ final class CallCard extends Card {
      * the chip stays dead for the first {@link #ARM_S} seconds, counting down, as an approval window does.
      */
     void offerAnswer() {
-        text.setText("Incoming WhatsApp call. F7 answers on this PC (use headphones), or pick up on your phone.");
+        text.setText("Incoming WhatsApp call. F7 answers on this " + chatsgate.whatsappfx.wire.Os.DEVICE + " (use headphones), or pick up on your phone.");
         action(KeyCode.F7, "Answer", "green", this::answerHere);
         var chip = (Button) chips.getChildren().getLast();
         chip.setDisable(true);

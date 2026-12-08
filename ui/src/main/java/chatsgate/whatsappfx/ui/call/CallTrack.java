@@ -39,7 +39,7 @@ final class CallTrack {
             var old = wasEngine;
             var at = Math.min(sec(now), w.model.lines.values().stream().filter(l -> !l.partial() && engineOf(l) == old).mapToDouble(CallLine::end).max().orElse(sec(now)) + 0.01);
             w.model.note(at, hmsAt(at) + " · " + switch (engine) {
-                case LOCAL -> "switched to this PC · the first words may take a few seconds";
+                case LOCAL -> "switched to this " + chatsgate.whatsappfx.wire.Os.DEVICE + " · the first words may take a few seconds";
                 case GROQ_ALONE -> "Deepgram stopped answering · Groq writes whole sentences now";
                 case STOPPED -> "transcription stopped · no speech service answers";
                 case CLOUD -> "Deepgram is back";

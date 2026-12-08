@@ -68,7 +68,7 @@ final class CallEnd {
         var waiting = saved == null && wait.getStatus() == Animation.Status.RUNNING;
         var audio = w.setup.audio;
         var sound = !audio.recording() ? null : audio.deleted() ? "Audio deleted. The transcript stays." : audio.file() != null ? "Audio, both sides: " + audio.file() : "Audio: being saved…";
-        p.show(when + (saved != null ? " · saved on this PC:" : waiting ? " · saving the transcript…" : " · the transcript was not saved"), file,
+        p.show(when + (saved != null ? " · saved on this " + chatsgate.whatsappfx.wire.Os.DEVICE + ":" : waiting ? " · saving the transcript…" : " · the transcript was not saved"), file,
                 TranscriptStats.of(w.model, w.view.layout, w.setup.who),
                 waiting ? busy > 0 ? "Finishing: " + busy + (busy == 1 ? " line is" : " lines are") + " still being enhanced; the file is written when they are done." : "Writing the file…" : null,
                 sound);

@@ -108,7 +108,8 @@ CLI --account default autostart --set off > /dev/null 2>&1
 # update, with the app running
 "$BIN/whatsappfx" update > "$OUT/update.txt" 2>&1; cat "$OUT/update.txt"
 grep -q "Updated to 9.9.2" "$OUT/update.txt"; check "whatsappfx update" $?
-[ "$(sha "$INSIDE")" = "$(sha "$WA_SERVED/v9.9.2/whatsappfx-macos-arm64")" ]; check "the program in the app is 9.9.2" $?
+# jr signs the copy inside the app, so its bytes are not the released ones: ask it its version
+"$INSIDE" -Xjr:update-check -Xjr:batch 2>/dev/null | grep -q '"version":"9.9.2"'; check "the program in the app is 9.9.2" $?
 [ "$(sha "$BIN/whatsappcli")" = "$(sha "$WA_SERVED/v9.9.2/whatsappcli-macos-arm64")" ]; check "whatsappcli was updated with it" $?
 CLI update > "$OUT/update-cli.txt" 2>&1; grep -q "Up to date: 9.9.2" "$OUT/update-cli.txt"; check "whatsappcli update says up to date" $?
 

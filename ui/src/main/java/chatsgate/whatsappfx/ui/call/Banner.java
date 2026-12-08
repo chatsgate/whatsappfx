@@ -21,7 +21,7 @@ final class Banner {
 
     void show(boolean on, LiveEngine engine, String trouble, boolean enhancing, boolean audio) {
         var parts = !on ? List.<Node>of() : switch (engine) {
-            case LOCAL -> List.of(bold("Deepgram is not answering."), text(" Transcribing on this PC instead "), tag("experimental"),
+            case LOCAL -> List.of(bold("Deepgram is not answering."), text(" Transcribing on this " + chatsgate.whatsappfx.wire.Os.DEVICE + " instead "), tag("experimental"),
                     text(": slower and heavier on the processor. It was not loaded until now, so the first words may take a few seconds."));
             case GROQ_ALONE -> List.of(bold("Deepgram is not answering."), text(" Groq writes each sentence once it is finished, so there are no live words for now."));
             case STOPPED -> List.of(bold("Transcription stopped."), text(" No speech service answers" + (trouble == null ? "" : " (" + trouble + ")") + "."

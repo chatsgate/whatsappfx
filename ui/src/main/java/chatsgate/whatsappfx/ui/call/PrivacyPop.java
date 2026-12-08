@@ -29,11 +29,11 @@ final class PrivacyPop {
         if (on) {
             kids.add(line("Both sides: what you say and what " + contact + " says.", null));
             kids.add(line(engine == LiveEngine.LOCAL
-                    ? "The engine on this PC writes it down now; the sound does not leave the PC for the transcript."
-                    : "WhatsApp's encryption covers the call between you and " + contact + ". To write it down, this PC sends the sound on to "
+                    ? "The engine on this " + chatsgate.whatsappfx.wire.Os.DEVICE + " writes it down now; the sound does not leave the " + chatsgate.whatsappfx.wire.Os.DEVICE + " for the transcript."
+                    : "WhatsApp's encryption covers the call between you and " + contact + ". To write it down, this " + chatsgate.whatsappfx.wire.Os.DEVICE + " sends the sound on to "
                     + (engine == LiveEngine.GROQ_ALONE ? "Groq." : "Deepgram (the live words) and Groq (the better text a moment later)."), null));
         }
-        kids.add(line("The text is kept on this PC" + (where == null ? ", in the transcripts folder," : ":"), null));
+        kids.add(line("The text is kept on this " + chatsgate.whatsappfx.wire.Os.DEVICE + (where == null ? ", in the transcripts folder," : ":"), null));
         if (where != null) kids.add(line(where, "pop-path"));
         kids.add(line("with a copy beside the call in the chat's attachments folder.", null));
         if (audio) kids.add(line("The call's sound is recorded too, whatever the transcript switch says. Delete audio on the ended screen removes it.", null));

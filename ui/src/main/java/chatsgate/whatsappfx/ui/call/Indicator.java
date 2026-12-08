@@ -11,7 +11,7 @@ enum Indicator {
     CLOUD("Transcribing · Deepgram + Groq", "Transcribing", "pill-rec", true, true),
     DEEPGRAM("Transcribing · Deepgram", "Transcribing", "pill-rec", true, true),
     GROQ("Transcribing · Groq", "Transcribing", "pill-rec", true, true),
-    LOCAL("Transcribing · on this PC", "On this PC", "pill-loc", true, true),
+    LOCAL("Transcribing · on this " + chatsgate.whatsappfx.wire.Os.DEVICE, "On this " + chatsgate.whatsappfx.wire.Os.DEVICE, "pill-loc", true, true),
     STOPPED("Transcription stopped", "Stopped", "pill-off", false, false),
     OFF("Not transcribing · F6", "Off · F6", "pill-off", false, false),
     SAVING("Saving the transcript…", "Saving…", "pill-start", true, false),
