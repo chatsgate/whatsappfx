@@ -23,6 +23,8 @@ public final class GroqEnhancer {
     final String prompt;
     final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(8)).build();
     volatile String problem;
+    /** The setting {@code transcriptionVerbatim}: the second pass may not reword the live text. */
+    volatile boolean verbatim = true;
 
     public GroqEnhancer(URI endpoint, ApiKeys keys, String model, String language) {
         this(endpoint, keys, model, language, null);

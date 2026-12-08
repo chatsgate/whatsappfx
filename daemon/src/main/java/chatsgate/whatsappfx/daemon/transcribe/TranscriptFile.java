@@ -39,12 +39,13 @@ final class TranscriptFile {
         var out = new ArrayList<String>();
         out.add("# Call with " + contact + ", " + date);
         out.add("");
-        out.add("Call " + callId + ". Transcribed by " + engines + ". Times are minutes:seconds from the first sound of the call. \"enhanced\": the text of the second pass; the live text follows it. \"overlap\": both spoke at the same time.");
+        out.add("Call " + callId + ". Transcribed by " + engines + ". Times are minutes:seconds from the first sound of the call. \"enhanced\": the text of the second pass; the live text follows it. \"second pass differed\": the live text was kept and the other one follows. \"overlap\": both spoke at the same time.");
         out.add("");
         for (var l : lines) {
-            var marks = (l.state() == LineState.ENHANCED ? " · enhanced" : "") + (l.overlap() ? " · overlap" : "");
+            var marks = (l.state() == LineState.ENHANCED ? " · enhanced" : "") + (l.alternative() != null ? " · second pass differed" : "") + (l.overlap() ? " · overlap" : "");
             out.add("**" + l.speaker() + "** " + stamp(l.start()) + "-" + stamp(l.end()) + marks + ": " + l.text());
             if (l.state() == LineState.ENHANCED) out.add("> live (" + l.engine() + "): " + l.original());
+            if (l.alternative() != null) out.add("> not used (" + l.enhancer() + "): " + l.alternative());
             out.add("");
         }
         var md = folder.resolve(stem + ".md");

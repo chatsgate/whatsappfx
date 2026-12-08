@@ -45,7 +45,7 @@ final class CallLine {
 
     /** Finished by the live engine and the better text is on its way: the faint shimmer, never longer than {@link #REFINE_MAX_S}. */
     boolean refining(boolean enhancing, long nowMs) {
-        return enhancing && line.state() == LineState.FINAL && !local() && !groq() && nowMs - finalAt < REFINE_MAX_S * 1000;
+        return enhancing && line.state() == LineState.FINAL && line.alternative() == null && !local() && !groq() && nowMs - finalAt < REFINE_MAX_S * 1000;
     }
 
     boolean groq() { return line.engine() != null && line.engine().startsWith("groq"); }

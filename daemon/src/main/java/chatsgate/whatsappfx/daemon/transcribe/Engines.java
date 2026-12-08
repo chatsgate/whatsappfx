@@ -54,6 +54,7 @@ public final class Engines implements AutoCloseable {
         var dk = ApiKeys.load("deepgram", folder);
         var gk = ApiKeys.load("groq", folder);
         var whisper = gk.isEmpty() ? null : new GroqEnhancer(GroqEnhancer.ENDPOINT, gk, c.groqModel(), c.transcriptionLanguage(), Vocabulary.groqPrompt(vocabulary));
+        if (whisper != null) whisper.verbatim = c.transcriptionVerbatim();
         Supplier<SpeechToText> groqAlone = whisper == null ? null : () -> GroqStt.of(whisper);
         var after = new ArrayList<Supplier<SpeechToText>>();
         if (groqAlone != null) after.add(groqAlone);

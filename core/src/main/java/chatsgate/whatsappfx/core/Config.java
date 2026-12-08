@@ -80,6 +80,8 @@ public final class Config {
     String transcriptionProvider = "deepgram";
     /** The second pass by Groq; off keeps Deepgram's text. */
     boolean transcriptionEnhance = true;
+    /** The second pass replaces the live text only when it says nearly the same words. */
+    boolean transcriptionVerbatim = true;
     /** "auto" (Deepgram's multilingual mode, Whisper detects), or a language code such as "en" or "hi". */
     String transcriptionLanguage = "auto";
     String deepgramModel = "nova-3";
@@ -182,6 +184,7 @@ public final class Config {
     public boolean callTranscription() { return callTranscription; }
     public String transcriptionProvider() { return "local".equalsIgnoreCase(pick("WHATSAPPFX_STT_PROVIDER", transcriptionProvider)) ? "local" : "deepgram"; }
     public boolean transcriptionEnhance() { return transcriptionEnhance; }
+    public boolean transcriptionVerbatim() { return transcriptionVerbatim; }
     public boolean callAudioRecord() { return callAudioRecord; }
     public boolean callAudioKeepLocal() { return callAudioKeepLocal; }
     /** Where call recordings are filed: the attachments' folder; WHATSAPPFX_CALL_MEDIA_FOLDER (tests) puts only the recordings of calls between this app's own numbers elsewhere. */

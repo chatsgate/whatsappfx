@@ -39,6 +39,7 @@ class TranscriberTest {
             var local = at(4.2, l -> l.fin("local words", 2.0, 4.0));
             var remote = steps(at(2.0, l -> l.partial("remote", 1.0)), at(3.2, l -> l.fin("remote words", 1.0, 3.0)));
             var en = new GroqEnhancer(g.uri(), ApiKeys.of("groq", List.of("ok")), "whisper-large-v3", "auto");
+            en.verbatim = false;
             var events = new CopyOnWriteArrayList<TranscriptLine>();
             var t = new Transcriber(new Engines(new ScriptedStt("scripted", local, remote), List.of(), en, null), "Asha", events::add);
             both(t, 100);
@@ -67,6 +68,29 @@ class TranscriberTest {
             assertTrue(text.contains("**Asha** 00:01.0-00:03.0 · enhanced · overlap: Enhanced 41600"), text);
             assertTrue(text.contains("> live (scripted): remote words"), text);
             assertTrue(text.indexOf("**Asha**") < text.indexOf("**Me**"), "ordered by start");
+        }
+    }
+
+    @Test
+    void aSecondPassThatRewritesIsNotedAndNotUsed() throws Exception {
+        try (var g = new FakeGroq()) {
+            g.reply = n -> "He went to the market.";
+            var remote = at(3.2, l -> l.fin("he go market", 1.0, 3.0));
+            var en = new GroqEnhancer(g.uri(), ApiKeys.of("groq", List.of("ok")), "whisper-large-v3", "auto");
+            var t = new Transcriber(new Engines(new ScriptedStt("scripted", at(9, l -> {}), remote), List.of(), en, null), "Asha", e -> {});
+            both(t, 100);
+            t.close();
+            var r = t.lines().getFirst();
+            assertEquals(LineState.FINAL, r.state());
+            assertEquals("he go market", r.text());
+            assertEquals("He went to the market.", r.alternative());
+            var dir = Files.createTempDirectory("trfile");
+            var md = TranscriptFile.write(dir, "Asha", "c1", "test", t.lines());
+            var text = Files.readString(md);
+            assertTrue(text.contains("· second pass differed: he go market"), text);
+            assertTrue(text.contains("> not used (groq whisper-large-v3): He went to the market."), text);
+            var json = Files.readString(md.resolveSibling(md.getFileName().toString().replace(".md", ".json")));
+            assertTrue(json.contains("\"alternative\""), json);
         }
     }
 

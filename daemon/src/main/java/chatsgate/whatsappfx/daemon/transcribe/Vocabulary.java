@@ -38,17 +38,23 @@ public final class Vocabulary {
         return t;
     }
 
-    /** "Asha, Ravi Kumar, Weekend trip." within Groq's prompt limit; null when there is nothing to say. */
+    /** A bare list of names, "Asha, Ravi Kumar, Weekend trip", within Groq's prompt limit; null when there is nothing to say. */
     public static String groqPrompt(List<String> terms) {
         var used = new ArrayList<String>();
         var budget = GROQ_TOKENS;
         for (var t : terms) {
+            if (!name(t)) continue;
             var cost = tokens(t) + 1;
             if (cost > budget) continue;
             used.add(t);
             budget -= cost;
         }
-        return used.isEmpty() ? null : String.join(", ", used) + ".";
+        return used.isEmpty() ? null : String.join(", ", used);
+    }
+
+    /** A chat title that reads as a sentence would lead Whisper into writing sentences of its own. */
+    static boolean name(String t) {
+        return t.split(" ").length <= 4 && !t.matches(".*[!?;:].*|.*\\p{Ll}{3}\\.(\\s.*)?");
     }
 
     /** The terms Deepgram takes, within its count and token limits. */

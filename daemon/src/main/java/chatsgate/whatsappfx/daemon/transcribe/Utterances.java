@@ -9,7 +9,8 @@ import static chatsgate.whatsappfx.daemon.transcribe.LineState.*;
 
 /**
  * The lines of a call from both voices: each gets an id, a partial while spoken, a final from the live engine, then (when a second
- * pass is set) its audio is cut from the voice's ring with a little padding and the better text replaces the live one. Lines of the
+ * pass is set) its audio is cut from the voice's ring with a little padding and the better text replaces the live one (when
+ * {@code verbatim}, only if it stays close to it, see {@link Verbatim}). Lines of the
  * two voices whose times cross are both marked overlap. Every change goes to the sink as a snapshot.
  */
 final class Utterances {
@@ -84,6 +85,11 @@ final class Utterances {
     }
 
     synchronized void replace(TranscriptLine l, String better, long ms) {
+        if (enhancer.verbatim && !Verbatim.close(l.original(), better)) {
+            emit(l.alternative(better).enhancer(enhancer.name()));
+            Log.info("call transcription: line " + l.id() + " kept as heard, the second pass differed (" + ms + " ms)");
+            return;
+        }
         l.text(better).state(ENHANCED).enhancer(enhancer.name());
         emit(l);
         Log.info("call transcription: line " + l.id() + " enhanced in " + ms + " ms");

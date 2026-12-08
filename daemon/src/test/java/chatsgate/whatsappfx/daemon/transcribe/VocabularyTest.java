@@ -23,9 +23,9 @@ class VocabularyTest {
         var prompt = Vocabulary.groqPrompt(many);
         assertTrue(Vocabulary.tokens(prompt) <= 224, "estimate " + Vocabulary.tokens(prompt));
         assertTrue(prompt.startsWith("ஆஷா0, Ravindranath1"), prompt);
-        assertTrue(prompt.endsWith("."));
+        assertFalse(prompt.endsWith("."));
         assertNull(Vocabulary.groqPrompt(List.of()));
-        assertEquals("Asha, Ravi.", Vocabulary.groqPrompt(List.of("Asha", "Ravi")));
+        assertEquals("Asha, Ravi", Vocabulary.groqPrompt(List.of("Asha", "We are going home today", "Ravi", "Where now?")));
     }
 
     @Test
