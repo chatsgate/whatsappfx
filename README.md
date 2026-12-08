@@ -29,7 +29,7 @@ Tested between two numbers of our own, each linked to the app, with WhatsApp Des
 
 ## New in 0.3.0
 
-0.3.0 is the first release on the stable channel, for Windows, and for the Mac as an untested preview (see *macOS* under *Get it*). Since 0.2.0-beta.1:
+0.3.0 is the first release on the stable channel, for Windows. Since 0.2.0-beta.1:
 
 - **Voice calls on the PC**, answered and placed in a call window, **recorded**, with a **live transcript** of both sides (see *Voice calls on the PC* below).
 - **A new look**, closer to the WhatsApp you know, and a **light theme** beside the dark one (Settings, General, **F6**; it changes at once).
@@ -45,7 +45,7 @@ Tested between two numbers of our own, each linked to the app, with WhatsApp Des
 Please read these before your first call:
 
 - **Use headphones.** There is no echo cancelling yet: through speakers the other person hears their own voice back. The call window says so when the sound goes to speakers.
-- **Calls are untested on a Mac.** The Mac download of 0.3.1 carries everything above, but on a Mac only the start, the windows and the command line have been checked, on GitHub's CI runner; see *macOS* under *Get it* for what has not been tried there.
+- **Calls are untested on a Mac.** On a Mac only the start, the windows and the command line have been checked, on GitHub's CI runner; see *macOS* under *Get it* for what has not been tried there.
 - **Recording and transcription are on by default.** Every call answered or placed on the PC is recorded (both voices) into your attachments folder. When transcription keys are present, the audio of both sides is streamed to **Deepgram** while the call runs, and each finished sentence goes to **Groq** for a second, more accurate pass, together with a list of names to spell right (the other person's name, your own list, and the names of your 30 busiest chats). Nothing is sent without a key. **F6** in the call window turns the transcript off for that call; Settings, Calls and transcription turns transcription (**F3**), recording (**F4**) or calls on the PC (**F2**) off for every call.
 - **The law is yours to follow.** Recording or transcribing a call is regulated in many countries and states; many require you to tell the other person first, some require their consent. Tell them.
 - **Keys are your own** and live in the speech key files this PC's speech tools share (`~/speechfx/keys`); speechfx's key manager adds, switches off and removes them (Settings, Calls and transcription, **F9**). WhatsappFx never writes a key into its settings, its log or its command line.
@@ -173,25 +173,7 @@ The first run of each fetches its program from the release and checks it against
 
 These lines fetch the latest stable release. Update both from the tray menu's "Check for updates" or Settings, About (**F5**), which say first which version you have, or with `whatsappfx -Xjr:update` and `whatsappcli -Xjr:update` (`-Xjr:update-check` only asks). The exes follow the `stable` channel of the update files in [`update/`](update): 0.3.0 is offered 0.3.1. A copy of 0.2.0-beta.1 or 0.3.0-beta.1 follows the `beta` channel and is offered 0.3.1 all the same, as every beta is offered a stable release that is newer than it; after that update it is on the stable channel. Each release page lists the SHA-256 of every file in `SHA256SUMS`. To build it yourself: `mvn install` and `cd connector && go build -o wa-connector.exe .` (JDK 25, Go 1.26+); `release.ps1` is how the release is made.
 
-**macOS (Apple silicon), an untested preview.** The Mac download is 0.3.1 too, built from the same commit as the Windows exes, but it is not on the launchers yet: the app and the command line as two jars, the connector for Apple silicon and an `install.sh`, run by a Java 25 you install yourself (a JDK from [adoptium.net](https://adoptium.net) is fine). It does not update itself: install the next release's download the same way. In Terminal:
-
-    cd /tmp && curl -fLO https://github.com/chatsgate/whatsappfx/releases/latest/download/whatsappfx-mac.tar.gz
-    curl -fLO https://github.com/chatsgate/whatsappfx/releases/latest/download/whatsappfx-mac.tar.gz.sha256 && shasum -a 256 -c whatsappfx-mac.tar.gz.sha256
-    tar -xzf whatsappfx-mac.tar.gz && sh whatsappfx-mac/install.sh
-    ~/.local/bin/whatsappfx --background
-
-This installs both `whatsappfx` and `whatsappcli` into `~/.local/bin` and the connector into `~/chatsgate/whatsappfx/bin`; the command line only works while the app is running (start `whatsappfx` first). Download with `curl`, not a browser, so macOS does not put its quarantine flag on the files: the app is not signed or notarised. The F-keys are media keys on a Mac laptop: hold **Fn**, or tick "Use F1, F2, etc. keys as standard function keys" in System Settings, Keyboard.
-
-**What has been tried on a Mac in 0.3.1, and what has not.** On GitHub's Apple-silicon runner (macOS 26.7.2, a virtual machine with software rendering, two invented numbers) the app starts and stays up, each number runs its own connector, `whatsappcli` is identified by the real caller check and answers, the chat windows in the new look, Settings, the link window with its QR, a notification card, the "which number" chooser and a recolour all show, start at logon writes a valid LaunchAgent, and quit stops the app. The screenshots show the light theme (the default) and the reply box with its bar, but nothing was clicked or typed in them. **Not tried on a Mac at all:** calls (answering, placing, the call window, recording, the transcript), the microphone (calls, voice messages, dictation; whether and how macOS asks for access to it has not been seen), colour emoji and the emoji picker, writing and formatting in the reply box and **F3** dictation, WebP pictures, the speech key manager, the dark theme and switching themes, contact names from Google, sounds, and real messages (the runner has no WhatsApp account). On a Mac the chat window draws its three window buttons at the top right, in the Windows order, not at the left as macOS does.
-
-<p align="center">
-  <img src="docs/screenshots/mac-ci.png" width="80%" alt="WhatsappFx 0.1.0 on a macOS CI runner: the number chooser, a QR window and a notification card. The menu bar still says java.">
-</p>
-<p align="center"><i>0.1.0 on a macOS CI runner, before the new look. Note the menu bar still says "java".</i></p>
-
-> **Mac testing is poor, and we say so.** The Mac build has been tested on a CI runner (GitHub's Apple-silicon machines: it starts, the windows open, the command line is identified, two numbers run, screenshots are taken) and, as 0.1.0, **once on one person's real MacBook, where it did not go smoothly**: it is not a proper Mac app yet (it appears as "java" in the Dock and menu bar, there is no `.app` bundle, it needs Java installed by hand), windows may open behind others or on another desktop until you click its Dock icon, and it is not signed or notarised. Treat the Mac version as a preview, expect rough edges, and please open an issue with what you see. A real `.app` is next.
-
-**Add another number** at any time: Settings, This number, **F4** (or General, **F6**), or `whatsappcli account-add --title "Shop"`. A new window opens with a QR for that phone.
+**macOS:** no download at present. A self-installing executable, like the Windows one, is being built.
 
 ## Credits and licences
 
@@ -597,13 +579,6 @@ In a chat, **F6** (or the paperclip) chooses files; you can also **paste** a scr
 - **Software rendering in a VM.** In a virtual machine without a Metal GPU, JavaFX can crash at start with `NSInvalidArgumentException ... newArgumentEncoderWithLayout`; start with `-Dprism.order=sw`.
 - **The menu bar may say "java"** when run as a jar. Start with `-Xdock:name=WhatsappFx -Dapple.awt.application.name=WhatsappFx`; the start-at-logon entry already does.
 - Start at logon needs no launcher: with none on the PATH, the LaunchAgent runs the jar this app was started from.
-
-### Installing on a Mac (first real install, 2026-11-04)
-
-1. Get `whatsappfx-mac.tar.gz` from the release (see *Get it*), or, for a build of any commit, from the "Mac" workflow (Actions, Run workflow; the `whatsappfx-mac` artifact holds the archive and its `.sha256`). It holds the app, the command line, the connector for Apple silicon and `install.sh`; nothing else.
-2. Move it to the Mac without a browser (curl, or a copy over the local network), check `shasum -a 256`, then `tar -xzf whatsappfx-mac.tar.gz && sh whatsappfx-mac/install.sh`. It needs a Java 25 (`/usr/libexec/java_home -v 25`), installs under the home folder only (no sudo), and puts `whatsappfx` and `whatsappcli` in `~/.local/bin`.
-3. `~/.local/bin/whatsappfx --background` starts it; with no number linked it opens the QR window. The first start creates the session key (a Keychain item): the app shows its recovery code once, to be written down.
-- What was different from the runner: the Mac was reached through a shared cfucli shell whose invite had expired once (ask for a new one); the Mac could not pull from a Windows PC (the PC's firewall blocks inbound), but a push from the PC to a listener on the Mac (`nc -l 9000 > file`) worked; the shell of that session reports `x86_64` (it runs under Rosetta) while Java is arm64, which is fine.
 
 ## Contact names from Google
 
