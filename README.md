@@ -346,7 +346,7 @@ of the journal can know it.
 
 ## Sounds
 
-Out of the box there are two sounds, both made in code while the app runs: the new-message chime (two marimba notes) and the ringtone of an incoming call. This repository ships no sound file, and nothing of WhatsApp's. Each has a switch in the tray menu and in Settings, General ("Sound for new messages", **F3**; "Ring for incoming calls"), and the choice is kept.
+Out of the box there are two sounds, both made in code while the app runs: the new-message chime (two marimba notes) and the ringtone of an incoming call. This repository ships no sound file, and nothing of WhatsApp's. Settings, Notifications turns message cards, tray balloons and sounds off (all numbers or one), and chooses what an incoming call does: card and ring, card only, or nothing. The tray menu has "Notifications: on/off" and "Incoming calls". The choices are kept.
 
 **The sounds of your own WhatsApp Desktop**, if you want them, are a choice on your own machine: nothing is downloaded or redistributed. `whatsappcli sounds list` shows the sound files it finds in an installed WhatsApp Desktop (from the Microsoft Store) and the event it guesses for each, and `whatsappcli sounds import` copies them (a `.wav`) or converts them (anything else, with `ffmpeg` on the `PATH`) into your own `<home>\sounds` folder as `<event>.wav`; Settings, General, **F8** does the same import. `--from <folder-or-file>` looks somewhere else, `--map event=file` overrides a guess, and `whatsappcli sounds reset` deletes the imported files, which brings the built-in chimes back. None of it needs the app running, and the next sound uses the new file without a restart.
 
