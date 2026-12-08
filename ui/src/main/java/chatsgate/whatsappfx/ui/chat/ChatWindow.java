@@ -260,6 +260,21 @@ public final class ChatWindow {
         m.show(at, b.getMinX() - 190, b.getMaxY());
     }
 
+    /** The chat with a number that has none yet: opened empty, nothing is sent. */
+    void startChat(String digits) {
+        var jid = digits + "@s.whatsapp.net";
+        search.clear();
+        list.chip("all");
+        if (list.rows.stream().noneMatch(r -> r.jid.equals(jid))) list.start(new ChatRow(jid, "+" + digits, digits, false, 0, 0));
+        goTo(jid);
+    }
+
+    /** The open window that shows this node, or null. */
+    static ChatWindow of(javafx.scene.Node node) {
+        var window = node.getScene() == null ? null : node.getScene().getWindow();
+        return OPEN.values().stream().filter(w -> w.stage == window).findFirst().orElse(null);
+    }
+
     /** Selects that chat (a clicked notice); before the first load is in, it is selected when it arrives. */
     void goTo(String jid) {
         search.clear();

@@ -28,6 +28,12 @@ final class MessageMenu {
             menu.getItems().add(item("Open link  " + shown, () -> RichText.open(link)));
             menu.getItems().add(item("Copy link  " + shown, () -> copy(link)));
         }
+        for (var number : chatsgate.whatsappfx.ui.format.PhoneNumbers.in(m.plain()).stream().limit(3).toList()) {
+            var sub = new Menu("Number  " + number.text());
+            sub.setMnemonicParsing(false);
+            sub.getItems().addAll(PhoneMenu.items(w, number.text()));
+            menu.getItems().add(sub);
+        }
         menu.getItems().add(new SeparatorMenuItem());
         menu.getItems().add(item("Reply", () -> w.startReply(m)));
         menu.getItems().add(item("Forward…", () -> w.pane.select.start(m)));

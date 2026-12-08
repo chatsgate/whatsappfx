@@ -8,7 +8,7 @@ import static chatsgate.whatsappfx.ui.format.Run.*;
  * One line's *bold*, _italic_, ~strike~, ```monospace``` and `code`, by WhatsApp's rules: an opening marker stands at the start or
  * after a character that is not a letter or digit, and has no space after it; a closing marker has no space before it and no letter or
  * digit after it. So snake_case_name and 2*3*4 stay as typed, and 👍*done* is bold. Different markers nest (*_x_*). Links, @mentions
- * and the two kinds of code are taken out first, whole: a marker inside them is text.
+ * phone numbers and the two kinds of code are taken out first, whole: a marker inside them is text.
  */
 final class Inline {
 
@@ -54,6 +54,7 @@ final class Inline {
             var inner = s.substring(i + 1, j);
             if (!inner.isBlank() && inner.indexOf('\n') < 0 && closes(s, j) && add(at, new Atom(i, j + 1, CODE, inner))) i = j;
         }
+        for (var p : PhoneNumbers.in(s)) add(at, new Atom(p.start(), p.end(), PHONE, p.text()));
         return at;
     }
 
@@ -87,7 +88,7 @@ final class Inline {
             var atom = atoms.get(i);
             if (atom != null && atom.end() <= to) {
                 flush(buf, flags, out);
-                out.add(new Run(atom.text(), flags | atom.flag(), atom.flag() == LINK ? atom.text() : null));
+                out.add(new Run(atom.text(), flags | atom.flag(), atom.flag() == LINK || atom.flag() == PHONE ? atom.text() : null));
                 i = atom.end();
                 continue;
             }

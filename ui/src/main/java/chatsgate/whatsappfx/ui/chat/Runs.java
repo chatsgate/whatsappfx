@@ -9,7 +9,7 @@ import module java.base;
 
 import static chatsgate.whatsappfx.ui.format.Run.*;
 
-/** The nodes of one line's runs: bold, italic, struck through, monospace, `code` on a tint, links to click, @mentions in colour. */
+/** The nodes of one line's runs: bold, italic, struck through, monospace, `code` on a tint, links and phone numbers to click, @mentions in colour. */
 final class Runs {
 
     static final String MONO_FONT = "-fx-font-family: 'Consolas', 'Cascadia Mono', 'Courier New', monospace;";
@@ -23,6 +23,7 @@ final class Runs {
             if (r.is(CODE)) out.add(code(r.text(), style));
             else if (r.is(LINK) && clickable) out.add(RichText.link(r.text(), style));
             else if (r.is(LINK)) out.addAll(Emoji.texts(r.text(), style + RichText.ACCENT));
+            else if (r.is(PHONE) && clickable) out.add(PhoneMenu.link(r.text(), style));
             else if (r.is(MENTION)) out.addAll(Emoji.texts(r.text(), style + RichText.ACCENT + " -fx-font-weight: bold;"));
             else out.addAll(Emoji.texts(r.text(), style));
         }

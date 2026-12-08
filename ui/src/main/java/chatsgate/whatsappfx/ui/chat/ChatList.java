@@ -5,6 +5,7 @@ import javafx.collections.ObservableList;
 import javafx.collections.transformation.FilteredList;
 import javafx.scene.control.ListView;
 
+import java.util.ArrayList;
 import java.util.List;
 
 /** The left pane: every conversation, newest activity first, filtered by the search box. */
@@ -25,9 +26,20 @@ final class ChatList {
     /** Keeps the selected chat selected across a reload. */
     void show(List<ChatRow> all) {
         var keep = selected();
+        if (started != null && all.stream().anyMatch(r -> r.jid.equals(started.jid))) started = null;
+        if (started != null) { all = new ArrayList<>(all); all.addFirst(started); }
         rows.setAll(all);
         if (keep != null) select(keep.jid);
         else if (!shown.isEmpty()) view.getSelectionModel().select(0);
+    }
+
+    /** A chat begun from a number in a message: listed here until it has messages of its own. */
+    ChatRow started;
+
+    void start(ChatRow row) {
+        if (started != null) rows.remove(started);
+        started = row;
+        rows.addFirst(row);
     }
 
     void select(String jid) {

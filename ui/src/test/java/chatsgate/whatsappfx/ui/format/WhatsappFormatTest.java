@@ -25,7 +25,6 @@ class WhatsappFormatTest {
         literal("5 * 3 = 15");
         literal("a ~ b ~ c");
         literal("*unclosed bold and _unclosed italic");
-        literal("+1 555 0100 and 555-0100");
         literal("price_list_v2_final.xlsx");
         literal("a * not bold*");
         literal("*not bold *");
