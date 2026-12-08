@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 
 	"go.mau.fi/whatsmeow"
 )
@@ -61,16 +62,21 @@ func (s *session) pairCode(r request) error {
 	if a.Phone == "" {
 		return errors.New("phone required, in full international form without + or spaces")
 	}
+	logf("pair code: requested")
 	if err := s.preparePair(); err != nil {
+		logf("pair code: not possible: %v", err)
 		return err
 	}
 	if err := s.connect(); err != nil {
-		return err
+		logf("pair code: could not connect: %v", err)
+		return fmt.Errorf("could not connect to WhatsApp: %w", err)
 	}
 	code, err := s.cli().PairPhone(context.Background(), a.Phone, a.Notify, whatsmeow.PairClientChrome, "Chrome (Windows)")
 	if err != nil {
-		return err
+		logf("pair code: refused: %v", err)
+		return fmt.Errorf("no code was given: %w", err)
 	}
+	logf("pair code: received")
 	emit("paircode", map[string]any{"code": code})
 	ok(r.ID, map[string]any{"code": code, "method": "code"})
 	return nil

@@ -30,6 +30,8 @@ final class ChatFrame {
     final Rectangle clip = new Rectangle();
     final HBox foot;
     int thickness = -1;
+    /** Why the number cannot connect, a full-width strip over the keys line; hidden while nothing is wrong. */
+    final Label trouble = new Label();
 
     ChatFrame(Stage stage, Image icon, String title, Region side, Region card, Node keys, Label status, Node settings) {
         this.card = card;
@@ -72,7 +74,13 @@ final class ChatFrame {
         foot.setPrefHeight(34);
         foot.setPadding(new Insets(0, 16, 0, 20));
         foot.getStyleClass().add("foot");
-        root = new VBox(body, foot);
+        trouble.setStyle("-fx-font-weight: bold; -fx-text-fill: #5C0F0F; -fx-background-color: #FDE2E2; -fx-padding: 8 20 8 20;");
+        trouble.setWrapText(true);
+        trouble.setMaxWidth(Double.MAX_VALUE);
+        trouble.setMinHeight(Region.USE_PREF_SIZE);
+        trouble.visibleProperty().bind(trouble.textProperty().isNotEmpty());
+        trouble.managedProperty().bind(trouble.visibleProperty());
+        root = new VBox(body, trouble, foot);
         root.getStyleClass().add("wa-root");
     }
 

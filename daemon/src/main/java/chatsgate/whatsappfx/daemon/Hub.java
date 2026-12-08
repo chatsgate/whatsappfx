@@ -75,6 +75,10 @@ public final class Hub implements CallerGate.Env {
     public volatile java.util.function.Consumer<JsonObject> onMessage;
     /** Told when WhatsApp ends this device's link; the tray says so at once, since the window is usually closed. */
     public volatile Runnable onLinkLost;
+    /** Why this number cannot connect ({@link LinkTrouble}), or null. */
+    private volatile String problem;
+    /** Told when {@link #problem()} changes; the open chats window sets it and clears it on close. */
+    public volatile Runnable onProblem;
     /** Brings the UI forward; asked for by a second launch of the app (verb {@code show}). */
     public volatile Runnable showHook;
     /** Opens the settings window (verb {@code show} with window "settings"). */
@@ -137,8 +141,13 @@ public final class Hub implements CallerGate.Env {
             case "message", "chat", "contact", "mediaready", "mediaretry", "pair" -> Activity.touch();
             default -> { }
         }
+        noteTrouble(name, data);
         try {
             switch (name) {
+                case "outdated", "connectfailure" -> {
+                    connectedAt = 0;
+                    Log.warn(problem);
+                }
                 case "message" -> {
                     ingest.message(data);
                     lastMessageAt = lastEventAt;
@@ -199,6 +208,17 @@ public final class Hub implements CallerGate.Env {
         if (chat == null || !chat.endsWith("@g.us") || !groupsAsked.add(chat)) return;
         background.execute(() -> { if (!Names.named(this, chat)) Names.group(this, chat); });
     }
+
+    private void noteTrouble(String event, JsonObject data) {
+        if ("pair".equals(event) && !"success".equals(Json.str(data, "status"))) return;
+        var now = LinkTrouble.after(problem, event, data);
+        if (java.util.Objects.equals(now, problem)) return;
+        problem = now;
+        var l = onProblem;
+        if (l != null) l.run();
+    }
+
+    public String problem() { return problem; }
 
     private void onLoggedOut(JsonObject data) {
         lastStatus.set(data);
@@ -322,6 +342,7 @@ public final class Hub implements CallerGate.Env {
         m.put("secondsSinceLastEvent", lastEventAt == 0 ? null : Instant.now().getEpochSecond() - lastEventAt);
         m.put("pendingQr", lastQr.get());
         m.put("pairCode", lastPairCode.get());
+        m.put("problem", problem);
         m.put("autostart", Autostart.enabled());
         m.put("calls", callsState());
         m.putAll(media.stats());

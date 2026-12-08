@@ -168,6 +168,8 @@ public final class ChatWindow {
         stage.setMinHeight(480);
         Look.dress(hub, stage, frame.root, this::title, true, this::redressed);
         stage.setOnHidden(e -> release());
+        hub.onProblem = () -> Platform.runLater(this::showProblem);
+        showProblem();
         stage.focusedProperty().addListener((o, was, now) -> {
             if (now && pane.jid != null) { Live.of(hub).read(pane.jid); list.view.refresh(); }
         });
@@ -580,7 +582,12 @@ public final class ChatWindow {
         else stage.close();
     }
 
+    void showProblem() {
+        frame.trouble.setText(hub.problem() == null ? "" : hub.problem());
+    }
+
     void release() { // closed: drop everything so the memory can be trimmed
+        hub.onProblem = null;
         voice.release();
         pane.compose.close();
         pane.show.close();

@@ -14,6 +14,7 @@
 .alt-link { -fx-font-size: 15px; -fx-font-weight: bold; -fx-text-fill: #0A0A0A; -fx-border-color: transparent transparent -link-accent transparent; -fx-border-width: 0 0 2 0; -fx-cursor: hand; }
 .hint { -fx-font-size: 13px; -fx-text-fill: #5B6368; -fx-wrap-text: true; }
 .said { -fx-font-size: 14px; -fx-text-fill: #0A0A0A; -fx-wrap-text: true; }
+.trouble { -fx-font-size: 15px; -fx-font-weight: bold; -fx-text-fill: #5C0F0F; -fx-background-color: #FDE2E2; -fx-background-radius: 12; -fx-padding: 12 18 12 18; -fx-wrap-text: true; }
 .notice { -fx-font-size: 12px; -fx-text-fill: #5B6368; }
 .go-button { -fx-background-color: -link-accent; -fx-background-radius: 26; -fx-border-color: #1D1F1F; -fx-border-radius: 26; -fx-text-fill: #1D1F1F; -fx-font-size: 16px; -fx-font-weight: 500; -fx-padding: 10 24 10 24; -fx-cursor: hand; }
 .phone-field:focused { -fx-prompt-text-fill: #8D9599; }

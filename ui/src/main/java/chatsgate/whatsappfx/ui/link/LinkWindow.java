@@ -41,11 +41,16 @@ public final class LinkWindow {
     final ImageView qr = new ImageView();
     final StackPane qrBox = new StackPane();
     final TextField phone = new TextField();
-    final Label code = new Label();
+    final Label code = codeLabel();
+    /** Why this number cannot connect, over the card; hidden while nothing is wrong. */
+    final Label trouble = label("", "trouble");
     final Button getCode = new Button("Get code   Enter");
     boolean byPhone;
     String shownQr, shownCode;
-    long qrAskedAt;
+    long qrAskedAt, codeAskedAt;
+
+    /** How long a code may take before the window says it has not come: past the 60 s the call itself waits. */
+    static final long CODE_WAIT_MS = 65_000;
 
     /** FX thread. Opens the window, or brings it forward. */
     public static void show(Hub hub) {
@@ -64,7 +69,9 @@ public final class LinkWindow {
         this.hub = hub;
         title.getStyleClass().add("link-title");
         said.getStyleClass().add("said");
-        code.getStyleClass().add("code-text");
+        trouble.setMaxWidth(Double.MAX_VALUE);
+        trouble.visibleProperty().bind(trouble.textProperty().isNotEmpty());
+        trouble.managedProperty().bind(trouble.visibleProperty());
         phone.getStyleClass().add("phone-field");
         phone.setPromptText("Phone number, with country code");
         phone.setPrefWidth(340);
@@ -91,7 +98,7 @@ public final class LinkWindow {
         HBox.setHgrow(left, Priority.ALWAYS);
         var bottom = new HBox(new Region(), altLink);
         HBox.setHgrow(bottom.getChildren().get(0), Priority.ALWAYS);
-        var cardBox = new VBox(26, card, bottom);
+        var cardBox = new VBox(26, trouble, card, bottom);
         cardBox.setMaxWidth(880);
         cardBox.setMaxHeight(Region.USE_PREF_SIZE);
         var center = new StackPane(cardBox);
@@ -168,6 +175,7 @@ public final class LinkWindow {
     void tick() {
         var s = hub.status();
         if (Boolean.TRUE.equals(s.get("loggedIn"))) { stage.hide(); ChatWindow.show(hub); return; }
+        trouble.setText(s.get("problem") == null ? "" : String.valueOf(s.get("problem")));
         var payload = s.get("pendingQr") == null ? null : String.valueOf(s.get("pendingQr"));
         if (!Objects.equals(payload, shownQr)) {
             shownQr = payload;
@@ -176,10 +184,28 @@ public final class LinkWindow {
         var pair = s.get("pairCode") == null ? "" : String.valueOf(s.get("pairCode"));
         if (!pair.equals(shownCode)) {
             shownCode = pair;
-            code.setText(pair.length() == 8 ? pair.substring(0, 4) + "-" + pair.substring(4) : pair);
+            code.setText(grouped(pair));
             if (byPhone) render();
         }
-        if (!byPhone && payload == null && System.currentTimeMillis() - qrAskedAt > 30_000 && Boolean.TRUE.equals(s.get("connectorAlive"))) newQr();
+        if (!pair.isEmpty()) codeAskedAt = 0;
+        else if (codeAskedAt > 0 && System.currentTimeMillis() - codeAskedAt > CODE_WAIT_MS) {
+            codeAskedAt = 0;
+            Log.warn("link window: no pairing code " + CODE_WAIT_MS / 1000 + " s after asking");
+            said.setText("No code arrived from WhatsApp. Check the number (country code first) and press Enter to try again.");
+        }
+        if (!byPhone && payload == null && s.get("problem") == null && System.currentTimeMillis() - qrAskedAt > 30_000 && Boolean.TRUE.equals(s.get("connectorAlive"))) newQr();
+    }
+
+    /** The code as WhatsApp shows it: eight characters as two groups of four. */
+    static String grouped(String pair) {
+        return pair.length() == 8 ? pair.substring(0, 4) + "-" + pair.substring(4) : pair;
+    }
+
+    /** Never narrower than its text: a Label's own minimum is an ellipsis, and the wrapping steps beside it took the rest. */
+    static Label codeLabel() {
+        var l = label("", "code-text");
+        l.setMinWidth(Region.USE_PREF_SIZE);
+        return l;
     }
 
     Node qrView(String payload) {
@@ -197,6 +223,8 @@ public final class LinkWindow {
         var number = phone.getText().replaceAll("[^0-9]", "");
         if (number.isBlank()) { said.setText("Type the phone number first, with the country code."); return; }
         said.setText("Asking WhatsApp for a code for +" + number + " …");
+        codeAskedAt = System.currentTimeMillis();
+        Log.info("link window: asking for a pairing code");
         ask("pair.code", Map.of("phone", number, "notify", true), () -> said.setText(""));
     }
 
@@ -205,11 +233,19 @@ public final class LinkWindow {
             try {
                 var reply = hub.connector.call(cmd, args, 60);
                 if (reply.get("ok").getAsBoolean()) Platform.runLater(then);
-                else Platform.runLater(() -> said.setText("WhatsApp refused: " + reply.get("error").getAsString()));
+                else failed(cmd, "WhatsApp refused: " + reply.get("error").getAsString());
             } catch (Exception e) {
                 Log.error(cmd + " failed", e);
-                Platform.runLater(() -> said.setText(cmd + " failed: " + e.getMessage()));
+                failed(cmd, e.getCause() instanceof TimeoutException
+                        ? "WhatsApp did not answer within 60 seconds. Check the internet connection."
+                        : "Could not ask WhatsApp: " + e.getMessage() + ".");
             }
         });
+    }
+
+    void failed(String cmd, String why) {
+        Log.warn(cmd + ": " + why);
+        var again = "pair.code".equals(cmd) ? "Press Enter to try again." : "Press F4 to try again.";
+        Platform.runLater(() -> { codeAskedAt = 0; said.setText(why + "  " + again); });
     }
 }
