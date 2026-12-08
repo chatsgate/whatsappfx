@@ -60,6 +60,8 @@ public final class IndexDb {
             database = factory.exists() ? factory.open() : factory.create();
             InitDoc.initDocTypes(database,
                     WaMessage.TYPEDEF, WaChat.TYPEDEF, WaContact.TYPEDEF, WaJob.TYPEDEF);
+            // the pages of one chat, newest first; built once on an existing index (some seconds on a very large one)
+            database.command("sql", "create index if not exists on WaMessage (chat, ts) notunique");
             up.set(true);
         } catch (Exception e) {
             throw new IllegalStateException("could not open the index at " + path, e);

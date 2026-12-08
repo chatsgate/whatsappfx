@@ -138,6 +138,7 @@ public final class App extends Application {
         hub.onCallSession = s -> { var who = CallOps.nameOf(hub, s.chat()); Platform.runLater(() -> CallWindow.show(hub, who, s)); };
         hub.testNoticeHook = kind -> Platform.runLater(() -> { if ("call".equals(kind)) Tray.testCall(hub); else Tray.testMessage(hub); });
         chatsgate.whatsappfx.daemon.CallVocabulary.warm(hub);
+        Thread.ofVirtual().name("wa-warm").start(() -> hub.media.stats()); // the first attachment count takes seconds on a large account
         Live.install(hub, (title, text, chat) -> {
             chatsgate.whatsappfx.ui.notify.Notices.message(hub, title, text, chat);
             Sound.chime();

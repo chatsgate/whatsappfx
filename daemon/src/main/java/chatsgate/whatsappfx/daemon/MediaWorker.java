@@ -38,7 +38,7 @@ public final class MediaWorker {
     private final LinkedBlockingQueue<MediaTask> queue = new LinkedBlockingQueue<>();
 
     /**
-     * The last tally read off the index, and null whenever it is stale.
+     * The last tally read off the index; {@link #tallyAt} is {@code STALE} once a write has outdated it.
      *
      * <p>Recomputing it on demand is what made an idle app expensive. The tally is a grouped count over
      * every WaMessage row &mdash; no index covers it, so it is a full scan, about 20 ms and some five
@@ -50,6 +50,7 @@ public final class MediaWorker {
      */
     private volatile Map<String, Object> tally;
     private volatile long tallyAt;
+    private static final long STALE = Long.MIN_VALUE;
 
     private final AtomicLong done = new AtomicLong(), failed = new AtomicLong(),
             expired = new AtomicLong(), oversize = new AtomicLong();
@@ -64,7 +65,7 @@ public final class MediaWorker {
         var media = Json.obj(msg, "media");
         if (media == null) return;
         // A row that has just appeared with an attachment on it changes the not-fetched count.
-        tally = null;
+        tallyAt = STALE;
         var chat = Json.str(msg, "chat");
         if (chat == null) return;
         // Our own send names the local file it uploaded from. Filing that copy onto the shared drive
@@ -148,7 +149,7 @@ public final class MediaWorker {
         for (var r : stale) {
             markState(String.valueOf(r.get("chat")), String.valueOf(r.get("msgId")), "none");
         }
-        tally = null;
+        tallyAt = STALE;
         return stale.size();
     }
 
@@ -304,7 +305,7 @@ public final class MediaWorker {
                 .set(WaMessage.$localPath, path)
                 .set(WaMessage.$localSha256, sha)
                 .save());
-        tally = null;
+        tallyAt = STALE;
     }
 
     /** State alone, so recording that a row is queued cannot erase where an earlier attempt filed it. */
@@ -314,7 +315,7 @@ public final class MediaWorker {
                 .key(WaMessage.$key, WaMessage.keyOf(hub.account, chat, msgId))
                 .set(WaMessage.$mediaState, state)
                 .save());
-        tally = null;
+        tallyAt = STALE;
     }
 
     /**
@@ -340,7 +341,7 @@ public final class MediaWorker {
     /**
      * The cached tally, recomputed when a write here invalidated it or when the last one is a minute
      * old. The age backstop is insurance rather than the mechanism: every path in this class that
-     * changes a media state clears the cache, and so does ingest of a message that carries an
+     * changes a media state marks the cache stale, and so does ingest of a message that carries an
      * attachment, but a count that is only ever right because every future writer remembered to say so
      * is a count that goes quietly wrong. A minute is far too rare to matter and far too soon to
      * mislead.
@@ -348,7 +349,14 @@ public final class MediaWorker {
     private Map<String, Object> tally() {
         var cached = tally;
         var now = System.nanoTime();
-        if (cached != null && now - tallyAt < MAX_TALLY_AGE_NANOS) return cached;
+        if (cached != null) {
+            // status() is asked on the UI thread: a stale count is returned at once and recounted behind it
+            if (tallyAt == STALE || now - tallyAt >= MAX_TALLY_AGE_NANOS) {
+                tallyAt = now;
+                Thread.ofVirtual().name("wa-media-tally").start(() -> tally = Queries.mediaTally(hub.index.db(), hub.account));
+            }
+            return cached;
+        }
         var fresh = Queries.mediaTally(hub.index.db(), hub.account);
         tallyAt = now;
         tally = fresh;

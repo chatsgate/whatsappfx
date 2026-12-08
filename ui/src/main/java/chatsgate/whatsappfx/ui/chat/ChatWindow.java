@@ -302,6 +302,7 @@ public final class ChatWindow {
      */
     void live(String chat) {
         if (chat.equals(pane.jid)) openChanged = true;
+        list.changed.add(chat);
         if (liveDue) return;
         liveDue = true;
         CompletableFuture.delayedExecutor(700, TimeUnit.MILLISECONDS).execute(() -> Platform.runLater(() -> {

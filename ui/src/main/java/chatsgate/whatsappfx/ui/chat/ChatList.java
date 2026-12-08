@@ -24,11 +24,15 @@ final class ChatList {
         view.setPrefWidth(380);
     }
 
+    /** Chats a message or call arrived in since the last reload: their last line is read again. */
+    final java.util.Set<String> changed = new java.util.HashSet<>();
+
     /** Keeps the selected chat selected across a reload. */
     void show(List<ChatRow> all) {
         var keep = selected();
         if (started != null && all.stream().anyMatch(r -> r.jid.equals(started.jid))) started = null;
         if (started != null) { all = new ArrayList<>(all); all.addFirst(started); }
+        keepSnippets(all);
         rows.setAll(all);
         if (keep != null) select(keep.jid);
         else if (!shown.isEmpty()) view.getSelectionModel().select(0);
@@ -41,6 +45,19 @@ final class ChatList {
         if (started != null) rows.remove(started);
         started = row;
         rows.addFirst(row);
+    }
+
+    /** A reloaded row keeps the line already read, and is not read again unless its chat changed. */
+    private void keepSnippets(List<ChatRow> all) {
+        var old = new java.util.HashMap<String, ChatRow>();
+        for (var r : rows) old.put(r.jid, r);
+        for (var r : all) {
+            var was = old.get(r.jid);
+            if (was == null) continue;
+            r.snippet = was.snippet;
+            r.asked = was.snippet != null && was.lastTs == r.lastTs && !changed.contains(r.jid);
+        }
+        changed.clear();
     }
 
     void select(String jid) {

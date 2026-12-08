@@ -48,7 +48,7 @@ public final class Queries {
      * Conversations, most recent first.
      *
      * <p>Recency and counts are derived from the messages rather than read off the chat record: the
-     * conversation records history sync sends arrive with a zero timestamp. Two grouped passes do the
+     * conversation records history sync sends arrive with a zero timestamp. One pass, kept in memory ({@link ChatTallies}), does the
      * whole job, which also replaces three per-chat queries each — 630 of them on this index.
      *
      * <p>A chat that holds messages but never got a conversation record — the self chat and
@@ -57,24 +57,8 @@ public final class Queries {
      */
     public static List<Map<String, Object>> chats(Database db, String account, String contains, int limit) {
         var a = esc(account);
-        var newest = new HashMap<String, Long>();
-        var counts = new HashMap<String, Long>();
-        var numbers = new HashMap<String, String>();
-        for (var r : Sql.all(db, "select chat, max(ts) as newest, count(*) as n, max(chatPn) as pn from WaMessage"
-                + " where account = '" + a + "' group by chat")) {
-            var jid = str(r.get("chat"));
-            if (jid == null) continue;
-            newest.put(jid, num(r.get("newest")));
-            counts.put(jid, num(r.get("n")));
-            if (r.get("pn") != null) numbers.put(jid, str(r.get("pn")));
-        }
-        var attachments = new HashMap<String, Long>();
-        for (var r : Sql.all(db, "select chat, count(*) as n from WaMessage where account = '" + a
-                + "' and mediaKind is not null group by chat")) {
-            attachments.put(str(r.get("chat")), num(r.get("n")));
-        }
-
-        var names = contactNames(db, account);
+        var tallies = ChatTallies.of(db).chats(db, account);
+        var names = ChatTallies.of(db).names(db, account);
         var order = new LinkedHashSet<String>();
         var records = new LinkedHashMap<String, Map<String, Object>>();
         for (var c : Sql.all(db, "select from WaChat where account = '" + a + "'")) {
@@ -83,14 +67,15 @@ public final class Queries {
             records.put(jid, c);
             order.add(jid);
         }
-        order.addAll(newest.keySet());
+        order.addAll(tallies.keySet());
 
         var out = new ArrayList<Map<String, Object>>();
         for (var jid : order) {
             var c = records.get(jid);
+            var t = tallies.getOrDefault(jid, new Tally());
             var pn = c == null ? null : str(c.get("pn"));
             // a LID chat whose record has no number: its messages carry it
-            if ((pn == null || pn.isBlank()) && jid.endsWith("@lid")) pn = numbers.get(jid);
+            if ((pn == null || pn.isBlank()) && jid.endsWith("@lid")) pn = t.pn;
             var name = displayName(c, jid, pn, names);
             if (contains != null && !matches(Search.of(contains), jid, name, pn)) continue;
             var m = new LinkedHashMap<String, Object>();
@@ -98,15 +83,15 @@ public final class Queries {
             m.put("name", name);
             m.put("pn", pn);
             m.put("isGroup", c == null ? jid.endsWith("@g.us") : c.get("isGroup"));
-            m.put("lastMsgTs", newest.get(jid));
+            m.put("lastMsgTs", t.newest == 0 ? null : t.newest);
             // Through the same table the query verb reads, so this rename cannot become a second,
             // divergent opinion about what a chat listing calls WaChat.unreadCount.
             m.put(Columns.printedName(WaChat.__, WaChat.$unreadCount.name()),
                     c == null ? null : c.get(WaChat.$unreadCount.name()));
             m.put("mediaVisibility", c == null ? null : c.get("mediaVisibility"));
             m.put("mediaPolicy", c == null || c.get("mediaPolicy") == null ? "inherit" : c.get("mediaPolicy"));
-            m.put("messages", counts.getOrDefault(jid, 0L));
-            m.put("attachments", attachments.getOrDefault(jid, 0L));
+            m.put("messages", t.messages);
+            m.put("attachments", t.attachments);
             m.put("known", c != null);
             out.add(m);
         }
@@ -128,21 +113,9 @@ public final class Queries {
         return null;
     }
 
-    /** One pass over the contact list instead of two index lookups per chat. */
-    private static Map<String, String> contactNames(Database db, String account) {
-        var out = new HashMap<String, String>();
-        for (var c : Sql.all(db, "select from WaContact where account = '" + esc(account) + "'")) {
-            var jid = str(c.get("jid"));
-            if (jid == null) continue;
-            var best = best(c);
-            if (best != null) out.put(jid, best);
-        }
-        return out;
-    }
-
-    private static String best(Map<String, Object> contact) {
+    static String best(java.util.function.Function<String, String> field) {
         for (var f : new String[]{"fullName", "businessName", "pushName", "firstName"}) {
-            var v = str(contact.get(f));
+            var v = field.apply(f);
             // the name a person gave themselves is shown with a tilde, as WhatsApp does, so it is not mistaken for a saved one
             if (v != null && !v.isBlank()) return f.equals("pushName") ? "~" + v.strip().replaceFirst("^~", "") : v;
         }
@@ -153,7 +126,8 @@ public final class Queries {
                                                      String contains, Long before, int limit) {
         var sql = new StringBuilder("select from WaMessage where account = '").append(esc(account)).append('\'');
         if (chat != null) sql.append(" and chat = '").append(esc(chat)).append('\'');
-        if (before != null) sql.append(" and ts < ").append(before);
+        // a bound on ts, even an open one, makes the engine walk the (chat, ts) index in order instead of sorting the whole chat
+        if (before != null || chat != null) sql.append(" and ts < ").append(before != null ? before : Long.MAX_VALUE);
         if (contains != null) sql.append(" and text ilike '%").append(esc(contains)).append("%'");
         sql.append(" order by ts desc");
         return rows(db, sql.toString(), limit);
@@ -182,7 +156,7 @@ public final class Queries {
         var out = new ArrayList<Map<String, Object>>();
         for (var c : Sql.all(db, "select from WaContact where account = '" + esc(account) + "'")) {
             var jid = str(c.get("jid"));
-            var name = best(c);
+            var name = best(f -> str(c.get(f)));
             if (contains != null && !matches(Search.of(contains), jid, name, null)) continue;
             var m = new LinkedHashMap<String, Object>();
             m.put("jid", jid);
