@@ -1,5 +1,6 @@
 package chatsgate.whatsappfx.ui;
 
+import chatsgate.whatsappfx.core.Config;
 import chatsgate.whatsappfx.daemon.transcribe.KeyFiles;
 import chatsgate.whatsappfx.daemon.transcribe.KeyTest;
 import javafx.application.Platform;
@@ -43,9 +44,14 @@ final class CallsSection {
         rows.add(SettingsWindow.clickable(row("Calls on this " + chatsgate.whatsappfx.wire.Os.DEVICE, (live ? "On: one-to-one voice calls ring here, F7 on the call card answers, F7 in a chat calls. Group and video calls stay on the phone."
                 : "Off: every call is left to the phone, and this " + chatsgate.whatsappfx.wire.Os.DEVICE + " sends nothing for calls.") + (forced ? " Set by WHATSAPPFX_CALLS for this run." : " A change takes effect when WhatsappFx starts again."),
                 toggle(live, () -> calls(w, live)), !live), () -> calls(w, live)));
-        rows.add(SettingsWindow.clickable(row("Live transcription", (c.callTranscription() ? "On for every call answered or placed here" : "Off; F6 in a call window still turns it on for that call")
-                + ". The audio of both sides goes to Deepgram for the live text and each sentence to Groq for a second pass, with the names below so they are spelled right" + (c.transcriptionVerbatim() ? " (used only where it says nearly the same words; transcriptionVerbatim in the settings file)" : "") + ". The text is kept in the transcripts folder and beside the recording. Laws in many places require telling the other person.",
-                toggle(c.callTranscription(), () -> flip(w, () -> c.callTranscription(!c.callTranscription()))), false), () -> flip(w, () -> c.callTranscription(!c.callTranscription()))));
+        var after = c.transcribeAfter();
+        rows.add(SettingsWindow.clickable(row("Transcription: " + (!c.callTranscription() ? "off" : after ? "after the call" : "live"),
+                (!c.callTranscription() ? "Off; F6 in a call window still turns live transcription on for that call. F3 (or a click) goes to live, then after the call, then off."
+                : after ? "After the call: nothing appears during the call; when it ends, the recording is transcribed sentence by sentence by Groq and the transcript is saved with it. The call is recorded for this even when Call recording is off, and that copy is then removed. F6 in a call window still turns live transcription on for that call. F3 (or a click) goes to off."
+                : "Live: the words appear in the call window as they are spoken, for every call answered or placed here. F3 (or a click) goes to after the call.")
+                + (after ? "" : " The audio of both sides goes to Deepgram for the live text and each sentence to Groq for a second pass, with the names below so they are spelled right" + (c.transcriptionVerbatim() ? " (used only where it says nearly the same words; transcriptionVerbatim in the settings file)" : "") + ".")
+                + " The text is kept in the transcripts folder and beside the recording. Laws in many places require telling the other person.",
+                toggle(c.callTranscription(), () -> flip(w, () -> cycle(c))), false), () -> flip(w, () -> cycle(c))));
         rows.add(SettingsWindow.clickable(row("Call recording", (c.callAudioRecord() ? "On" : "Off") + ": both voices of every call answered or placed here, filed with the chat's attachments next to the transcript, whether or not it is transcribed. 'whatsappcli call-audio delete' removes recordings later; transcripts stay. Laws in many places require telling the other person.",
                 toggle(c.callAudioRecord(), () -> flip(w, () -> c.callAudioRecord(!c.callAudioRecord()))), false), () -> flip(w, () -> c.callAudioRecord(!c.callAudioRecord()))));
         rows.add(SettingsWindow.clickable(row("Correct transcripts by hand", (c.transcriptCorrections() ? "On" : "Off") + ": F7 in the call window lets you fix the words of a line; the machine's own text is kept beside yours.",
@@ -63,7 +69,7 @@ final class CallsSection {
         }
         rows.add(SettingsWindow.clickable(row("Keys folder", KeyFiles.folder(c) + ". The speechfx key files every speech tool of this " + chatsgate.whatsappfx.wire.Os.DEVICE + " shares. F9 opens speechfx's key manager on them: add a key, switch one off or on, remove one; a key is never shown.", null, false), () -> manageKeys(w)));
         acts.add(new SettingsWindow.Act(KeyCode.F2, "Calls on/off", () -> calls(w, live)));
-        acts.add(new SettingsWindow.Act(KeyCode.F3, "Transcription on/off", () -> flip(w, () -> c.callTranscription(!c.callTranscription()))));
+        acts.add(new SettingsWindow.Act(KeyCode.F3, "Transcription: off / live / after", () -> flip(w, () -> cycle(c))));
         acts.add(new SettingsWindow.Act(KeyCode.F4, "Recording on/off", () -> flip(w, () -> c.callAudioRecord(!c.callAudioRecord()))));
         acts.add(new SettingsWindow.Act(KeyCode.F5, "Corrections on/off", () -> flip(w, () -> c.transcriptCorrections(!c.transcriptCorrections()))));
         acts.add(new SettingsWindow.Act(KeyCode.F6, "Language", () -> language(w)));
@@ -79,6 +85,15 @@ final class CallsSection {
             w.refresh();
         });
         if (failed != null) w.say(failed);
+    }
+
+    /** Off goes to live, live to after the call, after the call to off; takes effect with the next call. */
+    static void cycle(Config c) {
+        if (!c.callTranscription()) {
+            c.transcriptionWhen("live");
+            c.callTranscription(true);
+        } else if (c.transcriptionWhen().equals("live")) c.transcriptionWhen("after");
+        else c.callTranscription(false);
     }
 
     static void flip(SettingsWindow w, Runnable change) {

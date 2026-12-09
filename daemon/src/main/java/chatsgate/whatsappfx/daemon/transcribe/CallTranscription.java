@@ -19,6 +19,14 @@ import module java.base;
  */
 public final class CallTranscription {
 
+    /** Calls that were transcribed live (even for a moment): the transcript after the call (see {@link AfterCall}) is not made for them. */
+    static final Set<String> LIVE = ConcurrentHashMap.newKeySet();
+
+    static String key(String callId, String chat) { return callId + "|" + chat; }
+
+    /** True once, when the call was transcribed live in this run; forgets it. */
+    public static boolean takeLive(String callId, String chat) { return LIVE.remove(key(callId, chat)); }
+
     final CallSession session;
     final String contact;
     final Consumer<TranscriptLine> sink;
@@ -59,7 +67,7 @@ public final class CallTranscription {
         this.engines = engines;
         this.done = session.phase().live() ? LiveCalls.finishing("transcript of " + session.callId()) : () -> { };
         session.onChange(s -> { if (s.phase() == CallPhase.ENDED) end(); });
-        if (config.callTranscription()) start();
+        if (config.callTranscription() && !config.transcriptionWhen().equals("after")) start();
     }
 
     /** A line came: once it is final (or enhanced) the file on disk is brought up to date, off the engines' threads. */
@@ -135,6 +143,7 @@ public final class CallTranscription {
     public synchronized void begin(Engines e) {
         if (on() || ended) return;
         current = e;
+        LIVE.add(key(session.callId(), session.chat()));
         transcriber = new Transcriber(e, contact, sink, clock, ids);
         session.addTap(transcriber);
         Log.info("call " + session.callId() + ": transcribing, " + transcriber.state());

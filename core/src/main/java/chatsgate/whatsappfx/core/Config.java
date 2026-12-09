@@ -79,6 +79,13 @@ public final class Config {
      * the data folder. Recording laws in many places require telling the other person. F6 in the call window turns it on or off for that call.
      */
     boolean callTranscription = true;
+    /**
+     * When a call is transcribed: "live" (the default: the words appear in the call window as they are spoken) or "after" (nothing
+     * during the call; once it ends the recording is transcribed, sentence by sentence by Groq's Whisper, or by the local engine, and
+     * the transcript is saved the same way). After the call uses the call's own recording, which is made for it even when Call
+     * recording is off, and then removed. F6 in the call window still turns live transcription on for that call.
+     */
+    String transcriptionWhen = "live";
     /** "deepgram": Deepgram live, Groq's Whisper for each sentence, the local engine when they fail. "local": only the engine on this PC. */
     String transcriptionProvider = "deepgram";
     /** The second pass by Groq; off keeps Deepgram's text. */
@@ -205,6 +212,11 @@ public final class Config {
     }
     public String callMicrophone() { return callMicrophone == null ? "" : callMicrophone.strip(); }
     public boolean callTranscription() { return callTranscription; }
+    /** "live" or "after" (see {@code transcriptionWhen}); WHATSAPPFX_STT_WHEN wins. */
+    public String transcriptionWhen() { return "after".equalsIgnoreCase(pick("WHATSAPPFX_STT_WHEN", transcriptionWhen)) ? "after" : "live"; }
+    /** Transcription is on and waits for the end of the call. */
+    public boolean transcribeAfter() { return callTranscription && transcriptionWhen().equals("after"); }
+    public synchronized void transcriptionWhen(String v) { transcriptionWhen = "after".equalsIgnoreCase(v) ? "after" : "live"; save(); }
     public String transcriptionProvider() { return "local".equalsIgnoreCase(pick("WHATSAPPFX_STT_PROVIDER", transcriptionProvider)) ? "local" : "deepgram"; }
     public boolean transcriptionEnhance() { return transcriptionEnhance; }
     public boolean transcriptionVerbatim() { return transcriptionVerbatim; }

@@ -11,6 +11,8 @@ import chatsgate.whatsappfx.daemon.record.CallFiling;
 import chatsgate.whatsappfx.daemon.record.CallRecorder;
 import chatsgate.whatsappfx.daemon.record.Orphans;
 import chatsgate.whatsappfx.daemon.record.Recordings;
+import chatsgate.whatsappfx.daemon.transcribe.AfterCall;
+import chatsgate.whatsappfx.daemon.transcribe.CallTranscription;
 import com.google.gson.JsonObject;
 
 import module java.base;
@@ -29,15 +31,26 @@ public final class CallRecords {
     public static void started(Hub hub, CallSession s) {
         var contact = CallOps.nameOf(hub, s.chat());
         var rec = Recordings.begin(hub.account, s.chat(), hub.media.chatName(s.chat()), contact, s.callId(), mediaRoot(hub, s), hub.driveFolder());
-        if (!hub.config.callAudioRecord()) return;
+        // "after the call" (PRP 0023) transcribes the recording, so the call is recorded for it even when Call recording is off
+        var keep = hub.config.callAudioRecord();
+        var after = hub.config.transcribeAfter();
+        if (!keep && !after) return;
         var folder = folder();
         var wav = folder.resolve(rec.stem() + ".wav");
         // the record goes down now, not only when the call is filed: a recording left behind by a stop can then be filed at the next start
-        Recordings.save(folder, rec.local(wav.toString()));
+        if (keep) Recordings.save(folder, rec.local(wav.toString()));
         var done = LiveCalls.finishing("recording of " + s.callId());
         CallRecorder.attach(s, wav, seconds -> {
             try {
-                CallFiling.file(rec, folder, wav, seconds, hub.config.callAudioKeepLocal(), hub.ingest::message);
+                // not when the transcript was made live (F6 in the call window) or when nobody spoke
+                if (after && seconds >= 0.5 && !CallTranscription.takeLive(s.callId(), s.chat())) {
+                    var md = AfterCall.run(hub.config, wav, contact, s.callId(), CallVocabulary.frequent(hub));
+                    if (md != null) Recordings.transcriptSaved(folder, s.callId(), s.chat(), md);
+                }
+                if (keep) CallFiling.file(rec, folder, wav, seconds, hub.config.callAudioKeepLocal(), hub.ingest::message);
+                else Files.deleteIfExists(wav);
+            } catch (IOException e) {
+                Log.warn("call " + s.callId() + ": temporary recording not removed: " + e.getMessage());
             } finally {
                 done.run();
             }
