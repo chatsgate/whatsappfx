@@ -23,6 +23,7 @@ final class Dock {
 
     static void install() {
         if (!Os.MAC) return;
+        glass();
         try {
             if (Taskbar.isTaskbarSupported() && Taskbar.getTaskbar().isSupported(Taskbar.Feature.ICON_IMAGE))
                 try (var in = Dock.class.getResourceAsStream("whatsappfx-256.png")) { Taskbar.getTaskbar().setIconImage(javax.imageio.ImageIO.read(in)); }
@@ -42,6 +43,44 @@ final class Dock {
             }
         } catch (Throwable t) {
             Log.warn("Dock integration not set up: " + t);
+        }
+    }
+
+    /**
+     * FX thread. On the Mac runner AWT's events never came (a reopen sent with osascript logged nothing): JavaFX's Glass owns the
+     * application delegate. Glass itself is told when the app becomes active, which a Dock click on an app in the background does, so
+     * its handler is wrapped: every call goes on to the one JavaFX set, and becoming active also reveals the chats.
+     */
+    private static void glass() {
+        try {
+            var app = com.sun.glass.ui.Application.GetApplication();
+            var was = app == null ? null : app.getEventHandler();
+            if (was == null) {
+                Log.warn("Dock: no Glass handler to listen through");
+                return;
+            }
+            app.setEventHandler(new com.sun.glass.ui.Application.EventHandler() {
+                @Override public void handleWillFinishLaunchingAction(com.sun.glass.ui.Application a, long t) { was.handleWillFinishLaunchingAction(a, t); }
+                @Override public void handleDidFinishLaunchingAction(com.sun.glass.ui.Application a, long t) { was.handleDidFinishLaunchingAction(a, t); }
+                @Override public void handleWillBecomeActiveAction(com.sun.glass.ui.Application a, long t) { was.handleWillBecomeActiveAction(a, t); }
+                @Override public void handleDidBecomeActiveAction(com.sun.glass.ui.Application a, long t) {
+                    was.handleDidBecomeActiveAction(a, t);
+                    Platform.runLater(() -> reveal("became active"));
+                }
+                @Override public void handleWillResignActiveAction(com.sun.glass.ui.Application a, long t) { was.handleWillResignActiveAction(a, t); }
+                @Override public void handleDidResignActiveAction(com.sun.glass.ui.Application a, long t) { was.handleDidResignActiveAction(a, t); }
+                @Override public void handleDidReceiveMemoryWarning(com.sun.glass.ui.Application a, long t) { was.handleDidReceiveMemoryWarning(a, t); }
+                @Override public void handleWillHideAction(com.sun.glass.ui.Application a, long t) { was.handleWillHideAction(a, t); }
+                @Override public void handleDidHideAction(com.sun.glass.ui.Application a, long t) { was.handleDidHideAction(a, t); }
+                @Override public void handleWillUnhideAction(com.sun.glass.ui.Application a, long t) { was.handleWillUnhideAction(a, t); }
+                @Override public void handleDidUnhideAction(com.sun.glass.ui.Application a, long t) { was.handleDidUnhideAction(a, t); }
+                @Override public void handleOpenFilesAction(com.sun.glass.ui.Application a, long t, String[] files) { was.handleOpenFilesAction(a, t, files); }
+                @Override public void handleQuitAction(com.sun.glass.ui.Application a, long t) { was.handleQuitAction(a, t); }
+                @Override public void handlePreferencesChanged(java.util.Map<String, Object> p) { was.handlePreferencesChanged(p); }
+            });
+            Log.info("Dock: listening through Glass for the app becoming active");
+        } catch (Throwable t) {
+            Log.warn("Dock: Glass hook not set up: " + t);
         }
     }
 

@@ -95,14 +95,18 @@ CLI show --all > /dev/null 2>&1; sleep 4; shot 02-chats-windows
 
 # a second launch from the terminal hands over to the running app (PRP 0022): it must end at once and the app must have been asked to show
 N0=$(grep -c "show asked" "$WHATSAPPFX_HOME/wa.log")
-timeout 20 "$BIN/whatsappfx" > "$OUT/second-launch.txt" 2>&1; check "a second launch ends by itself (exit $?)" $?
+# macOS has no GNU timeout (it gave exit 127 and the launch never ran): perl's alarm limits it to 20 s
+perl -e 'alarm shift; exec @ARGV' 20 "$BIN/whatsappfx" > "$OUT/second-launch.txt" 2>&1; check "a second launch ends by itself (exit $?)" $?
 sleep 2; N1=$(grep -c "show asked" "$WHATSAPPFX_HOME/wa.log"); [ "$N1" -gt "$N0" ]; check "the running app was asked to show (wa.log)" $?
 pgrep -x whatsappfx | wc -l | grep -q '^ *1$'; check "still one whatsappfx process after the second launch" $?
 shot 02b-after-second-launch
 # the Dock click: macOS sends the running app a 'reopen' event, which osascript can send too
 N0=$(grep -c "Dock: " "$WHATSAPPFX_HOME/wa.log")
 osascript -e 'tell application "WhatsappFx" to reopen' > "$OUT/reopen.txt" 2>&1; cat "$OUT/reopen.txt"
-sleep 3; N1=$(grep -c "Dock: " "$WHATSAPPFX_HOME/wa.log"); [ "$N1" -gt "$N0" ]; check "the app got the reopen event (wa.log: Dock: ...)" $?
+# a Dock click on an app in the background makes it active: another app to the front first, then WhatsappFx, as a click would
+osascript -e 'tell application "Finder" to activate' > /dev/null 2>&1; sleep 1
+osascript -e 'tell application "WhatsappFx" to activate' >> "$OUT/reopen.txt" 2>&1
+sleep 3; N1=$(grep -c "Dock: " "$WHATSAPPFX_HOME/wa.log"); [ "$N1" -gt "$N0" ]; check "the app saw the Dock click (became active; wa.log: Dock: ...)" $?
 grep "Dock: " "$WHATSAPPFX_HOME/wa.log" | tail -3
 shot 02c-after-reopen
 CLI --account work show --window settings > /dev/null 2>&1; sleep 3; shot 03-settings
