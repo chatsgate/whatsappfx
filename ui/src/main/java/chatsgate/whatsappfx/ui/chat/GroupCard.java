@@ -76,7 +76,7 @@ final class GroupCard {
                 setText(empty || m == null ? null : m.shown());
             }
         });
-        number.setPromptText("Phone number with country code, e.g. 447700900123");
+        number.setPromptText("Phone number with its country code, digits only");
         HBox.setHgrow(number, Priority.ALWAYS);
         add.setFocusTraversable(false);
         remove.setFocusTraversable(false);
