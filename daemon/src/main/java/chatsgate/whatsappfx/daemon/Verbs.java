@@ -91,6 +91,7 @@ public final class Verbs {
         });
 
         open(app, "show", (hub, b) -> {
+            Log.info("show asked (a second launch or whatsappcli show)");
             if (Boolean.TRUE.equals(Json.bool(b, "all"))) {
                 accounts.all().forEach(h -> { var s = h.showHook; if (s != null) s.run(); });
                 return Map.of("shown", true, "all", accounts.count());

@@ -92,6 +92,19 @@ grep -q "whatsappcli" "$OUT/access.log"; check "access.log names whatsappcli as 
 
 # windows
 CLI show --all > /dev/null 2>&1; sleep 4; shot 02-chats-windows
+
+# a second launch from the terminal hands over to the running app (PRP 0022): it must end at once and the app must have been asked to show
+N0=$(grep -c "show asked" "$WHATSAPPFX_HOME/wa.log")
+timeout 20 "$BIN/whatsappfx" > "$OUT/second-launch.txt" 2>&1; check "a second launch ends by itself (exit $?)" $?
+sleep 2; N1=$(grep -c "show asked" "$WHATSAPPFX_HOME/wa.log"); [ "$N1" -gt "$N0" ]; check "the running app was asked to show (wa.log)" $?
+pgrep -x whatsappfx | wc -l | grep -q '^ *1$'; check "still one whatsappfx process after the second launch" $?
+shot 02b-after-second-launch
+# the Dock click: macOS sends the running app a 'reopen' event, which osascript can send too
+N0=$(grep -c "Dock: " "$WHATSAPPFX_HOME/wa.log")
+osascript -e 'tell application "WhatsappFx" to reopen' > "$OUT/reopen.txt" 2>&1; cat "$OUT/reopen.txt"
+sleep 3; N1=$(grep -c "Dock: " "$WHATSAPPFX_HOME/wa.log"); [ "$N1" -gt "$N0" ]; check "the app got the reopen event (wa.log: Dock: ...)" $?
+grep "Dock: " "$WHATSAPPFX_HOME/wa.log" | tail -3
+shot 02c-after-reopen
 CLI --account work show --window settings > /dev/null 2>&1; sleep 3; shot 03-settings
 sleep 22; shot 04-link-windows
 CLI notify-test > /dev/null 2>&1; sleep 3; shot 05-notification-card
@@ -141,7 +154,9 @@ CLI --account "Old phone" media --state done > "$OUT/import-media.txt" 2>&1; gre
 CLI --account "Old phone" show > /dev/null 2>&1; sleep 4; shot 07-archive
 
 cp "$WHATSAPPFX_HOME/wa.log" "$OUT/wa-final.log" 2>/dev/null
-CLI quit > /dev/null 2>&1; gone; check "quit stops the app" $?
+T0=$(date +%s); CLI quit > /dev/null 2>&1; gone; check "quit stops the app" $?
+T1=$(date +%s); [ $((T1-T0)) -le 8 ]; check "quit took $((T1-T0)) s (8 at most; the old watchdog needed 10)" $?
+grep -q "did not finish in 10s" "$WHATSAPPFX_HOME/wa.log"; [ $? -ne 0 ]; check "the quit watchdog did not have to halt it" $?
 
 "$BIN/whatsappfx" uninstall > "$OUT/uninstall.txt" 2>&1; check "whatsappfx uninstall" $?
 cat "$OUT/uninstall.txt"

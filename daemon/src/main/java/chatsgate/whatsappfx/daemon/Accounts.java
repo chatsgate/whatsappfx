@@ -33,6 +33,12 @@ public final class Accounts {
     /** Asked for by a second launch of the app (verb {@code show} naming no number): the UI offers the numbers. */
     public volatile Runnable showHook;
 
+    /** How long a quit waits for JavaFX's stop() to begin before shutting down by itself. */
+    static final long FX_STOP_GRACE_MS = 3_000;
+
+    /** Set by the app's stop() when it begins: the shutdown is then in its hands and requestQuit does not repeat it. */
+    public volatile boolean fxStopping;
+
     private volatile long openUntil;
     /** The UI sets this: told whenever wallet open mode is turned on or off. */
     public volatile Runnable onWalletOpen;
@@ -193,6 +199,15 @@ public final class Accounts {
             startQuitWatchdog();
             if (hook != null) {
                 hook.run();
+                // The hook asks JavaFX to exit, whose stop() does the shutdown. When that has not even begun (the FX thread is stuck, or on a
+                // Mac the exit never reaches stop()), do the orderly part here rather than leave the process to the watchdog's ten seconds (PRP 0022).
+                try { Thread.sleep(FX_STOP_GRACE_MS); } catch (InterruptedException e) { Thread.currentThread().interrupt(); }
+                if (!fxStopping) {
+                    Log.warn("quit: JavaFX did not begin to stop in " + FX_STOP_GRACE_MS + " ms, shutting down directly");
+                    shutdown();
+                    Log.info("quit: halting");
+                    Runtime.getRuntime().halt(0);
+                }
             } else {
                 shutdown();
                 System.exit(0);

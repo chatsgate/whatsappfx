@@ -21,10 +21,15 @@ final class Memory {
         });
     }
 
+    /** FX thread: a window a person can see (not one of the tray menu's parked, invisible stages). */
+    static boolean anyShowing() {
+        return Window.getWindows().stream().anyMatch(w -> w.isShowing() && w.getOpacity() > 0 && w.getX() > -30000);
+    }
+
     /** Any thread. The tray menu's parked, invisible stages are not windows a person sees; a FX thread that does not answer counts as showing. */
     static boolean windowShowing() {
         var seen = new CompletableFuture<Boolean>();
-        Platform.runLater(() -> seen.complete(Window.getWindows().stream().anyMatch(w -> w.isShowing() && w.getOpacity() > 0 && w.getX() > -30000)));
+        Platform.runLater(() -> seen.complete(anyShowing()));
         try {
             return seen.get(5, TimeUnit.SECONDS);
         } catch (Exception e) {

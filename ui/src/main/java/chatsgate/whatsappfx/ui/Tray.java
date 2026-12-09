@@ -121,8 +121,14 @@ warn(which + "WhatsApp unlinked this " + chatsgate.whatsappfx.wire.Os.DEVICE, "N
 
     /** The same question without an icon to point at (a second launch of the app, or the app's own start): the middle of the screen. */
     public static void chooseCentred() {
+        Dock.front();
         var b = javafx.stage.Screen.getPrimary().getVisualBounds();
         choose(b.getMinX() + b.getWidth() / 2 + 150, b.getMinY() + b.getHeight() / 2 + 150);
+    }
+
+    /** FX thread: the tray's Quit, also for Cmd+Q; asks first when a call is on. */
+    static void quit() {
+        if (known != null) QuitAsk.quit(known);
     }
 
     public static void openAll() {
@@ -229,7 +235,11 @@ warn(which + "WhatsApp unlinked this " + chatsgate.whatsappfx.wire.Os.DEVICE, "N
         try {
             tray.menu.close();
             tray.chooser.close();
-            SystemTray.getSystemTray().remove(tray.icon);
+            // AWT's removal can wait on the main thread, which on a Mac is the thread this runs on: bounded, so the shutdown after it always runs (PRP 0022)
+            var icon = tray.icon;
+            var removing = Thread.ofPlatform().daemon().name("wa-tray-remove").start(() -> SystemTray.getSystemTray().remove(icon));
+            removing.join(2_000);
+            if (removing.isAlive()) Log.warn("tray icon removal did not finish in 2 s, going on");
         } catch (Exception e) {
             Log.warn("tray icon not removed: " + e.getMessage());
         }

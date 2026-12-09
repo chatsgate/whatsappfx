@@ -141,7 +141,7 @@ Tray.warn("Same phone number in two windows", h.title() + " and " + other.title(
 
     /** What one number's events do in the app: its windows, its notices, its sound. Once per number, on the FX thread. */
     void wire(Hub hub) {
-        hub.showHook = () -> Platform.runLater(() -> ChatWindow.show(hub));
+        hub.showHook = () -> Platform.runLater(() -> { Dock.front(); ChatWindow.show(hub); });
         hub.showSettingsHook = () -> Platform.runLater(() -> SettingsWindow.show(hub));
         hub.showChatHook = chat -> Platform.runLater(() -> ChatWindow.show(hub, chat));
         hub.draftHook = (chat, text) -> Platform.runLater(() -> ChatWindow.draft(hub, chat, text));
@@ -183,6 +183,7 @@ Tray.warn(which + "WhatsappFx is not linked to WhatsApp", "Nothing arrives until
      */
     @Override
     public void stop() {
+        if (accounts != null) accounts.fxStopping = true;
         Log.info("fx stop: removing tray");
         Tray.remove();
         // a stop that did not come through Accounts.requestQuit still ends a call cleanly and files it first (PRP 0013)
