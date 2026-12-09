@@ -4,13 +4,15 @@ import chatsgate.whatsappfx.daemon.ChatStates;
 import chatsgate.whatsappfx.ui.theme.Theme;
 import javafx.geometry.Side;
 import javafx.scene.Node;
+import javafx.scene.control.CheckMenuItem;
 import javafx.scene.control.ContextMenu;
+import javafx.scene.control.Menu;
 import javafx.scene.control.MenuItem;
 
 import java.util.List;
 
 /**
- * What can be done to a chat as a whole: pin it, mark it unread or read. Right click on its row, or Right in the empty search box
+ * What can be done to a chat as a whole: pin it, mark it unread or read, put it on lists (labels). Right click on its row, or Right in the empty search box
  * (or the Menu key) for the chosen chat; the menu is driven with the arrows and Enter.
  */
 final class ChatActions {
@@ -25,7 +27,24 @@ final class ChatActions {
             ChatStates.pin(w.hub, row.jid, !pinned);
         }, w::reload));
         var mark = MessageMenu.item(waiting ? "Mark as read" : "Mark as unread", () -> mark(w, row.jid, waiting));
-        return List.of(pin, mark);
+        var out = new java.util.ArrayList<MenuItem>(List.of(pin, mark));
+        var lists = new Menu("Lists and labels");
+        for (var l : w.hub.lists.all()) {
+            if (!l.editable()) continue;
+            var item = new CheckMenuItem(l.name());
+            item.setMnemonicParsing(false);
+            item.setSelected(row.lists.contains(l.name()));
+            item.setOnAction(e -> {
+                var on = item.isSelected();
+                w.write(on ? "adding to " + l.name() : "removing from " + l.name(), () -> {
+                    w.hub.app.allow("write");
+                    w.hub.lists.set(w.hub, l.id(), row.jid, on);
+                }, w::reload);
+            });
+            lists.getItems().add(item);
+        }
+        if (!lists.getItems().isEmpty()) out.add(lists);
+        return out;
     }
 
     static void mark(ChatWindow w, String jid, boolean asRead) {

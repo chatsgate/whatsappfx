@@ -53,6 +53,8 @@ public final class Hub implements CallerGate.Env {
     public void shortName(String s) { spec = spec.withShort(s); }
     @Override public ChatInfo.Info chat(String jid) { return ChatInfo.of(this, jid); }
     public final Jobs jobs;
+    /** WhatsApp lists and Business labels. */
+    public final ChatLists lists;
     public final MediaWorker media;
 
     /** Told about every call event after it is recorded; the tray sets it to raise a notification. */
@@ -113,6 +115,7 @@ public final class Hub implements CallerGate.Env {
         this.ingest = new Ingest(account, journal, index.db());
         this.connector = new Connector(ConnectorConfig.of(account, config), this::onEvent, this::onExit);
         this.jobs = new Jobs(index.db(), account);
+        this.lists = new ChatLists(chatsgate.whatsappfx.wire.Paths2.account(account).resolve("lists.json"));
         this.media = new MediaWorker(this);
     }
 
@@ -179,6 +182,11 @@ public final class Hub implements CallerGate.Env {
                         data.addProperty("jid", jid);
                         ingest.mute(data);
                     }
+                }
+                case "list", "listchat", "favorites" -> {
+                    lists.apply(name, data);
+                    var l = onChatState;
+                    if (l != null) l.accept(Json.str(data, "jid") == null ? "" : Json.str(data, "jid"));
                 }
                 case "appstate" -> background.execute(() -> appState.run(this));
                 case "chatstate" -> {

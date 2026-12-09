@@ -69,6 +69,12 @@ public final class ChatStates {
         save(db, account, jid, u -> u.set(WaChat.$unreadCount, 0L).set(WaChat.$markedUnread, false));
     }
 
+    /** Looked at here: the count goes, a "marked as unread" stays. */
+    public static void seen(Database db, String account, String jid) {
+        var c = find(db, account, jid);
+        if (c != null && c.unreadCount() != null && c.unreadCount() > 0) save(db, account, jid, u -> u.set(WaChat.$unreadCount, 0L));
+    }
+
     /** One more message waiting here. */
     public static void arrived(Database db, String account, String jid) {
         var c = find(db, account, jid);

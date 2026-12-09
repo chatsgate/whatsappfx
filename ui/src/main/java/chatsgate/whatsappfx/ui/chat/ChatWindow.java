@@ -141,7 +141,7 @@ public final class ChatWindow {
                 .bind(KeyCode.F11, "Maximize", () -> stage.setMaximized(!stage.isMaximized()))
                 .bind(KeyCode.F12, "Emoji", pane::toggleEmoji)
                 .bind(KeyCode.ESCAPE, "Back", this::escape);
-        var side = ChatColumn.of(search, list, search::requestFocus, this::mainMenu);
+        var side = ChatColumn.of(search, list, search::requestFocus, this::mainMenu, at -> FilterMenu.show(this, at));
         var settingsIcon = Icons.button("settings", 24, "ink-frame", "Settings (F1)");
         settingsIcon.setOnMouseClicked(e -> chatsgate.whatsappfx.ui.SettingsWindow.show(hub));
         numbersChip = keys.bar.getChildren().stream().filter(n -> n instanceof HBox b && b.getChildren().getFirst() instanceof Label l && "F4".equals(l.getText())).findFirst().orElse(null);
@@ -162,7 +162,7 @@ public final class ChatWindow {
         status.visibleProperty().bind(status.textProperty().isNotEmpty());
         status.managedProperty().bind(status.visibleProperty());
         // One quiet line: the keys on the left, the state on the right. The longer reminder is a tooltip, not a third row.
-        Tooltip.install(keys.bar, new Tooltip("F9 opens and F10 closes the WhatsApp app. F4 goes to the next number. Up and Down choose a chat. Right in the empty search box: pin it or mark it unread. Enter opens it, then sends. Shift+Enter is a new line. PgUp and PgDn scroll. Shift+F8 shows every picture of the open chat. A click on the chat's name shows the contact info."
+        Tooltip.install(keys.bar, new Tooltip("F9 opens and F10 closes the WhatsApp app. F4 goes to the next number. Up and Down choose a chat. Right in the empty search box: pin it, mark it unread or set its labels; Left there: archived chats and lists. Enter opens it, then sends. Shift+Enter is a new line. PgUp and PgDn scroll. Shift+F8 shows every picture of the open chat. A click on the chat's name shows the contact info."
                 + " Shift+F3 records a voice message: Enter sends it, Esc deletes it."
                 + (pane.compose.dictates() ? " In the write box F3 dictates (again: pause, resume), Esc stops it, Shift+F7 checks spelling; Ctrl+B, Ctrl+I mark bold and italic." : "")));
         frame = new ChatFrame(stage, icon(), title(), side, pane.node, keys.bar, status, settingsIcon);
@@ -189,11 +189,13 @@ public final class ChatWindow {
         reload();
     }
 
-    /** A chat chosen: nothing in it waits here any more. A "mark as unread" is lifted on the phone too, as WhatsApp does. */
+    /** A chat opened: nothing new in it waits here any more. Chosen by a person, a "mark as unread" is lifted on the phone too. */
     void opened(ChatRow row) {
-        if (row.marked) ChatActions.mark(this, row.jid, true);
-        else Live.of(hub).read(row.jid);
-        row.marked = false;
+        if (!row.marked) Live.of(hub).read(row.jid);
+        else if (!list.auto) {
+            ChatActions.mark(this, row.jid, true);
+            row.marked = false;
+        }
         seen(row);
     }
 
@@ -384,6 +386,7 @@ public final class ChatWindow {
         else if (c == KeyCode.ENTER && search.isFocused() && list.selected() != null) pane.compose.focus();
         else if ((c == KeyCode.UP || c == KeyCode.DOWN) && search.isFocused()) list.move(c == KeyCode.UP ? -1 : 1);
         else if (c == KeyCode.RIGHT && search.isFocused() && search.getText().isEmpty()) ChatActions.menuOfSelected(this);
+        else if (c == KeyCode.LEFT && search.isFocused() && search.getText().isEmpty()) FilterMenu.show(this, frame.root.lookup("#more-filters"));
         else if (c == KeyCode.PAGE_UP || c == KeyCode.PAGE_DOWN) Flows.page(pane.view, c == KeyCode.PAGE_UP ? -1 : 1);
         else return;
         e.consume();

@@ -45,6 +45,7 @@ final class ChatData {
         // a group stored without its subject is asked for once; WhatsApp is the only one who knows it
         People.learnGroups(hub, rows.stream().filter(c -> str(c.get("jid")) != null && str(c.get("jid")).endsWith("@g.us")
                 && (str(c.get("name")) == null || str(c.get("name")).isBlank())).map(c -> str(c.get("jid"))).toList());
+        var lists = hub.lists.all();
         for (var c : rows) {
             var jid = str(c.get("jid"));
             if (jid == null || jid.equals("status@broadcast")) continue;
@@ -66,6 +67,7 @@ final class ChatData {
             row.pinned = num(c.get("pinned"));
             row.marked = Boolean.TRUE.equals(c.get("markedUnread"));
             row.archived = Boolean.TRUE.equals(c.get("archived"));
+            row.lists = lists.stream().filter(l -> l.chats().contains(jid) || pn != null && l.chats().contains(pn)).map(l -> l.name()).toList();
             out.add(row);
         }
         return pinnedFirst(out);

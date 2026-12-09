@@ -10,7 +10,7 @@ import java.util.Map;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
- * Reads the chats' state (pinned, archived, unread) whole, once per linked device: WhatsApp only sends changes afterwards, and the
+ * Reads the chats' state (pinned, archived, unread, lists) whole, once per linked device: WhatsApp only sends changes afterwards, and the
  * first sync of a device reports nothing. A marker file says it was done; a failure (keys not here yet) is tried again at the next
  * connect or finished sync.
  */

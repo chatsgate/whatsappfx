@@ -28,6 +28,16 @@ final class ChatList {
     /** An archived chat gone to from a notice or a number: shown although archived. */
     String held;
 
+    /** True while the list picks its first chat by itself: that is not a person choosing it. */
+    boolean auto;
+
+    private void first() {
+        if (shown.isEmpty()) return;
+        auto = true;
+        view.getSelectionModel().select(0);
+        auto = false;
+    }
+
     /** Chats a message or call arrived in since the last reload: their last line is read again. */
     final java.util.Set<String> changed = new java.util.HashSet<>();
 
@@ -39,7 +49,7 @@ final class ChatList {
         keepSnippets(all);
         rows.setAll(all);
         if (keep != null) select(keep.jid);
-        else if (!shown.isEmpty()) view.getSelectionModel().select(0);
+        else first();
     }
 
     /** A chat begun from a number in a message: listed here until it has messages of its own. */
@@ -75,7 +85,7 @@ final class ChatList {
     }
 
     String needle = "";
-    /** Which chip is on: "all", "unread", "groups" or "archived". Archived chats are in the last one only, and in a search. */
+    /** Which chip is on: "all", "unread", "groups", "archived" or "list:" and a list's name. Archived chats are in the last one only, and in a search. */
     String chip = "all";
 
     void filter(String text) {
@@ -94,9 +104,9 @@ final class ChatList {
         // with tens of thousands of rows the selection model works through every change one by one: nothing selected while they change
         view.getSelectionModel().clearSelection();
         shown.setPredicate(r -> r.matches(t) && (chip.equals("archived") ? r.archived : !r.archived || !t.empty() || r.jid.equals(held))
-                && switch (chip) { case "unread" -> r.unread > 0 || r.marked; case "groups" -> r.group; default -> true; });
+                && switch (chip) { case "unread" -> r.unread > 0 || r.marked; case "groups" -> r.group; default -> !chip.startsWith("list:") || r.lists.contains(chip.substring(5)); });
         if (keep != null && shown.contains(keep)) select(keep.jid);
-        else if (!shown.isEmpty()) view.getSelectionModel().select(0);
+        else first();
     }
 
     void move(int by) {

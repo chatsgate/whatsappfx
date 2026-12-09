@@ -64,7 +64,7 @@ func (s *session) onEvent(raw any) {
 	case *events.AppStateSyncComplete:
 		emit("appstate", map[string]any{"name": string(e.Name)})
 	default:
-		if !s.onChatState(raw) {
+		if !s.onChatState(raw) && !s.onLists(raw) {
 			s.onCall(raw)
 		}
 	}

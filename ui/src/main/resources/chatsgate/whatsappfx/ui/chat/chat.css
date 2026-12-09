@@ -246,3 +246,4 @@
 
 .quick-react { -fx-padding: 3 5 3 5; -fx-cursor: hand; -fx-background-radius: 6; }
 .quick-react:hover { -fx-background-color: rgba(128, 128, 128, 0.2); }
+.list-tag { -fx-font-size: 11px; -fx-padding: 0 5 0 5; -fx-background-radius: 8; -fx-background-color: rgba(128, 128, 128, 0.2); -fx-text-fill: -wa-frame-muted; }

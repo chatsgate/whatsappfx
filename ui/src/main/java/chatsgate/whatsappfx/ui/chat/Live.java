@@ -76,7 +76,8 @@ public final class Live {
     }
 
     public void read(String jid) {
-        count(() -> ChatStates.read(hub.index.db(), hub.account, jid));
+        // only the count: a "marked as unread" is lifted by choosing the chat, or by the phone
+        count(() -> ChatStates.seen(hub.index.db(), hub.account, jid));
     }
 
     private void count(Runnable write) {

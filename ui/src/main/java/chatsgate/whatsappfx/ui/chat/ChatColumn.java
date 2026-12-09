@@ -17,23 +17,43 @@ final class ChatColumn {
 
     private ChatColumn() {}
 
-    static VBox of(TextField search, ChatList list, Runnable newChat, Consumer<Node> menu) {
+    /** Lights the chip of the filter now on; one picked from the "More" menu is named on that chip. */
+    static void chosen(Node more, String filter) {
+        if (!(more instanceof Label label) || !(label.getParent() instanceof HBox row)) return;
+        for (var n : row.getChildren()) n.getStyleClass().remove("on");
+        var name = filter.equals("archived") ? "Archived" : filter.startsWith("list:") ? filter.substring(5) : null;
+        label.setText(name == null ? "▾" : name + " ▾");
+        var lit = name == null ? row.getChildren().getFirst() : label;
+        lit.getStyleClass().add("on");
+    }
+
+    static VBox of(TextField search, ChatList list, Runnable newChat, Consumer<Node> menu, Consumer<Node> filterMenu) {
         var chips = new HBox(6);
         chips.setAlignment(Pos.CENTER_LEFT);
         chips.setPadding(new Insets(4, 8, 8, 12));
         var filters = new java.util.ArrayList<Label>();
-        for (var c : new String[][]{{"all", "All"}, {"unread", "Unread"}, {"groups", "Groups"}, {"archived", "Archived"}}) {
+        for (var c : new String[][]{{"all", "All"}, {"unread", "Unread"}, {"groups", "Groups"}}) {
             var chip = new Label(c[1]);
             chip.getStyleClass().add("filter-chip");
             if (c[0].equals("all")) chip.getStyleClass().add("on");
             chip.setMinWidth(Region.USE_PREF_SIZE);
             chip.setOnMouseClicked(e -> {
                 list.chip(c[0]);
-                for (var n : filters) n.getStyleClass().remove("on");
+                for (var n : chips.getChildren()) n.getStyleClass().remove("on");
+                for (var n : filters) if (n.getText().endsWith("▾")) n.setText("▾");
                 chip.getStyleClass().add("on");
             });
             filters.add(chip);
         }
+        var others = new Label("▾");
+        javafx.scene.control.Tooltip.install(others, new javafx.scene.control.Tooltip("Archived chats and lists (Left in the empty search box)"));
+        others.setId("more-filters");
+        others.getStyleClass().add("filter-chip");
+        others.setMnemonicParsing(false);
+        others.setMinWidth(34);
+        others.setMaxWidth(100);
+        others.setOnMouseClicked(e -> filterMenu.accept(others));
+        filters.add(others);
         var grow = new Region();
         HBox.setHgrow(grow, Priority.ALWAYS);
         var add = Icons.button("plus", 18, "ink-on-accent", "New chat: type a name (F2)");

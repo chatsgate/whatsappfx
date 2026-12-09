@@ -13,6 +13,8 @@ final class ChatRow {
     /** The count waiting, when it was pinned (0: not), and "mark as unread": set after construction, and by what happens here. */
     long unread, pinned;
     boolean marked, archived;
+    /** Names of the lists (labels) it is on. */
+    java.util.List<String> lists = java.util.List.of();
     volatile String snippet;
     volatile boolean asked;
 

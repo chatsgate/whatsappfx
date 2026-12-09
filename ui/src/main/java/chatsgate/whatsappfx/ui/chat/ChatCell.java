@@ -20,6 +20,7 @@ final class ChatCell extends ListCell<ChatRow> {
     final OneLine snippet = new OneLine(20);
     final Label badge = new Label();
     final javafx.scene.text.TextFlow pin = new javafx.scene.text.TextFlow();
+    final Label tags = new Label();
     final HBox root;
 
     ChatCell(ChatData data) {
@@ -37,7 +38,9 @@ final class ChatCell extends ListCell<ChatRow> {
         top.setAlignment(Pos.CENTER_LEFT);
         pin.getChildren().setAll(Emoji.texts("📌", "-fx-font-size: 12px;"));
         pin.setMinWidth(Region.USE_PREF_SIZE);
-        var bottom = new HBox(8, snippet, pin, badge);
+        tags.getStyleClass().add("list-tag");
+        tags.setMaxWidth(110);
+        var bottom = new HBox(8, snippet, tags, pin, badge);
         bottom.setAlignment(Pos.CENTER_LEFT);
         var text = new VBox(2, top, bottom);
         text.setAlignment(Pos.CENTER_LEFT);
@@ -67,6 +70,9 @@ final class ChatCell extends ListCell<ChatRow> {
         badge.setText(row.unread > 0 ? String.valueOf(row.unread) : " "); // marked as unread: a dot, as the phone draws it
         badge.setVisible(waiting);
         badge.setManaged(waiting);
+        tags.setText(String.join(", ", row.lists));
+        tags.setVisible(!row.lists.isEmpty());
+        tags.setManaged(!row.lists.isEmpty());
         pin.setVisible(row.pinned > 0);
         pin.setManaged(row.pinned > 0);
         snippet.set(row.line(), "-fx-fill: -wa-frame-muted; -fx-font-size: 13.5px;");
