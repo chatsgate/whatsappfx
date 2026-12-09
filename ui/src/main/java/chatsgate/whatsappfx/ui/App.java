@@ -82,6 +82,7 @@ Tray.warn("Same phone number in two windows", h.title() + " and " + other.title(
         accounts.onRemoved = h -> Platform.runLater(() -> { ChatWindow.close(h); Look.restyleAll(); });
         Sound.use(accounts.config);
         Tray.install(accounts);
+        accounts.onWalletOpen = () -> Platform.runLater(() -> CliAccessWindow.shown(accounts));
         chatsgate.whatsappfx.core.google.GoogleContacts.shared().defaultCountry(accounts.config.googleDefaultCountry());
         chatsgate.whatsappfx.core.google.GoogleContacts.shared().startBackground();
         if (chatsgate.whatsappfx.core.KeyStore.createdThisRun()) Platform.runLater(RecoveryCodeDialog::show);
@@ -94,10 +95,19 @@ Tray.warn("Same phone number in two windows", h.title() + " and " + other.title(
             try { if (raw.contains("=")) h = Integer.parseInt(raw.substring(raw.indexOf('=') + 1)); } catch (NumberFormatException ignored) { }
             accounts.walletOpen(h);
         }
+        cliOpen(getParameters().getRaw());
         if (getParameters().getRaw().contains("--background")) trimWhenHidden();
         else if (accounts.count() == 1) ChatWindow.show(accounts.primary());
         else Tray.chooseCentred();
         Log.info("whatsappfx running");
+    }
+
+    /** {@code --cli-open[=hours]}: wallet open from the start, for testing a developer's own build. Nothing is saved. */
+    private void cliOpen(java.util.List<String> args) {
+        if (!DevBuild.asked(args)) return;
+        if (!DevBuild.running()) Log.warn(DevBuild.FLAG + " ignored: only a local development build honours it");
+        else if (DevBuild.hours(args) == 0) Log.warn(DevBuild.FLAG + " ignored: give a number of hours from 1 to " + DevBuild.MAX_HOURS);
+        else accounts.cliOpen(DevBuild.hours(args));
     }
 
     /**

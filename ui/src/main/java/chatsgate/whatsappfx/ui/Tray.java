@@ -152,7 +152,7 @@ warn(which + "WhatsApp unlinked this " + chatsgate.whatsappfx.wire.Os.DEVICE, "N
         var theme = item("Theme", Theme::toggle);
         theme.setUserData(TrayCard.THEME);
         out.add(theme);
-        out.add(item(accounts.walletOpen() ? "Command-line access (WALLET OPEN)…" : "Command-line access…", () -> CliAccessWindow.show(first)));
+        out.add(item(accounts.walletOpen() ? "Command-line access (WALLET OPEN until " + CliAccessWindow.until(accounts.walletOpenUntilMillis()) + ")…" : "Command-line access…", () -> CliAccessWindow.show(first)));
         out.add(item("Programs approved to use whatsappcli…", () -> new leasegate.ui.AccessListWindow<>(accounts.callers.engine, App.NO_PASSPHRASE, App.BRAND).show()));
         out.add(item(accounts.callers.approvals() == 0 ? "No program approvals to revoke" : "Revoke every program approval (" + accounts.callers.approvals() + ")", accounts.callers::revokeAll, accounts.callers.approvals() == 0));
         var cfg = accounts.config;

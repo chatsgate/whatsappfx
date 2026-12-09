@@ -1,5 +1,7 @@
 package chatsgate.whatsappfx.ui;
 
+import chatsgate.whatsappfx.core.Log;
+import chatsgate.whatsappfx.daemon.Accounts;
 import chatsgate.whatsappfx.daemon.Hub;
 import chatsgate.whatsappfx.daemon.Unlocks;
 import javafx.application.Platform;
@@ -114,27 +116,31 @@ public final class CliAccessWindow {
 
     void walletOpen() {
         hub.walletOpen(hub.walletOpen() ? 0 : 4);
-        shown();
         refresh();
     }
 
     /** The tray says it is on, and says it is off again when the time is up. */
-    void shown() {
+    static void shown(Accounts accounts) {
         if (expiry != null) expiry.cancel(false);
-        if (hub.walletOpen()) {
-            Tray.tooltip(Tray.TIP + " - COMMAND LINE OPEN until " + until());
-            expiry = TIMER.schedule(() -> Platform.runLater(() -> Tray.tooltip(Tray.TIP)), hub.walletOpenUntilMillis() - System.currentTimeMillis() + 1000, TimeUnit.MILLISECONDS);
+        if (accounts.walletOpen()) {
+            Tray.tooltip(Tray.TIP + " - COMMAND LINE OPEN until " + until(accounts.walletOpenUntilMillis()));
+            expiry = TIMER.schedule(() -> Platform.runLater(() -> {
+                Log.info("wallet open mode ended: its time is up");
+                Tray.tooltip(Tray.TIP);
+                if (open != null) open.refresh();
+            }), accounts.walletOpenUntilMillis() - System.currentTimeMillis() + 1000, TimeUnit.MILLISECONDS);
         } else {
             Tray.tooltip(Tray.TIP);
         }
+        if (open != null) open.refresh();
     }
 
-    String until() {
-        return java.time.LocalTime.ofInstant(java.time.Instant.ofEpochMilli(hub.walletOpenUntilMillis()), java.time.ZoneId.systemDefault()).withNano(0).toString();
+    static String until(long millis) {
+        return java.time.LocalTime.ofInstant(java.time.Instant.ofEpochMilli(millis), java.time.ZoneId.systemDefault()).withNano(0).toString();
     }
 
     void refresh() {
-        state.setText(hub.walletOpen() ? "WALLET OPEN until " + until() + ": every request passes without a window."
+        state.setText(hub.walletOpen() ? "WALLET OPEN until " + until(hub.walletOpenUntilMillis()) + ": every request passes without a window."
                 : "Wallet open is off: each program asks you.");
         if (Unlocks.REQUIRED) {
             var number = hub.ownUser();

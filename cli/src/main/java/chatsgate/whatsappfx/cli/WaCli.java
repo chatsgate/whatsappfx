@@ -418,7 +418,7 @@ public final class WaCli {
         return 0;
     }
 
-    @Command(name = "lock", description = "Revoke every approval of a program; the next command asks again.")
+    @Command(name = "lock", description = "Revoke every approval of a program and end wallet open; the next command asks again.")
     int lock() throws Exception {
         emit(call("lock", Map.of()), true);
         return 0;

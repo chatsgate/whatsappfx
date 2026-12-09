@@ -38,6 +38,8 @@
              can tell they are one build) and the release the exes fetch their jar from. -->
         <jrexe.version>${project.version}</jrexe.version>
         <jrexe.channel>stable</jrexe.channel>
+        <!-- release.ps1 and ci/mac-build.sh pass "release"; only a "dev" build honours the app's cli-open switch (ui DevBuild) -->
+        <wa.build.kind>dev</wa.build.kind>
         <jrexe.release>https://github.com/chatsgate/whatsappfx/releases/download/v${jrexe.version}</jrexe.release>
         <!-- the update files, one per exe, written by release.ps1 into update/ of this repository and read from here -->
         <jrexe.updates>https://raw.githubusercontent.com/chatsgate/whatsappfx/main/update</jrexe.updates>

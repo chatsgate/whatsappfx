@@ -11,7 +11,7 @@ for v in 9.9.1 9.9.2; do
   for m in whatsappfx:ui whatsappcli:cli; do
     name=${m%:*}; module=${m#*:}
     merge=(); [ -f "$SERVED/$name.update.json" ] && merge=("-Djr.updateMergeFrom=$SERVED/$name.update.json")
-    mvn -B -q -DskipTests -Pmac-aarch64 -Djrexe -DembedConnector -Djr.source=url "-Djrexe.version=$v" "${merge[@]}" -pl $module -am clean package
+    mvn -B -q -DskipTests -Pmac-aarch64 -Djrexe -DembedConnector -Djr.source=url "-Djrexe.version=$v" -Dwa.build.kind=release "${merge[@]}" -pl $module -am clean package
     cp $module/target/jr/release/* "$SERVED/v$v/"
     cp "$SERVED/v$v/$name.update.json" "$SERVED/"
   done

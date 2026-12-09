@@ -87,7 +87,7 @@ try {
 
 # -Djrexe.version names the exe's own version (and the jars' Implementation-Version); -Djrexe.channel keeps a beta off
 # the stable channel; -Djr.updateMergeFrom keeps the releases and channels already in the update file.
-$mvnArgs = @('-B', '-q', '-DskipTests', '-Djrexe', '-DembedConnector', '-Djr.source=url', "-Djrexe.version=$Version")
+$mvnArgs = @('-B', '-q', '-DskipTests', '-Djrexe', '-DembedConnector', '-Djr.source=url', "-Djrexe.version=$Version", '-Dwa.build.kind=release')
 if ($pre) { $mvnArgs += '-Djrexe.channel=beta' }
 function Build([string[]]$more) {
     Push-Location $src

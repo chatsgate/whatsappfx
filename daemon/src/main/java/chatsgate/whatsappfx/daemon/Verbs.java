@@ -151,6 +151,7 @@ public final class Verbs {
 
         list(app, "lock", (hub, b) -> {
             hub.callers.revokeAll();
+            hub.walletOpen(0);
             return Map.of("approvals", 0);
         });
 

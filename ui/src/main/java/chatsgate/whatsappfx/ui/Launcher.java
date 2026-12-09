@@ -70,6 +70,7 @@ public final class Launcher {
                   whatsappfx                start it and open the chats (if running: just open the chats)
                   whatsappfx --background   start it in the tray only (how start-at-logon runs it)
                   whatsappfx --wallet-open[=hours]   start with command-line approvals open (default and maximum 4 h; for test runs)
+                  whatsappfx --cli-open[=hours]      local development builds only: the same, default 4, maximum 12 h
                   whatsappfx install                 install this program and its whatsappcli for you (no administrator)
                   whatsappfx update                  fetch the newest release, for whatsappfx and whatsappcli
                   whatsappfx uninstall               Mac: remove the app and its commands (your data is kept)

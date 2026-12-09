@@ -34,6 +34,8 @@ public final class Accounts {
     public volatile Runnable showHook;
 
     private volatile long openUntil;
+    /** The UI sets this: told whenever wallet open mode is turned on or off. */
+    public volatile Runnable onWalletOpen;
 
     public Accounts(Config config) {
         this.config = config;
@@ -156,9 +158,16 @@ public final class Accounts {
     public long walletOpenUntilMillis() { return walletOpen() ? openUntil : 0; }
 
     /** Up to four hours; 0 turns it off. */
-    public void walletOpen(int hours) {
-        openUntil = hours <= 0 ? 0 : System.currentTimeMillis() + Math.min(hours, 4) * 3_600_000L;
-        Log.info(hours <= 0 ? "wallet open mode off" : "wallet open mode on for " + Math.min(hours, 4) + " h: command-line requests pass without a window");
+    public void walletOpen(int hours) { open(Math.min(hours, 4)); }
+
+    /** The same mode for a developer's test build ({@code --cli-open}, which the app honours in no other build): up to twelve hours. */
+    public void cliOpen(int hours) { open(Math.min(hours, 12)); }
+
+    private void open(int hours) {
+        openUntil = hours <= 0 ? 0 : System.currentTimeMillis() + hours * 3_600_000L;
+        Log.info(hours <= 0 ? "wallet open mode off" : "wallet open mode on for " + hours + " h: command-line requests pass without a window");
+        var l = onWalletOpen;
+        if (l != null) l.run();
     }
 
     /**
