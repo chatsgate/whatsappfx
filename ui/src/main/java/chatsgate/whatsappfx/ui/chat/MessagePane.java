@@ -64,6 +64,9 @@ final class MessagePane {
         this.avatar = new Avatar(40, data.pictures);
         view.getStyleClass().add("msg-list");
         view.setFocusTraversable(false);
+        // a press in the list ends the selected words (a right click keeps them for the menu); Ctrl+C or Cmd+C copies them
+        view.addEventFilter(javafx.scene.input.MouseEvent.MOUSE_PRESSED, e -> { if (e.getButton() == javafx.scene.input.MouseButton.PRIMARY) TextSelect.clearActive(); });
+        view.addEventFilter(javafx.scene.input.KeyEvent.KEY_PRESSED, e -> { if (TextSelect.copyKey(e)) e.consume(); });
         view.setCellFactory(v -> new MessageCell(this, v));
         view.setPlaceholder(new Label("Choose a chat on the left"));
         avatar.setVisible(false);

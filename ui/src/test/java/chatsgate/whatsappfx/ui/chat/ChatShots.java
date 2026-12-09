@@ -101,6 +101,33 @@ public final class ChatShots {
                 .filter(n -> n instanceof MessageCell c && c.getItem() != null && c.isVisible() && c.getItem().first()).count());
     }
 
+    /**
+     * PRP 0025: a drag with the mouse across the first words of the longest text message shown, then what a copy would give, and
+     * a press elsewhere. Returns the copied words, whether the tint was drawn, and what is left after the press.
+     */
+    public static List<String> dragSelect(Hub hub) throws Exception {
+        settle(hub);
+        return fx(() -> {
+            var cell = ChatWindow.current(hub).pane.view.lookupAll(".list-cell").stream().filter(n -> n instanceof MessageCell c && c.getItem() != null && c.body.isVisible() && c.getItem().text() != null)
+                    .map(n -> (MessageCell) n).max(java.util.Comparator.comparingInt(c -> c.getItem().text().length())).orElseThrow();
+            var flow = cell.pick.flows().getFirst();
+            var b = flow.localToScene(flow.getBoundsInLocal());
+            var y = b.getMinY() + 6;
+            cell.pick.press(mouse(javafx.scene.input.MouseEvent.MOUSE_PRESSED, b.getMinX() + 1, y));
+            cell.pick.drag(mouse(javafx.scene.input.MouseEvent.MOUSE_DRAGGED, b.getMinX() + 60, y));
+            cell.pick.release(mouse(javafx.scene.input.MouseEvent.MOUSE_RELEASED, b.getMinX() + 60, y));
+            var out = new ArrayList<String>();
+            out.add(cell.pick.text());
+            out.add(String.valueOf(cell.pick.paint.getChildren().size()));
+            out.add(cell.getItem().text());
+            return out;
+        });
+    }
+
+    private static javafx.scene.input.MouseEvent mouse(javafx.event.EventType<javafx.scene.input.MouseEvent> t, double x, double y) {
+        return new javafx.scene.input.MouseEvent(t, x, y, x, y, javafx.scene.input.MouseButton.PRIMARY, 1, false, false, false, false, true, false, false, true, false, false, null);
+    }
+
     static boolean shown(Node n) {
         for (var p = n; p != null; p = p.getParent()) {
             if (!p.isVisible()) return false;

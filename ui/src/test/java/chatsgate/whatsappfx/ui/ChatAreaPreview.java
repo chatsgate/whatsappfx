@@ -57,6 +57,10 @@ public final class ChatAreaPreview {
         check(t + ": forwarded", Integer.valueOf(1).equals(find(items, "t12").get("forwarded")));
         check(t + ": a tail on the first of each run only", ChatShots.visible(h, ".tail-in") + ChatShots.visible(h, ".tail-out") == ChatShots.firsts(h));
         check(t + ": reaction pills drawn under their messages", ChatShots.visible(h, ".reaction-pill") >= 1);
+        var picked = ChatShots.dragSelect(h);
+        System.out.println("selected: [" + picked.get(0) + "] of [" + picked.get(2) + "]");
+        check(t + ": a drag selects the first words, tinted", !picked.get(0).isEmpty() && picked.get(2).startsWith(picked.get(0).substring(0, Math.min(3, picked.get(0).length()))) && !"0".equals(picked.get(1)));
+        save(ChatShots.snap(h), "01-group-selected-" + t);
         save(ChatShots.snap(h), "01-group-" + t);
         ChatShots.open(h, PreviewData.person("15550100001"), 1180, 860);
         items = ChatShots.items(h);

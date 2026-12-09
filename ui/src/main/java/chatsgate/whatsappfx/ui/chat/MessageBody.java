@@ -69,6 +69,7 @@ final class MessageBody extends VBox {
 
     HBox item(Block b, String base) {
         var marker = new TextFlow(Runs.text(b.marker(), base));
+        marker.getStyleClass().add(TextSelect.MARKER);
         marker.setMinWidth(INDENT); // a bullet hangs in a column of its own; "10." is wider than that and takes what it needs
         var words = last = flow(Runs.nodes(b.runs(), base, true));
         HBox.setHgrow(words, Priority.ALWAYS);
@@ -104,10 +105,18 @@ final class MessageBody extends VBox {
      */
     void corner(javafx.scene.text.Text spacer, String text) {
         if (rtl(text)) {
-            last.getChildren().addFirst(new javafx.scene.text.Text("‎"));
-            last.getChildren().add(new javafx.scene.text.Text("‎"));
+            last.getChildren().addFirst(room());
+            last.getChildren().add(room());
         }
+        spacer.getProperties().put(TextSelect.ROOM, true);
         last.getChildren().add(spacer);
+    }
+
+    /** A left-to-right mark: it takes a place in the flow and is never copied. */
+    static javafx.scene.text.Text room() {
+        var t = new javafx.scene.text.Text("\u200e");
+        t.getProperties().put(TextSelect.ROOM, true);
+        return t;
     }
 
     static boolean rtl(String s) {

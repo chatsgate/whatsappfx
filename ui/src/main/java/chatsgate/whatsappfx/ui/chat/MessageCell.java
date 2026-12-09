@@ -37,6 +37,7 @@ final class MessageCell extends ListCell<Msg> {
     final HBox pillRow = new HBox(pill);
     final VBox column;
     final SVGPath tailIn = Tail.of(false), tailOut = Tail.of(true);
+    final TextSelect pick;
     final HBox line;
     final VBox root;
     /** Shown while messages are being ticked to forward (PRP 001A). */
@@ -85,12 +86,16 @@ final class MessageCell extends ListCell<Msg> {
             MessageMenu.of(w, m).show(bubble, e.getScreenX(), e.getScreenY());
             e.consume();
         });
+        pick = new TextSelect(body, () -> pane.select.on);
+        pick.into(text);
         pane.select.attach(this);
     }
 
     @Override
     protected void updateItem(Msg m, boolean empty) {
         super.updateItem(m, empty);
+        pick.clear();
+        pick.msg = m;
         if (empty || m == null) {
             setGraphic(null);
             return;
