@@ -23,6 +23,8 @@ final class ChatFind {
 
     static final int MAX = 500;
     static final String KEY = "Shift+F2";
+    /** Typing waits this long before looking: one look per pause, not one scan of the chat per key (PRP 002A). */
+    static final javafx.util.Duration PAUSE = javafx.util.Duration.millis(300);
 
     final MessagePane pane;
     final TextField field = new TextField();
@@ -32,7 +34,9 @@ final class ChatFind {
     private List<long[]> times = List.of();
     private List<String> ids = List.of();
     private int at;
-    private long ask;
+    /** Counts the lookups asked for; one that a newer one replaced is dropped, before its scan or after it. */
+    private volatile long ask;
+    private final javafx.animation.PauseTransition typing = new javafx.animation.PauseTransition(PAUSE);
     /** The id of the message now shown as found, or null. */
     String current;
     private boolean jumped;
@@ -41,7 +45,8 @@ final class ChatFind {
         this.pane = pane;
         field.getStyleClass().add("fin");
         field.setPromptText("Search in this chat");
-        field.textProperty().addListener((o, was, now) -> look());
+        typing.setOnFinished(e -> look());
+        field.textProperty().addListener((o, was, now) -> { ask++; typing.playFromStart(); });
         field.addEventFilter(KeyEvent.KEY_PRESSED, this::key);
         count.getStyleClass().add("find-count");
         var up = button("↑", () -> step(-1));
@@ -90,6 +95,7 @@ final class ChatFind {
         if (!open()) return;
         node.setVisible(false);
         node.setManaged(false);
+        typing.stop();
         ask++;
         times = List.of();
         ids = List.of();
@@ -113,7 +119,8 @@ final class ChatFind {
 
     private void key(KeyEvent e) {
         switch (e.getCode()) {
-            case ENTER, DOWN -> step(1);
+            // typed and Enter at once: look for what is typed now, not step through the matches of the text before it
+            case ENTER, DOWN -> { if (typing.getStatus() == javafx.animation.Animation.Status.RUNNING) { typing.stop(); look(); } else step(1); }
             case UP -> step(-1);
             case ESCAPE -> close();
             default -> { return; }
@@ -134,6 +141,7 @@ final class ChatFind {
             return;
         }
         pane.data.io.submit(() -> {
+            if (mine != ask) return; // more was typed while this waited its turn
             var rows = Queries.messages(pane.data.hub.index.db(), pane.data.hub.account, jid, q, null, MAX);
             var tt = new ArrayList<long[]>();
             var ii = new ArrayList<String>();
