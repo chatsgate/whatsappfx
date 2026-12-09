@@ -112,6 +112,7 @@ public final class ChatStates {
     }
 
     private static void call(Hub hub, String cmd, Map<String, Object> args) throws Exception {
+        hub.requireLinked();
         var reply = hub.connector.call(cmd, args, 120);
         if (!reply.get("ok").getAsBoolean()) throw new IllegalStateException(reply.get("error").getAsString());
     }

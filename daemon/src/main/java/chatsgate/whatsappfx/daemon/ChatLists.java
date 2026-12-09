@@ -79,14 +79,25 @@ public final class ChatLists {
             var chats = new java.util.HashSet<String>();
             chats(l).forEach(c -> chats.add(c.getAsString()));
             var order = Json.num(l, "order");
-            out.add(new Entry(e.getKey(), name, order == null ? 0 : order, chats, !FAVORITES.equals(e.getKey())));
+            out.add(new Entry(e.getKey(), name, order == null ? 0 : order, chats, !favourites(e.getKey(), name, type)));
         }
         out.sort(Comparator.comparingLong(Entry::order).thenComparing(Entry::name));
         return out;
     }
 
+    /** Any kind of Favourites list: a change made here does not reach the phone, so these are only shown. */
+    static boolean favourites(String id, String name, String type) {
+        return FAVORITES.equals(id) || type != null && type.startsWith("FAVORITES") || name.strip().matches("(?i)favou?rites");
+    }
+
+    public static String viewOnly(String name) {
+        return "'" + name + "' can only be viewed here: add or remove favourites on the phone";
+    }
+
     /** Tells WhatsApp, then writes it here. */
     public void set(Hub hub, String id, String chat, boolean on) throws Exception {
+        hub.requireLinked();
+        for (var l : all()) if (l.id().equals(id) && !l.editable()) throw new IllegalArgumentException(viewOnly(l.name()));
         var reply = hub.connector.call("list.set", Map.of("chat", chat, "list", id, "on", on), 120);
         if (!reply.get("ok").getAsBoolean()) throw new IllegalStateException(reply.get("error").getAsString());
         var d = new JsonObject();

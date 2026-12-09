@@ -45,7 +45,7 @@ final class ChatVerbs {
         var found = lists.stream().filter(l -> l.id().equals(wanted)).toList();
         if (found.isEmpty()) found = lists.stream().filter(l -> l.name().equalsIgnoreCase(wanted)).toList();
         if (found.size() != 1) throw new IllegalArgumentException("no single label or list '" + wanted + "': see 'whatsappcli labels' and use the id");
-        if (!found.getFirst().editable()) throw new IllegalArgumentException("'" + found.getFirst().name() + "' cannot be changed from here");
+        if (!found.getFirst().editable()) throw new IllegalArgumentException(ChatLists.viewOnly(found.getFirst().name()));
         return found.getFirst();
     }
 

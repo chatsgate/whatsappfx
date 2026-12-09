@@ -25,6 +25,20 @@ class ChatVerbsTest {
     }
 
     @Test
+    void everyKindOfFavouritesIsViewOnly(@TempDir Path dir) {
+        var lists = new ChatLists(dir.resolve("lists.json"));
+        lists.apply("favorites", json("{'jids':[]}"));
+        lists.apply("list", json("{'id':'1','name':'Favorites','type':'PREDEFINED'}"));
+        lists.apply("list", json("{'id':'2','name':'Preferred','type':'FAVORITES'}"));
+        lists.apply("list", json("{'id':'3','name':'Work','type':'CUSTOM'}"));
+        for (var id : List.of(ChatLists.FAVORITES, "1", "2")) {
+            var refused = assertThrows(IllegalArgumentException.class, () -> ChatVerbs.find(lists.all(), id));
+            assertTrue(refused.getMessage().contains("on the phone"), refused.getMessage());
+        }
+        assertEquals("3", ChatVerbs.find(lists.all(), "Work").id());
+    }
+
+    @Test
     void stateAndLabelsAsTheCommandLineSeesThem(@TempDir Path dir) {
         var lists = new ChatLists(dir.resolve("lists.json"));
         lists.apply("list", json("{'id':'5','name':'Work','type':'CUSTOM'}"));

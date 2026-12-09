@@ -136,6 +136,11 @@ public final class Hub implements CallerGate.Env {
     /** An imported archive: never linked, no connector, filled from a backup (see {@link AccountSpec}). */
     public boolean archive() { return spec.archive(); }
 
+    /** Refuses a change to an imported archive, which has no connector to take it to WhatsApp. */
+    void requireLinked() {
+        if (archive()) throw new IllegalStateException("'" + title() + "' is an imported archive: it is not linked to WhatsApp, so it can be read and searched, not linked, sent from or changed");
+    }
+
     /** One number that cannot start (its store is locked, its connector is missing) must not stop the others. */
     void startQuietly() {
         try {

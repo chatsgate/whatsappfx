@@ -20,6 +20,7 @@ final class ChatActions {
     private ChatActions() {}
 
     static List<MenuItem> items(ChatWindow w, ChatRow row) {
+        if (w.hub.archive()) return List.of(); // read only
         var pinned = row.pinned > 0;
         var waiting = row.unread > 0 || row.marked;
         var pin = MessageMenu.item(pinned ? "Unpin chat" : "Pin chat", () -> w.write(pinned ? "unpinning" : "pinning", () -> {
@@ -30,10 +31,15 @@ final class ChatActions {
         var out = new java.util.ArrayList<MenuItem>(List.of(pin, mark));
         var lists = new Menu("Lists and labels");
         for (var l : w.hub.lists.all()) {
-            if (!l.editable()) continue;
             var item = new CheckMenuItem(l.name());
             item.setMnemonicParsing(false);
             item.setSelected(row.lists.contains(l.name()));
+            if (!l.editable()) { // Favourites: seen here, changed on the phone
+                item.setText(l.name() + "  (view only: change on the phone)");
+                item.setDisable(true);
+                lists.getItems().add(item);
+                continue;
+            }
             item.setOnAction(e -> {
                 var on = item.isSelected();
                 w.write(on ? "adding to " + l.name() : "removing from " + l.name(), () -> {
@@ -55,9 +61,11 @@ final class ChatActions {
     }
 
     static void menu(ChatWindow w, ChatRow row, Node at, double x, double y) {
+        var all = items(w, row);
+        if (all.isEmpty()) return;
         var m = new ContextMenu();
         m.setStyle(Theme.css(w.hub.colour()));
-        m.getItems().addAll(items(w, row));
+        m.getItems().addAll(all);
         if (x < 0) m.show(at, Side.BOTTOM, 40, 0);
         else m.show(at, x, y);
     }
