@@ -80,6 +80,11 @@ func (s *session) pump(in *os.File) {
 			logf("bad request line: %v", err)
 			continue
 		}
+		// The app's health check: answered here, so four slow requests holding every slot do not look like a dead connector.
+		if r.Cmd == "ping" {
+			ok(r.ID, map[string]any{"pong": true})
+			continue
+		}
 		sem <- struct{}{}
 		wg.Add(1)
 		go func() {

@@ -26,7 +26,21 @@ public final class Log {
     }
 
     public static void error(String msg, Throwable t) {
-        write("ERROR", msg + (t == null ? "" : " :: " + t));
+        write("ERROR", msg + (t == null ? "" : " :: " + chain(t)));
+    }
+
+    /** The exception and what caused it, so a wrapper ("Error in execution in lock") names the real cause; with the heap when memory ran out. */
+    public static String chain(Throwable t) {
+        var out = String.valueOf(t);
+        var memory = t instanceof VirtualMachineError;
+        var depth = 0;
+        for (var c = t.getCause(); c != null && c != t && depth++ < 6; c = c.getCause()) {
+            out += " <- " + c;
+            memory |= c instanceof VirtualMachineError;
+        }
+        if (!memory) return out;
+        var rt = Runtime.getRuntime();
+        return out + " (heap " + (rt.totalMemory() - rt.freeMemory()) / 1_048_576 + " of " + rt.maxMemory() / 1_048_576 + " MB used)";
     }
 
     private static synchronized void write(String level, String msg) {

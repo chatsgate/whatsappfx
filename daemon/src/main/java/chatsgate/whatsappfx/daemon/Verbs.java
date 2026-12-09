@@ -232,6 +232,18 @@ public final class Verbs {
         return hub;
     }
 
+    /**
+     * A quit while the window thread does not answer goes without asking: the approval window could never be shown, and the person was
+     * left with a command that waited for minutes and an app only a kill would stop (PRP 002A). Written to access.log like any other.
+     */
+    private static boolean quitWithoutWindow(Hub hub, String verb) {
+        var stuck = WindowStuck.seconds();
+        if (!"quit".equals(verb) || stuck < WindowStuck.QUIT_AFTER_S) return false;
+        Log.warn("quit from the command line without asking: the window thread has not answered for " + stuck + " s, so no approval window can be shown");
+        hub.access.write(AccessLog.line(java.time.Instant.now(), 0, "?", verb, Need.control().tier(), null, null, "window not answering for " + stuck + " s: quit without asking"));
+        return true;
+    }
+
     static Map<String, Object> summary(Hub h) {
         var s = h.status();
         var m = new LinkedHashMap<String, Object>();
@@ -243,8 +255,10 @@ public final class Verbs {
         if (h.archive()) m.put("archive", true);
         m.put("number", Accounts.mask(h.ownUser()));
         m.put("loggedIn", s.get("loggedIn"));
-        m.put("online", s.get("connectedSince") != null);
+        // connected as WhatsApp sees it, and as this app works: a connector that does not answer is not online
+        m.put("online", s.get("connectedSince") != null && h.healthy());
         m.put("connectorAlive", s.get("connectorAlive"));
+        if (s.get("health") != null) m.put("health", s.get("health"));
         m.put("sameNumberAs", s.get("sameNumberAs"));
         return m;
     }
@@ -327,7 +341,9 @@ public final class Verbs {
             }
             CallerGate.Allowed allowed = null;
             var announces = false;
-            for (var n : need == null ? java.util.List.<Need>of() : need.apply(hub, body)) {
+            var needs = need == null ? java.util.List.<Need>of() : need.apply(hub, body);
+            if (quitWithoutWindow(hub, verb)) needs = java.util.List.of();
+            for (var n : needs) {
                 var a = hub.callers.check(ctx.req(), hub, n, verb);
                 if (n.announce()) { allowed = a; announces = true; }
             }

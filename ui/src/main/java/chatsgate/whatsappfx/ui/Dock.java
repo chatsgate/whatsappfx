@@ -9,7 +9,7 @@ import java.awt.Taskbar;
 
 /**
  * What a Mac needs beyond the tray: the Dock icon shows our mark rather than Java's cup, a click on the Dock icon when no window is
- * open asks which number to open, and Cmd+Q stops the app the way the tray's Quit does (asking first when a call is on). The Dock icon
+ * open asks which number to open, and Cmd+Q (through Glass, see {@link #glass()}) stops the app the way the tray's Quit does (asking first when a call is on). The Dock icon
  * is also the way back when the menu-bar icon is hidden (a notch, or too many menu-bar items) or no tray is available. Every call is
  * best-effort: nothing here may stop the app from starting. Not a Mac: does nothing.
  *
@@ -75,7 +75,12 @@ final class Dock {
                 @Override public void handleWillUnhideAction(com.sun.glass.ui.Application a, long t) { was.handleWillUnhideAction(a, t); }
                 @Override public void handleDidUnhideAction(com.sun.glass.ui.Application a, long t) { was.handleDidUnhideAction(a, t); }
                 @Override public void handleOpenFilesAction(com.sun.glass.ui.Application a, long t, String[] files) { was.handleOpenFilesAction(a, t, files); }
-                @Override public void handleQuitAction(com.sun.glass.ui.Application a, long t) { was.handleQuitAction(a, t); }
+                // Cmd+Q and a quit sent by the system: JavaFX's own handler only closes every window, and AWT's quit handler is never
+                // called (Glass owns the delegate), so the app stayed running with no window. It goes the tray's Quit road instead (PRP 002A).
+                @Override public void handleQuitAction(com.sun.glass.ui.Application a, long t) {
+                    Log.info("Dock: Cmd+Q / Quit asked (Glass)");
+                    Platform.runLater(Tray::quit);
+                }
                 @Override public void handlePreferencesChanged(java.util.Map<String, Object> p) { was.handlePreferencesChanged(p); }
             });
             Log.info("Dock: listening through Glass for the app becoming active");

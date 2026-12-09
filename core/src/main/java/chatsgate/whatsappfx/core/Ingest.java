@@ -40,21 +40,24 @@ public final class Ingest {
      * grew by its whole size each time somebody recovered a banned device. The existing row already
      * carries the offset of the line, so the honest answer is to reuse it.</p>
      */
-    public void message(JsonObject data) {
+    /** True when the message is new here (written to the journal now); false for one already stored, as WhatsApp sends again after a connector restart. */
+    public boolean message(JsonObject data) {
         var chat = str(data, "chat");
         var msgId = str(data, "id");
-        if (chat == null || msgId == null) return;
+        if (chat == null || msgId == null) return false;
         var known = existing(WaMessage.keyOf(account, chat, msgId));
         var offset = known == null ? null : known.joff();
-        if (offset == null) {
+        var fresh = offset == null;
+        if (fresh) {
             try {
                 offset = journal.append(chat, DaemonClient.GSON.toJson(data));
             } catch (Exception e) {
                 Log.error("journal append failed for " + chat, e);
-                return;
+                return false;
             }
         }
         indexRow(data, offset);
+        return fresh;
     }
 
     /**

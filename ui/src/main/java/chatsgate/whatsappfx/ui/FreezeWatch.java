@@ -46,8 +46,10 @@ final class FreezeWatch {
     void tick() {
         if (pending.compareAndSet(false, true)) {
             misses = 0;
+            chatsgate.whatsappfx.daemon.WindowStuck.answering();
             ui.execute(() -> pending.set(false));
         } else if (++misses == MISSES) {
+            chatsgate.whatsappfx.daemon.WindowStuck.since(System.currentTimeMillis() - EVERY_S * MISSES * 1000L);
             try {
                 var file = dump();
                 Log.warn("the window thread has not answered for " + EVERY_S * MISSES + " s; threads written to " + file);

@@ -30,6 +30,7 @@ public final class Hub implements CallerGate.Env {
     public final IndexDb index;
     public final Ingest ingest;
     public final Connector connector;
+    private final ConnectorHealth health;
     /** The one approval gate of the app: an approval names the number it is for, so one gate serves every number. */
     public final CallerGate callers;
     public final AppGate app = new AppGate();
@@ -73,8 +74,11 @@ public final class Hub implements CallerGate.Env {
         var h = onCallSession;
         if (h != null) h.accept(s);
     }
-    /** Told about every message after it is indexed; the UI sets it for live chat updates and notices. */
-    public volatile java.util.function.Consumer<JsonObject> onMessage;
+    /**
+     * Told about every message after it is indexed, and whether it is new here: false for one already stored, which WhatsApp sends again
+     * after a connector restart and which must not count as unread or raise a notice again (PRP 002A). The UI sets it.
+     */
+    public volatile java.util.function.BiConsumer<JsonObject, Boolean> onMessage;
     /** Told the chat whose state (pinned, unread) changed on the phone or another device. */
     public volatile java.util.function.Consumer<String> onChatState;
     /** Told when WhatsApp ends this device's link; the tray says so at once, since the window is usually closed. */
@@ -114,6 +118,7 @@ public final class Hub implements CallerGate.Env {
         this.index = accounts.index;
         this.ingest = new Ingest(account, journal, index.db());
         this.connector = new Connector(ConnectorConfig.of(account, config), this::onEvent, this::onExit);
+        this.health = new ConnectorHealth(connector, this::healthChanged, () -> connectedAt = 0, ConnectorHealth.ANSWER_S, ConnectorHealth.STALL_S);
         this.jobs = new Jobs(index.db(), account);
         this.lists = new ChatLists(chatsgate.whatsappfx.wire.Paths2.account(account).resolve("lists.json"));
         this.media = new MediaWorker(this);
@@ -131,6 +136,7 @@ public final class Hub implements CallerGate.Env {
         var stale = media.clearStaleQueued();
         if (stale > 0) Log.info(stale + " attachment(s) marked queued by a previous process reset to none");
         connector.start();
+        health.start();
     }
 
     /** An imported archive: never linked, no connector, filled from a backup (see {@link AccountSpec}). */
@@ -168,17 +174,17 @@ public final class Hub implements CallerGate.Env {
                     Log.warn(problem);
                 }
                 case "message" -> {
-                    ingest.message(data);
+                    var fresh = ingest.message(data);
                     lastMessageAt = lastEventAt;
                     media.consider(data);
                     nameGroup(Json.str(data, "chat"));
                     var l = onMessage;
-                    if (l != null) l.accept(data);
+                    if (l != null) l.accept(data, fresh);
                 }
                 case "call" -> {
-                    ingest.message(data);
+                    // a call state already stored came again (after a connector restart): no second card for an old call
                     var l = onCall;
-                    if (l != null) l.accept(data);
+                    if (ingest.message(data) && l != null) l.accept(data);
                 }
                 case "callstate" -> CallEngines.onState(this, data);
                 case "chat" -> ingest.chat(data);
@@ -234,7 +240,7 @@ public final class Hub implements CallerGate.Env {
         }
     }
 
-    /** Lookups that call the connector: never on its reader thread, which is the one that would deliver the reply. */
+    /** Lookups that call the connector: off the event thread, so a slow one does not hold up the events behind it. */
     private final java.util.concurrent.ExecutorService background =
             java.util.concurrent.Executors.newSingleThreadExecutor(Thread.ofVirtual().name("wa-hub-bg").factory());
     private final AppStateOnce appState = new AppStateOnce();
@@ -255,7 +261,20 @@ public final class Hub implements CallerGate.Env {
         if (l != null) l.run();
     }
 
-    public String problem() { return problem; }
+    /** What is wrong with this number, in words for a person: its connector's health first, then what WhatsApp said. */
+    public String problem() {
+        var h = health.trouble();
+        return h != null ? h : problem;
+    }
+
+    /** False while the connector does not answer or the app is stuck on an event, though WhatsApp may still count the link as up. */
+    public boolean healthy() { return health.trouble() == null; }
+
+    private void healthChanged(String trouble) {
+        if (trouble == null) Log.info("number " + account + ": the connector answers again");
+        var l = onProblem;
+        if (l != null) l.run();
+    }
 
     private void onLoggedOut(JsonObject data) {
         lastStatus.set(data);
@@ -293,7 +312,10 @@ public final class Hub implements CallerGate.Env {
     /** A dead connector is a restart, not a dead daemon — the whole reason it is a separate process. */
     private void onExit(int code) {
         connectedAt = 0;
-        Log.warn("connector exited with code " + code);
+        // 141 is SIGPIPE: it wrote into a pipe this side had closed
+        Log.warn("connector exited with code " + code + (code == 141 ? " (it wrote into a closed pipe)" : "") + " after " + connector.upSeconds() + " s");
+        // one that ran ten minutes was a good one: the limit is for a crash loop, not for crashes weeks apart
+        if (connector.upSeconds() > 600) restarts = 0;
         if (restarts++ > 20) {
             Log.error("connector restart limit reached; staying down", null);
             return;
@@ -363,6 +385,11 @@ public final class Hub implements CallerGate.Env {
         if (archive()) m.put("archive", true);
         m.put("connectorAlive", connector.alive());
         m.put("restarts", restarts);
+        m.put("health", health.trouble());
+        m.put("eventsWaiting", connector.events.waiting());
+        m.put("eventBusySeconds", connector.events.stalledSeconds());
+        m.put("connectorQuietSeconds", connector.quietSeconds());
+        m.put("callsUnanswered", connector.unanswered());
         m.put("approvals", callers.approvals());
         var s = lastStatus.get();
         m.put("loggedIn", Boolean.TRUE.equals(Json.bool(s, "loggedIn")));

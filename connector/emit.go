@@ -36,7 +36,12 @@ func writeLine(v any) {
 	defer outMu.Unlock()
 	outBuf.Write(b)
 	outBuf.WriteByte('\n')
-	outBuf.Flush()
+	if err := outBuf.Flush(); err != nil {
+		// Nobody reads us any more (on macOS this is a SIGPIPE before we get here). Going on would be a connector that is alive
+		// and silent; exiting lets the app start a fresh one, or ends an orphan whose app is gone.
+		logf("fatal: stdout: %v", err)
+		os.Exit(3)
+	}
 }
 
 func emit(name string, data any) {

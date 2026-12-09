@@ -23,6 +23,17 @@ import java.util.concurrent.TimeUnit;
 public final class Live {
 
     static final long NOTICE_GAP_MS = 5000, MAX_AGE_S = 300;
+    /** When this app started (seconds): a message sent before it raises no notice, however it arrives. */
+    static final long STARTED_S = ProcessHandle.current().info().startInstant().map(java.time.Instant::getEpochSecond).orElse(System.currentTimeMillis() / 1000);
+
+    /**
+     * Whether an incoming message gets a notice: new here (not one already stored that WhatsApp sent again after a connector restart),
+     * sent while the app runs, and recent (PRP 002A). Muting and the kind of message are decided by the caller.
+     */
+    static boolean recentAndNew(JsonObject d, boolean fresh, long nowS) {
+        var ts = num(d, "ts");
+        return fresh && ts >= STARTED_S && nowS - ts < MAX_AGE_S;
+    }
 
     private static final Map<Hub, Live> ALL = new ConcurrentHashMap<>();
 
@@ -53,20 +64,20 @@ public final class Live {
     public static void install(Hub hub, Notice notice) {
         var live = of(hub);
         hub.onChatState = chat -> Platform.runLater(() -> { var w = ChatWindow.current(hub); if (w != null) w.live(chat); });
-        hub.onMessage = d -> {
+        hub.onMessage = (d, fresh) -> {
             var chat = Json.str(d, "chat");
             if (chat == null || chat.equals("status@broadcast")) return;
             var incoming = !Boolean.TRUE.equals(bool(d, "fromMe")) && "live".equals(Json.str(d, "source"));
-            var recent = System.currentTimeMillis() / 1000 - num(d, "ts") < MAX_AGE_S;
             var kind = Notable.of(d);
             // a muted chat counts its unread messages but raises no notice and no sound (index reads: not on the FX thread)
-            var tell = incoming && recent && kind != Notable.QUIET && !Mutes.muted(hub, chat);
+            var tell = incoming && recentAndNew(d, fresh, System.currentTimeMillis() / 1000) && kind != Notable.QUIET && !Mutes.muted(hub, chat);
             var from = tell ? Calls.callerName(hub, d) : null;
             var text = from == null ? null : kind == Notable.REACTION ? Notable.reaction(d) : preview(d);
             Platform.runLater(() -> {
                 var w = ChatWindow.current(hub);
                 var looking = w != null && w.stage.isFocused() && chat.equals(w.pane.jid);
-                if (incoming && kind == Notable.CONTENT && !looking) live.count(() -> ChatStates.arrived(hub.index.db(), hub.account, chat));
+                // one already stored came again: it was counted the first time
+                if (fresh && incoming && kind == Notable.CONTENT && !looking) live.count(() -> ChatStates.arrived(hub.index.db(), hub.account, chat));
                 // answered from the phone or here: nothing in that chat is waiting any more
                 if (Boolean.TRUE.equals(bool(d, "fromMe")) && "live".equals(Json.str(d, "source")) && kind == Notable.CONTENT) live.read(chat);
                 if (w != null) w.live(chat);
