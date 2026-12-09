@@ -247,6 +247,21 @@ public final class Accounts {
         }
         Log.info("shutdown: closing index");
         index.shutdown();
+        forgetHandshake();
         Log.info("shutdown: done");
+    }
+
+    /**
+     * Takes away run/daemon.json when it is this process's own. The process can outlive its shutdown by half a minute (the JVM writes jr's
+     * class cache at the first exit of a new build) and its server still answers a ping meanwhile, so a start in that time handed over to
+     * a copy that was going away, and nothing opened.
+     */
+    static void forgetHandshake() {
+        try {
+            var h = chatsgate.whatsappfx.wire.DaemonClient.readHandshake();
+            if (h.isPresent() && h.get().pid() == ProcessHandle.current().pid()) Files.deleteIfExists(chatsgate.whatsappfx.wire.Paths2.daemonFile());
+        } catch (Exception e) {
+            Log.warn("shutdown: daemon.json not removed: " + e.getMessage());
+        }
     }
 }
