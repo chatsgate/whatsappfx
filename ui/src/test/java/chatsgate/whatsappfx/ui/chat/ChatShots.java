@@ -102,6 +102,46 @@ public final class ChatShots {
     }
 
     /**
+     * PRP 0027: Shift+F2 on the window as a person would press it, the words typed into the bar, then {@code enters} presses of
+     * Enter in it. Returns whether the bar is shown, its count text and the id of the outlined match.
+     */
+    public static List<String> find(Hub hub, String words, int enters) throws Exception {
+        settle(hub);
+        fx(() -> {
+            var scene = ChatWindow.current(hub).stage.getScene();
+            var target = scene.getFocusOwner() != null ? scene.getFocusOwner() : scene.getRoot();
+            javafx.event.Event.fireEvent(target, new javafx.scene.input.KeyEvent(javafx.scene.input.KeyEvent.KEY_PRESSED, "", "", javafx.scene.input.KeyCode.F2, true, false, false, false));
+            ChatWindow.current(hub).pane.find.field.setText(words);
+            return null;
+        });
+        Thread.sleep(800); // the lookup runs off the FX thread
+        settle(hub);
+        for (int i = 0; i < enters; i++) {
+            fx(() -> {
+                var f = ChatWindow.current(hub).pane.find.field;
+                javafx.event.Event.fireEvent(f, new javafx.scene.input.KeyEvent(javafx.scene.input.KeyEvent.KEY_PRESSED, "", "", javafx.scene.input.KeyCode.ENTER, false, false, false, false));
+                return null;
+            });
+            Thread.sleep(500);
+            settle(hub);
+        }
+        return fx(() -> {
+            var f = ChatWindow.current(hub).pane.find;
+            var out = new ArrayList<String>();
+            out.add(String.valueOf(f.open()));
+            out.add(f.count.getText());
+            out.add(String.valueOf(f.current));
+            return out;
+        });
+    }
+
+    /** Esc in the find bar. */
+    public static void closeFind(Hub hub) throws Exception {
+        fx(() -> { ChatWindow.current(hub).pane.find.close(); return null; });
+        settle(hub);
+    }
+
+    /**
      * PRP 0025: a drag with the mouse across the first words of the longest text message shown, then what a copy would give, and
      * a press elsewhere. Returns the copied words, whether the tint was drawn, and what is left after the press.
      */

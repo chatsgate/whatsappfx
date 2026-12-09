@@ -68,7 +68,7 @@ public final class AfterCall {
                 Log.info("call " + callId + ": nothing to transcribe after the call (" + t.state() + ")");
                 return null;
             }
-            var md = TranscriptFile.write(folder, TranscriptFile.stem(folder, contact), contact, callId, "after the call: " + t.state(), lines);
+            var md = TranscriptFile.write(folder, TranscriptFile.stem(folder, contact), contact, callId, t.state() + ", after the call", lines); // "Transcribed by groq whisper-large-v3, after the call."
             Log.info("call transcript saved after the call: " + md.getFileName() + " (" + lines.size() + " lines)");
             return md;
         } catch (IOException | RuntimeException e) {
