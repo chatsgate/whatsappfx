@@ -284,9 +284,9 @@ public final class ChatWindow {
         always.setOnAction(e -> pane.show.always(always.isSelected()));
         pictures.setDisable(pane.jid == null);
         always.setDisable(pane.jid == null);
-        var info = new MenuItem("Contact info");
+        var info = new MenuItem(pane.group ? "Group info" : "Contact info");
         info.setOnAction(e -> contactInfo());
-        info.setDisable(pane.jid == null || pane.group);
+        info.setDisable(pane.jid == null);
         m.getItems().addAll(info, older, refresh, official, pictures, always);
         var row = list.selected();
         if (row != null && row.jid.equals(pane.jid)) m.getItems().addAll(0, ChatActions.items(this, row));
@@ -354,10 +354,10 @@ public final class ChatWindow {
         }));
     }
 
-    /** The open chat's person: a click on the header, or the chat menu. A group has no card yet. */
+    /** The open chat's person: a click on the header, or the chat menu. A group shows its members. */
     void contactInfo() {
         if (pane.jid == null) status.setText("Open a chat first.");
-        else if (pane.group) status.setText("Contact info is for a person: click a sender's name in the group.");
+        else if (pane.group) GroupCard.show(this, pane.jid, pane.name);
         else ContactCard.show(this, pane.phone != null ? pane.phone + "@s.whatsapp.net" : pane.jid, null);
     }
 

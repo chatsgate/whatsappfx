@@ -173,6 +173,19 @@ public final class Verbs {
                 !Boolean.FALSE.equals(Json.bool(b, "starred")), Json.str(b, "sender"), Json.bool(b, "fromMe")));
         change(app, "edit", true, (hub, b) -> Writes.edit(hub, require(b, "chat"), require(b, "id"), require(b, "text")));
         gated(app, "delete", (hub, b) -> Need.change(require(b, "chat"), true), (hub, b) -> connector(hub, "delete", Map.of("chat", require(b, "chat"), "id", require(b, "id"))));
+        // A group: who is in it (a read of that chat), and adding or removing people, which changes a group other people are in:
+        // the SEND approval for that chat and a notice, like a delete. "numbers" are digits with the country code, "jids" come from group.info.
+        readChat(app, "group.info", (hub, b) -> connector(hub, "group.info", Map.of("jid", require(b, "chat"))));
+        gated(app, "group.members", (hub, b) -> Need.change(require(b, "chat"), true), (hub, b) -> {
+            var action = require(b, "action");
+            if (!action.equals("add") && !action.equals("remove")) throw new IllegalArgumentException("action must be add or remove");
+            var args = new LinkedHashMap<String, Object>();
+            args.put("jid", require(b, "chat"));
+            args.put("action", action);
+            args.put("jids", strings(b, "jids"));
+            args.put("numbers", strings(b, "numbers"));
+            return connector(hub, "group.members", args);
+        });
         gated(app, "draft", (hub, b) -> {
             var own = hub.ownChat();
             if (own == null) throw new IllegalStateException("this PC is not linked to a number yet");
@@ -287,6 +300,12 @@ public final class Verbs {
         return out;
     }
 
+    private static java.util.List<String> strings(JsonObject b, String key) {
+        var out = new java.util.ArrayList<String>();
+        if (b.has(key) && b.get(key).isJsonArray()) for (var e : b.getAsJsonArray(key)) out.add(e.getAsString());
+        return out;
+    }
+
     private static java.util.List<String> ids(JsonObject b) {
         var out = new java.util.ArrayList<String>();
         if (b.has("ids") && b.get("ids").isJsonArray()) for (var e : b.getAsJsonArray("ids")) out.add(e.getAsString());
@@ -337,6 +356,7 @@ public final class Verbs {
             case "send.media" -> "sent a file to";
             case "call.place" -> "placed a call to";
             case "call.accept" -> "answered a call from";
+            case "group.members" -> "add".equals(Json.str(body, "action")) ? "added people to the group" : "removed people from the group";
             case "forward" -> "forwarded " + ids(body).size() + (ids(body).size() == 1 ? " message to" : " messages to");
             default -> "sent a message to";
         };

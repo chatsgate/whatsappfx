@@ -60,6 +60,8 @@ final class MessagePane {
     /** The phone number of the open chat, digits only; null for a group, or a LID with no number known. */
     String phone;
     boolean group;
+    /** The open chat's shown name. */
+    String name;
 
     MessagePane(ChatData data) {
         this.data = data;
@@ -78,7 +80,7 @@ final class MessagePane {
         HBox.setHgrow(names, Priority.ALWAYS);
         for (var n : new javafx.scene.Node[]{avatar, names}) {
             n.setCursor(javafx.scene.Cursor.HAND);
-            n.setOnMouseClicked(e -> { if (jid != null && !group && onInfo != null) onInfo.run(); });
+            n.setOnMouseClicked(e -> { if (jid != null && onInfo != null) onInfo.run(); });
         }
         var header = new HBox(12, avatar, names, tools);
         header.setAlignment(Pos.CENTER_LEFT);
@@ -180,6 +182,7 @@ final class MessagePane {
         avatar.setVisible(true);
         phone = row.group || row.phone == null || row.jid.endsWith("@lid") && row.phone.equals(ChatData.digits(row.jid)) ? null : row.phone;
         group = row.group;
+        name = row.name;
         avatar.set(row.name, row.jid, row.group);
         title.set(row.name, "-fx-font-size: 16px;");
         sub.setText(row.group ? "group" : row.phone == null ? "" : "+" + row.phone);

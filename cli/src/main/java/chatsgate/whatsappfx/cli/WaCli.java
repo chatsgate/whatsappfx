@@ -111,6 +111,9 @@ import static chatsgate.whatsappfx.cli.Out.emit;
                 "  call-place  --chat <jid>                        voice-calls a one-to-one chat (a send)",
                 "  call-mute   --chat <jid> --id <callId> [--off]  call-hangup --chat <jid> --id <callId>",
                 "  call-audio list | delete ...                    the recordings (transcripts are kept)",
+                "  group-info --chat <jid>                         the members of a group and who is an admin",
+                "  group-add --chat <jid> <number>...              add people (a write: SEND approval, a notice)",
+                "  group-remove --chat <jid> <memberjid>...        remove people (a write: SEND approval, a notice)",
                 "--own-only on call-answer / call-place refuses unless the other side is another number linked",
                 "in this app: for tests between your own numbers.",
                 "",
@@ -716,6 +719,26 @@ public final class WaCli {
     int delete(@Option(names = "--chat", required = true, paramLabel = "<jid>", description = "chat JID") String chat,
                @Option(names = "--id", required = true, paramLabel = "<msgid>", description = "your message") String id) throws Exception {
         emit(call("delete", args("chat", chat, "id", id)), true);
+        return 0;
+    }
+
+    @Command(name = "group-info", description = "Who is in a group: its name, its members (name, number, admin or not) and whether this number is an admin. Reading it needs the READ approval of that group.")
+    int groupInfo(@Option(names = "--chat", required = true, paramLabel = "<jid>", description = "the group's JID (ends in @g.us)") String chat) throws Exception {
+        emit(call("group.info", args("chat", chat)), true);
+        return 0;
+    }
+
+    @Command(name = "group-add", description = "Add people to a group by phone number (digits with the country code). Needs this number to be an admin of the group, and the SEND approval for it; raises a notice. A person whose privacy settings need an invitation, or who is not on WhatsApp, is reported, not added.")
+    int groupAdd(@Option(names = "--chat", required = true, paramLabel = "<jid>", description = "the group's JID") String chat,
+                 @Parameters(arity = "1..*", paramLabel = "<number>", description = "phone numbers to add") List<String> numbers) throws Exception {
+        emit(call("group.members", args("chat", chat, "action", "add", "numbers", numbers)), true);
+        return 0;
+    }
+
+    @Command(name = "group-remove", description = "Remove people from a group, given as the JIDs 'group-info' shows. Needs this number to be an admin of the group, and the SEND approval for it; raises a notice.")
+    int groupRemove(@Option(names = "--chat", required = true, paramLabel = "<jid>", description = "the group's JID") String chat,
+                    @Parameters(arity = "1..*", paramLabel = "<jid>", description = "member JIDs to remove") List<String> jids) throws Exception {
+        emit(call("group.members", args("chat", chat, "action", "remove", "jids", jids)), true);
         return 0;
     }
 
