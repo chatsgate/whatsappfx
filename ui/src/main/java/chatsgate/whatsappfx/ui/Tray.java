@@ -160,6 +160,7 @@ warn(which + "WhatsApp unlinked this " + chatsgate.whatsappfx.wire.Os.DEVICE, "N
         out.add(item("Incoming calls: " + cfg.callNoticeLabel(), cfg::nextCallNotice));
         out.add(item("Test notification", () -> testMessage(first)));
         out.add(item("Test call notification", () -> testCall(first)));
+        out.add(item("Free memory now", () -> Memory.free(line -> notice("WhatsappFx", line, null))));
         out.add(item(UpdateText.menu(AppVersion.now()), () -> SelfUpdate.run(line -> notice("WhatsappFx", line, null))));
         out.add(new SeparatorMenuItem());
         out.add(item("Quit WhatsappFx (stops receiving)", () -> QuitAsk.quit(accounts)));

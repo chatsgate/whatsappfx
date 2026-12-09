@@ -89,6 +89,8 @@ Tray.warn("Same phone number in two windows", h.title() + " and " + other.title(
         for (var h : accounts.all()) wire(h);
         watch();
         IdleTrim.start("whatsappfx", Activity::last, Duration.ofMinutes(2));
+        chatsgate.whatsappfx.daemon.memory.FreeMemory.keepIdleSmall(Memory::windowShowing);
+        FreezeWatch.start(file -> Tray.warn("WhatsappFx stopped responding", "Details saved in " + file, null));
         // Started by a person from a terminal: "--wallet-open[=hours]" starts in wallet open mode (up to 4 h, not kept across a restart), so a test run is not interrupted by approval windows. The command line cannot ask for it.
         for (var raw : getParameters().getRaw()) if (raw.equals("--wallet-open") || raw.startsWith("--wallet-open=")) {
             int h = 4;

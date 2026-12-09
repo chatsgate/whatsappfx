@@ -19,7 +19,7 @@ import java.util.function.BiFunction;
 public final class Verbs {
 
     /** Verbs that are about the whole app, not one number: they need no --account. */
-    private static final java.util.Set<String> GLOBAL = java.util.Set.of("ping", "show", "notify-test", "accounts", "account.add", "quit", "lock", "key.recovery", "key.restore", "call-audio.list", "call-audio.delete");
+    private static final java.util.Set<String> GLOBAL = java.util.Set.of("ping", "free-memory", "show", "notify-test", "accounts", "account.add", "quit", "lock", "key.recovery", "key.restore", "call-audio.list", "call-audio.delete");
 
     private final Accounts accounts;
 
@@ -29,6 +29,8 @@ public final class Verbs {
 
     public void mount(Javalin app) {
         open(app, "ping", (hub, b) -> Map.of("ok", true));
+        // like show: it reads and changes no data, so it needs nobody's approval
+        open(app, "free-memory", (hub, b) -> chatsgate.whatsappfx.daemon.memory.FreeMemory.now("whatsappcli").map());
         list(app, "status", (hub, b) -> hub.status());
         list(app, "chats", (hub, b) -> Queries.chats(hub.index.db(), hub.account, Json.str(b, "contains"), limit(b, 200)));
         // merged as the chats window shows them: reactions on their message, edits applied, deleted messages without their content, one row per call

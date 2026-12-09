@@ -227,6 +227,12 @@ public final class WaCli {
         return 0;
     }
 
+    @Command(name = "free-memory", description = "Make the running app give memory back, and say how much: what was really released, and what was only moved out of RAM (Windows).")
+    int freeMemory() throws Exception {
+        emit(call("free-memory", Map.of()), true);
+        return 0;
+    }
+
     @Command(name = "show", description = "Bring up a WhatsappFx chats window (maximized), optionally on one chat. With several numbers and none named, the app asks which.")
     int show(@Option(names = "--chat", paramLabel = "<jid>", description = "open this chat") String chat,
              @Option(names = "--window", paramLabel = "<settings>", description = "open that window instead: settings") String window,

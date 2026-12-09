@@ -339,6 +339,8 @@ public final class SettingsWindow {
         acts.add(new Act(KeyCode.F8, "Import WhatsApp sounds", this::importSounds));
         rows.add(clickable(row("Add a number", "Another phone number in its own window and colour (up to " + chatsgate.whatsappfx.daemon.Accounts.MAX + "). Press F4: its window opens with a QR to scan from that phone", null, false), this::addNumber));
         acts.add(new Act(KeyCode.F4, "Add a number", this::addNumber));
+        rows.add(row("Free memory now", "F9 clears what can be made again and, on Windows, moves the rest out of RAM, then says how much. The app also does this itself while no window is open.", null, false));
+        acts.add(new Act(KeyCode.F9, "Free memory now", () -> Memory.free(this::say)));
     }
 
     /** Same as {@code whatsappcli sounds import}: pure file work, off the FX thread. */

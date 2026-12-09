@@ -63,7 +63,6 @@ final class EmojiPicker extends VBox {
         loadRecent();
         tabs();
         tab = recent.isEmpty() ? 1 : 0;
-        fill();
     }
 
     void tabs() {
@@ -163,6 +162,7 @@ final class EmojiPicker extends VBox {
 
     /** Opens it with the search box focused; again from the category it was on. */
     void open() {
+        if (grid.getChildren().isEmpty()) fill(); // built when first wanted: a hidden panel of hundreds of cells cost every chat window memory (PRP 001H)
         setVisible(true);
         setManaged(true);
         search.requestFocus();
@@ -171,6 +171,9 @@ final class EmojiPicker extends VBox {
     void close() {
         setVisible(false);
         setManaged(false);
+        grid.getChildren().clear();
+        shown = List.of();
+        selected = 0;
     }
 
     boolean isOpen() { return isVisible(); }
