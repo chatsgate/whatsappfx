@@ -21,7 +21,8 @@ import module java.base;
  */
 final class CallSetup {
 
-    final String who, colour;
+    /** {@code who} is the name as the window draws it (no emoji, see {@link Names}); {@code full} is the contact's name as saved. */
+    final String who, full, colour;
     Supplier<String> title;
     Runnable openChat = () -> {};
     DoubleFunction<Node> face;
@@ -33,11 +34,12 @@ final class CallSetup {
     Config config;
 
     CallSetup(String who, String colour) {
-        this.who = who;
+        this.full = who;
+        this.who = Names.plain(who);
         this.colour = colour;
-        title = () -> who + "  ·  call";
-        face = s -> Faces.initial(who, Faces.THEM, s);
-        avatars = (me, s) -> me ? Faces.initial("Me", Color.web(colour), s) : Faces.initial(who, Faces.THEM, s);
+        title = () -> full + "  ·  call";
+        face = s -> Faces.initial(this.who, Faces.THEM, s);
+        avatars = (me, s) -> me ? Faces.initial("Me", Color.web(colour), s) : Faces.initial(this.who, Faces.THEM, s);
     }
 
     /** The real thing for a call of a number: its colour and title, the profile picture, Deepgram and Groq, the recorded audio. */
