@@ -20,6 +20,14 @@ public final class AfterCall {
 
     private AfterCall() {}
 
+    /** Why a transcript after the call cannot be made with these settings and keys (no Groq key, no local engine), or null. */
+    public static String cannotWhy(Config c) {
+        if (LocalEngine.configured(c)) return null;
+        if (c.transcriptionProvider().equals("local")) return "Transcription is set to the local engine, which is not set up.";
+        var folder = c.transcriptionKeysFolder().isBlank() ? ApiKeys.defaultFolder() : Path.of(c.transcriptionKeysFolder());
+        return ApiKeys.load("groq", folder).isEmpty() ? "No Groq key: a transcript after the call cannot be made yet. Add one in Manage keys (F9); until then calls are not transcribed." : null;
+    }
+
     /** Groq's Whisper alone, then the local engine; with neither, no primary and a note that says what to add. */
     public static Engines engines(Config c, List<String> vocabulary) {
         Supplier<SpeechToText> local = LocalEngine.configured(c) ? () -> LocalEngine.start(c) : null;
