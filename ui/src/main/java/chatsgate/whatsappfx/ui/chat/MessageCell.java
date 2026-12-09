@@ -133,6 +133,7 @@ final class MessageCell extends ListCell<Msg> {
         show(pillRow, !m.deleted() && pill.set(m.reactions(), m.myReaction()));
         bubble.getStyleClass().setAll("bubble", m.fromMe() ? "bubble-out" : "bubble-in");
         if (m.first()) bubble.getStyleClass().add("first");
+        if (pane.find.found(m)) bubble.getStyleClass().add("found");
         tailIn.setVisible(!m.fromMe() && m.first());
         tailOut.setVisible(m.fromMe() && m.first());
         line.setAlignment(m.fromMe() ? Pos.TOP_RIGHT : Pos.TOP_LEFT);

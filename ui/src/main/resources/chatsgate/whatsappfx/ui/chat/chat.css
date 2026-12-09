@@ -247,3 +247,10 @@
 .quick-react { -fx-padding: 3 5 3 5; -fx-cursor: hand; -fx-background-radius: 6; }
 .quick-react:hover { -fx-background-color: rgba(128, 128, 128, 0.2); }
 .list-tag { -fx-font-size: 11px; -fx-padding: 0 5 0 5; -fx-background-radius: 8; -fx-background-color: rgba(128, 128, 128, 0.2); -fx-text-fill: -wa-frame-muted; }
+
+/* search inside a chat (PRP 0027) */
+.find { -fx-background-color: -wa-bub-in; }
+.find .fin { -fx-pref-width: 260; -fx-min-height: 30; }
+.find .fb { -fx-padding: 4 10 4 10; -fx-min-height: 30; -fx-cursor: hand; }
+.find .find-count { -fx-font-size: 12.5px; }
+.bubble.found { -fx-border-color: -wa-accent; -fx-border-width: 2; -fx-border-radius: 8; }

@@ -39,6 +39,8 @@ final class MessagePane {
     final EmojiPicker emoji;
     /** Show pictures: the bar over the messages and the downloads behind it (Shift+F8; PRP 0019). */
     final ShowPictures show;
+    /** Search inside this chat: the bar over the messages (PRP 0027). */
+    final ChatFind find = new ChatFind(this);
     /** Opens the file chooser; set by ChatWindow. */
     Runnable onAttach;
     /** Sends what is in the write box; set by ChatWindow. */
@@ -95,7 +97,9 @@ final class MessagePane {
         } else {
             tools.getChildren().add(Icons.crossed(Icons.button("call", 22, "ink-muted", "Calls are not supported in WhatsappFx")));
         }
-        tools.getChildren().add(dim(Icons.button("search", 22, "ink-muted", "Search in a chat is not available in WhatsappFx yet")));
+        var glass = Icons.button("search", 22, "ink-muted", "Search in this chat (" + ChatFind.KEY + ")");
+        glass.setOnMouseClicked(e -> { if (jid != null) find.show(); });
+        tools.getChildren().add(glass);
 
         compose = Compose.create(chatsgate.whatsappfx.ui.theme.Theme.roles(data.hub.colour()), chatsgate.whatsappfx.ui.theme.Theme.dark());
         var field = compose.node();
@@ -133,7 +137,7 @@ final class MessagePane {
         showContext(null);
         show = new ShowPictures(this);
         // the messages and the write pill float on the wallpaper, as in WhatsApp
-        wall.getChildren().addAll(show.bar.node, view, context, attach.bar, emoji, write);
+        wall.getChildren().addAll(find.node, show.bar.node, view, context, attach.bar, emoji, write);
         wall.getChildren().add(select.bar);
         VBox.setVgrow(wall, Priority.ALWAYS);
         node = new VBox(header, wall);
@@ -171,6 +175,7 @@ final class MessagePane {
 
     void open(ChatRow row) {
         select.end();
+        find.reset();
         jid = row.jid;
         avatar.setVisible(true);
         phone = row.group || row.phone == null || row.jid.endsWith("@lid") && row.phone.equals(ChatData.digits(row.jid)) ? null : row.phone;
@@ -203,7 +208,7 @@ final class MessagePane {
      * Scrolls down only if the last message was in view.
      */
     void newer() {
-        if (jid == null) return;
+        if (jid == null || find.away()) return;
         var forJid = jid;
         data.io.submit(() -> {
             var page = data.messages(forJid, null);

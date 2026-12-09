@@ -373,6 +373,7 @@ public final class ChatWindow {
         // Shift+F3 records a voice message (all twelve F-keys are taken); while one is recorded, Enter sends it from wherever the focus is
         if (c == KeyCode.F3 && e.isShiftDown() && !e.isShortcutDown() && !e.isAltDown()) { voice.start(); e.consume(); return; }
         if (c == KeyCode.ENTER && !e.isShiftDown() && voice.active()) { voice.send(); e.consume(); return; }
+        if (c == KeyCode.F2 && e.isShiftDown() && !e.isShortcutDown() && !e.isAltDown()) { if (pane.jid != null) pane.find.show(); e.consume(); return; }
         if (pane.select.key(e)) return; // the messages from the keyboard, and ticking them to forward (PRP 001A)
         var inBox = pane.compose.focused();
         // Enter while dictating stops it (its last words are still on their way) instead of sending half a sentence
@@ -616,6 +617,7 @@ public final class ChatWindow {
     void escape() {
         if (voice.active()) { voice.cancel(); return; }
         if (pane.emoji.isOpen()) { pane.toggleEmoji(); return; }
+        if (pane.find.open()) { pane.find.close(); return; }
         if (pane.select.escape()) return;
         if (pane.compose.stop()) return; // dictation, or the suggestions after it, first (as in fxterm)
         if (pane.attach.pending()) { cancelAttach(); return; }
