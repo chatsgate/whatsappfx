@@ -71,7 +71,7 @@ final class People {
     /** Asks WhatsApp for the subjects of groups whose name is not stored. One connector call; io thread only. */
     static void learnGroups(Hub hub, Collection<String> jids) {
         var ask = jids.stream().filter(j -> j != null && j.endsWith("@g.us") && !groups.containsKey(j)).toList();
-        if (ask.isEmpty()) return;
+        if (ask.isEmpty() || hub.archive()) return;
         try {
             var reply = hub.connector.call("resolve", Map.of("jids", ask), 60);
             if (reply.get("ok").getAsBoolean())
@@ -106,7 +106,7 @@ final class People {
             }
         }
         if (ask.isEmpty()) return;
-        try {
+        if (!hub.archive()) try {
             var reply = hub.connector.call("resolve", Map.of("jids", ask.stream().toList()), 30);
             if (reply.get("ok").getAsBoolean()) {
                 for (var e : reply.getAsJsonArray("result")) {

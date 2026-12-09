@@ -130,6 +130,16 @@ dock from-bundle check
 signed "after reinstall"
 sleep 3; shot 06-opened-from-bundle
 
+# a phone's backup into an archive, from where Google Drive puts a shared drive on a Mac (made-up backup, ci/mac-build.sh)
+BK="$HOME/Library/CloudStorage/GoogleDrive-someone@example.com/Shared drives/Test drive/Old phone"
+mkdir -p "$BK"; cp -R ci-fixture/. "$BK/"
+CLI account-add --archive --title "Old phone" --number 15550100009 > "$OUT/archive-add.json" 2>&1; check "add an archive number" $?
+CLI --account "Old phone" import-backup "$BK" --media link --wait > "$OUT/import.txt" 2>&1; check "import a backup, media linked" $?
+CLI --account "Old phone" search "maps" > "$OUT/import-search.txt" 2>&1; grep -q "Who brings maps" "$OUT/import-search.txt"; check "an imported message is found" $?
+CLI --account "Old phone" chats --contains "follow up" > "$OUT/import-labels.txt" 2>&1; grep -q "15550100001" "$OUT/import-labels.txt"; check "a chat is found by its label" $?
+CLI --account "Old phone" media --state done > "$OUT/import-media.txt" 2>&1; grep -q "CloudStorage" "$OUT/import-media.txt"; check "a linked attachment points into the shared drive" $?
+CLI --account "Old phone" show > /dev/null 2>&1; sleep 4; shot 07-archive
+
 cp "$WHATSAPPFX_HOME/wa.log" "$OUT/wa-final.log" 2>/dev/null
 CLI quit > /dev/null 2>&1; gone; check "quit stops the app" $?
 

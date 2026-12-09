@@ -17,6 +17,9 @@ public final class WaChat extends WaChat_A {
     String pn;
 
     String name;
+
+    /** WhatsApp Business labels of the chat, comma-separated; brought by an imported backup. */
+    String labels;
     Boolean isGroup;
 
     /** As the phone reported it at sync time: DEFAULT, ON or OFF. A snapshot, never live. */

@@ -87,6 +87,8 @@ final class ChatList {
     private void refilter() {
         var keep = selected();
         var t = Search.of(needle);
+        // with tens of thousands of rows the selection model works through every change one by one: nothing selected while they change
+        view.getSelectionModel().clearSelection();
         shown.setPredicate(r -> r.matches(t)
                 && switch (chip) { case "unread" -> r.unread > 0; case "groups" -> r.group; default -> true; });
         if (keep != null && shown.contains(keep)) select(keep.jid);

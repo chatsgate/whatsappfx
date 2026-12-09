@@ -2,6 +2,7 @@ package chatsgate.whatsappfx.ui.chat;
 
 import chatsgate.whatsappfx.daemon.Hub;
 import chatsgate.whatsappfx.daemon.Queries;
+import chatsgate.whatsappfx.daemon.Sql;
 import chatsgate.whatsappfx.daemon.timeline.Timeline;
 
 import java.util.ArrayList;
@@ -10,6 +11,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.LinkedBlockingDeque;
+import java.util.concurrent.ThreadPoolExecutor;
+import java.util.concurrent.TimeUnit;
 
 /**
  * The window's only door to the index and the connector. Everything here blocks, so it runs on {@link #io}, one
@@ -24,6 +28,10 @@ final class ChatData {
     /** Profile pictures and group icons, loaded lazily for the avatars on screen. */
     final Pictures pictures;
     final ExecutorService io = Executors.newSingleThreadExecutor(Thread.ofVirtual().name("wa-chat-io").factory());
+    /** The chat list's last lines, the row asked for last first, apart from {@link #io}: scrolling a long list asks for hundreds, which must neither delay opening a chat nor draw the rows now on screen last. */
+    final ExecutorService snippets = new ThreadPoolExecutor(1, 1, 0, TimeUnit.SECONDS, new LinkedBlockingDeque<Runnable>() {
+        @Override public boolean offer(Runnable r) { return offerFirst(r); }
+    }, Thread.ofVirtual().name("wa-chat-lines").factory());
 
     ChatData(Hub hub) {
         this.hub = hub;
@@ -32,7 +40,8 @@ final class ChatData {
 
     List<ChatRow> chats() {
         var out = new ArrayList<ChatRow>();
-        var rows = Queries.chats(hub.index.db(), hub.account, null, 5000);
+        // every chat: the list draws only the rows on screen, and a search must find the old ones too (an imported archive holds tens of thousands)
+        var rows = Queries.chats(hub.index.db(), hub.account, null, Sql.NO_CAP);
         // a group stored without its subject is asked for once; WhatsApp is the only one who knows it
         People.learnGroups(hub, rows.stream().filter(c -> str(c.get("jid")) != null && str(c.get("jid")).endsWith("@g.us")
                 && (str(c.get("name")) == null || str(c.get("name")).isBlank())).map(c -> str(c.get("jid"))).toList());
@@ -42,7 +51,8 @@ final class ChatData {
             var pn = str(c.get("pn"));
             var group = Boolean.TRUE.equals(c.get("isGroup")) || jid.endsWith("@g.us");
             var name = str(c.get("name"));
-            var alias = name;
+            var labels = str(c.get("labels"));
+            var alias = labels == null ? name : name + "\n" + labels;
             if (group) { if (name == null || name.isBlank()) name = People.group(jid); }
             else {
                 // like a phone: the address book first, then WhatsApp's name for them (saved, or "~their own")
@@ -50,8 +60,10 @@ final class ChatData {
                 if (book != null) name = book;
             }
             var phone = group || pn == null && jid.endsWith("@lid") ? null : digits(pn != null ? pn : jid);
-            out.add(new ChatRow(jid, label(name, pn, jid, group), alias, phone,
-                    group, num(c.get("lastMsgTs")), num(c.get("unread"))));
+            var row = new ChatRow(jid, label(name, pn, jid, group), alias, phone,
+                    group, num(c.get("lastMsgTs")), num(c.get("unread")));
+            row.labels = labels;
+            out.add(row);
         }
         return out;
     }
@@ -159,6 +171,7 @@ final class ChatData {
 
     void close() {
         io.shutdownNow();
+        snippets.shutdownNow();
     }
 
     static String body(Map<String, Object> m) {

@@ -64,7 +64,7 @@ final class ChatCell extends ListCell<ChatRow> {
         badge.setText(String.valueOf(unread));
         badge.setVisible(unread > 0);
         badge.setManaged(unread > 0);
-        snippet.set(row.snippet == null ? "" : row.snippet, "-fx-fill: -wa-frame-muted; -fx-font-size: 13.5px;");
+        snippet.set(row.line(), "-fx-fill: -wa-frame-muted; -fx-font-size: 13.5px;");
         if (!row.asked) fetchSnippet(row);
         setGraphic(root);
     }
@@ -72,10 +72,10 @@ final class ChatCell extends ListCell<ChatRow> {
     /** Once per row, on the io thread, and drawn only if this cell still shows that row. */
     void fetchSnippet(ChatRow row) {
         row.asked = true;
-        data.io.submit(() -> {
+        data.snippets.execute(() -> {
             row.snippet = data.snippet(row.jid);
             Platform.runLater(() -> {
-                if (getItem() == row) snippet.set(row.snippet, "-fx-fill: -wa-frame-muted; -fx-font-size: 13.5px;");
+                if (getItem() == row) snippet.set(row.line(), "-fx-fill: -wa-frame-muted; -fx-font-size: 13.5px;");
                 // the cell that asked was meant for another row by now (the list makes and drops cells as it first sizes itself): the
                 // one that shows this row asked no more, and stayed blank until the next refresh
                 else if (getListView() != null) getListView().refresh();

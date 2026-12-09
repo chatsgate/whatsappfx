@@ -7,6 +7,8 @@ final class ChatRow {
 
     final String jid, name, phone;
     final boolean group;
+    /** WhatsApp Business labels (an imported backup), shown before the last line. */
+    String labels;
     final long lastTs, unread;
     volatile String snippet;
     volatile boolean asked;
@@ -26,6 +28,11 @@ final class ChatRow {
         this.lastTs = lastTs;
         this.unread = unread;
         this.folded = Search.fold(alias == null ? name : name + "\n" + alias);
+    }
+
+    String line() {
+        var said = snippet == null ? "" : snippet;
+        return labels == null ? said : "[" + labels + "] " + said;
     }
 
     boolean matches(Search s) {

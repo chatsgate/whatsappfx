@@ -22,7 +22,11 @@ class BackupImportTest {
         var s = new ImportScratch(dir, "copy");
         s.feed();
         var chats = Queries.chats(s.db, s.account, null, 100);
-        assertEquals(Set.of(ASHA, RAVI, MEERA, GROUP), chats.stream().map(c -> c.get("jid")).collect(Collectors.toSet()), "one chat per person, by number");
+        assertEquals(Set.of(ASHA, RAVI, MEERA, GROUP, "15550100004@s.whatsapp.net"), chats.stream().map(c -> c.get("jid")).collect(Collectors.toSet()), "one chat per person, by number, and the labelled one with no message");
+        assertEquals("New customer, Follow up", chats.stream().filter(c -> ASHA.equals(c.get("jid"))).findFirst().orElseThrow().get("labels"));
+        assertEquals(2, Queries.chats(s.db, s.account, "follow up", 100).size(), "a chat is found by its label");
+        assertEquals(1, Queries.messages(s.db, s.account, null, "hi ASHA", null, 10).size(), "a word anywhere");
+        assertEquals(2, Queries.media(s.db, s.account, null, "expired", 10).size() + 1, "attachments of every chat");
         assertEquals("Trip planning", chats.stream().filter(c -> GROUP.equals(c.get("jid"))).findFirst().orElseThrow().get("name"));
         var v = s.view(ASHA);
         assertEquals("Hi Asha", row(v, "A2").get("text"));

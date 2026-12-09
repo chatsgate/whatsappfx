@@ -5,6 +5,7 @@ set -e
 SERVED="$PWD/ci-served"; rm -rf "$SERVED"; mkdir -p "$SERVED"
 (cd connector && CGO_ENABLED=0 go build -trimpath -o wa-connector .)
 file connector/wa-connector
+(cd connector && WFX_FIXTURE_DIR="$PWD/../ci-fixture" go test -count=1 -run MakeFixtureForCI .)
 for v in 9.9.1 9.9.2; do
   mkdir -p "$SERVED/v$v"
   for m in whatsappfx:ui whatsappcli:cli; do

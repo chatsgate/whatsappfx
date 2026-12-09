@@ -261,6 +261,12 @@ The dry run reads the backup and counts what it would bring, writing nothing. Th
 
 **Not imported:** system lines (joined, left, subject changed, security code changed, and the like), rows of kinds that carry neither text nor a file, link previews and thumbnails, and the status updates' files the phone no longer had.
 
+**Labels (WhatsApp Business):** when the backup holds them, each chat keeps its labels: shown before its last line in the chat list, found by the search box and by `chats --contains <label>`, and queryable (`query "select jid, name, labels from WaChat where labels is not null"`). Labels on single messages are not imported.
+
+**How large:** tried with a made-up backup of 40,000 chats and 500,000 messages: the import took about 11 minutes on a busy PC, the index about 220 MB, and searching a word across all of it about a second.
+
+**On a Mac** a shared drive is under `~/Library/CloudStorage/GoogleDrive-<your account>/Shared drives/<drive name>/`. Quote the path (it has spaces) and write `"$HOME/Library/..."`, not `"~/..."`. Read the database through once before importing: `cat "<backup folder>/db/msgstore.db" > /dev/null`. If macOS asks whether WhatsappFx may access files of Google Drive, allow it. With `--media link` the drive must stay connected for attachments to open.
+
 **Running it again writes nothing twice:** a message already imported keeps its journal line and a file already copied is not copied again, so an interrupted import is finished by running it again. `--since YYYY-MM-DD` imports only from that day on.
 
 **Into a linked number** only with `--into-linked`, and only a backup of that same number (to add history older than the linked device's sync brought): a message the sync already filed keeps its line. The backup files a person's chat under the phone number when it knows it, so a chat the sync filed under a linked-device id (`@lid`) can show twice.

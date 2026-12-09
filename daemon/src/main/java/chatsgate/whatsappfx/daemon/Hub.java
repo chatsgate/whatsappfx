@@ -117,10 +117,15 @@ public final class Hub implements CallerGate.Env {
     public void start() throws IOException {
         var orphans = jobs.reapOrphans();
         if (orphans > 0) Log.warn(orphans + " job(s) left running by a previous process marked interrupted");
+        // an imported archive is history read from a backup: nothing is linked, connected or ever queued, and looking would read all of it
+        if (archive()) {
+            // the figures of the chat list are one pass over every message: taken now, in the background, so its window opens at once
+            Thread.ofVirtual().name("wa-archive-warm").start(() -> Queries.chats(index.db(), account, null, 1));
+            return;
+        }
         var stale = media.clearStaleQueued();
         if (stale > 0) Log.info(stale + " attachment(s) marked queued by a previous process reset to none");
-        // an imported archive is history read from a backup: nothing is linked, so there is nothing to connect
-        if (!archive()) connector.start();
+        connector.start();
     }
 
     /** An imported archive: never linked, no connector, filled from a backup (see {@link AccountSpec}). */

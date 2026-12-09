@@ -186,6 +186,7 @@ public final class Ingest {
                 .set(WaChat.$endOfHistory, bool(d, "endOfHistory"));
             // A later chunk that carries no name must not erase a name already resolved for this chat.
             setIfPresent(u, WaChat.$name, str(d, "name"));
+            setIfPresent(u, WaChat.$labels, str(d, "labels"));
             setIfPresent(u, WaChat.$pn, str(d, "pn"));
             u.save();
         });
