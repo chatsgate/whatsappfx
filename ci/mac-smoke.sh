@@ -157,6 +157,15 @@ CLI --account "Old phone" chats --contains "follow up" > "$OUT/import-labels.txt
 CLI --account "Old phone" media --state done > "$OUT/import-media.txt" 2>&1; grep -q "CloudStorage" "$OUT/import-media.txt"; check "a linked attachment points into the shared drive" $?
 CLI --account "Old phone" show > /dev/null 2>&1; sleep 4; shot 07-archive
 
+# Cmd+Q: the same Apple event as the menu's Quit; JavaFX's own handler only closed the windows and left the app running (PRP 002A)
+osascript -e 'tell application "WhatsappFx" to quit' > "$OUT/cmdq.txt" 2>&1; cat "$OUT/cmdq.txt"
+gone; check "Cmd+Q (an AppleScript quit) stops the app" $?
+grep -q "Dock: Cmd+Q / Quit asked (Glass)" "$WHATSAPPFX_HOME/wa.log"; check "the quit came through Glass (wa.log: Dock: Cmd+Q / Quit asked)" $?
+grep "Dock: Cmd+Q\|quit requested\|shutdown" "$WHATSAPPFX_HOME/wa.log" | tail -4
+pkill -x whatsappfx 2>/dev/null; gone
+open --env "WHATSAPPFX_HOME=$WHATSAPPFX_HOME" --env WHATSAPPFX_TEST_APPROVE=1 --env "JAVA_TOOL_OPTIONS=$JAVA_TOOL_OPTIONS" --env "PATH=$PATH" --env "WA_SERVED=$WA_SERVED" "$APPDIR" --args --background
+answers; check "the app started again after Cmd+Q" $?
+
 cp "$WHATSAPPFX_HOME/wa.log" "$OUT/wa-final.log" 2>/dev/null
 T0=$(date +%s); CLI quit > /dev/null 2>&1; gone; check "quit stops the app" $?
 T1=$(date +%s); [ $((T1-T0)) -le 8 ]; check "quit took $((T1-T0)) s (8 at most; the old watchdog needed 10)" $?
