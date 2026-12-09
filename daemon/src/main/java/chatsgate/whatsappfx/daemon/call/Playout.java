@@ -28,6 +28,7 @@ final class Playout {
     volatile boolean closed;
     boolean broken, started;
     long frames, gaps, dropped;
+    float lowestMs = Float.MAX_VALUE, highestMs;
 
     /** {@code sink} blocks while the device is full; {@code bufferedBytes} is what the device holds and has not played yet. */
     Playout(AudioFormat device, ByteSink sink, IntSupplier bufferedBytes) {
@@ -52,6 +53,9 @@ final class Playout {
     void step(long waitMs) throws Exception {
         var f = queue.poll(waitMs, TimeUnit.MILLISECONDS);
         if (f != null) {
+            var held = bufferedMs();
+            lowestMs = Math.min(lowestMs, held);
+            highestMs = Math.max(highestMs, held);
             var joined = !broken;
             while (!queue.isEmpty() && bufferedMs() + FRAME_MS * (queue.size() + 1) > HIGH_MS) {
                 f = queue.poll();
@@ -76,6 +80,11 @@ final class Playout {
     void close() {
         closed = true;
         queue.clear();
+    }
+
+    /** What the device held each time a frame arrived: below {@link #LOW_MS} a gap is filled, above {@link #HIGH_MS} frames are dropped. */
+    String levels() {
+        return frames == 0 ? "nothing played yet" : String.format(Locale.ROOT, "held %.0f to %.0f ms when a frame came, %s", lowestMs, highestMs, counts());
     }
 
     String counts() {

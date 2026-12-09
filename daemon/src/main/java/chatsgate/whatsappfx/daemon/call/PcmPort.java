@@ -13,6 +13,9 @@ public interface PcmPort extends AutoCloseable {
     /** A speaker that plays into the room (not headphones or a headset), where the microphone hears it: with no echo cancelling, an echo. */
     default boolean loudspeaker() { return false; }
 
+    /** One line of how the device behaved so far, for the log (null when there is nothing to say). */
+    default String stats() { return null; }
+
     @Override
     void close();
 }

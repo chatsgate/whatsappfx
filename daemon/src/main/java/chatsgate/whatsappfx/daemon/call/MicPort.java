@@ -13,6 +13,7 @@ final class MicPort implements PcmPort {
     final MicFrames frames;
     final byte[] chunk;
     final String notice;
+    volatile int fullest;
 
     MicPort(OpenedLine<TargetDataLine> o) {
         line = o.line;
@@ -26,6 +27,7 @@ final class MicPort implements PcmPort {
     public void frame(byte[] pcm) throws IOException {
         while (!frames.next(pcm)) {
             var n = 0;
+            fullest = Math.max(fullest, (int) (100L * line.available() / Math.max(1, line.getBufferSize())));
             while (n < chunk.length) {
                 var r = line.read(chunk, n, chunk.length - n);
                 if (r <= 0) throw new IOException("the microphone stopped");
@@ -34,6 +36,9 @@ final class MicPort implements PcmPort {
             frames.push(chunk, n);
         }
     }
+
+    @Override
+    public String stats() { return "its buffer was up to " + fullest + "% full (near 100 means samples were lost)"; }
 
     @Override
     public String notice() { return notice; }

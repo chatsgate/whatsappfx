@@ -13,6 +13,8 @@ import module java.base;
 final class CallAudio {
 
     static final int FRAME_BYTES = PcmTap.FRAME_SAMPLES * 2;
+    static final long CHECK_NS = 20_000_000_000L;
+    static final double EXACT_FPS = (double) PcmTap.SAMPLE_RATE / PcmTap.FRAME_SAMPLES;
 
     final ConnectorCallSession call;
     final Socket socket;
@@ -64,17 +66,37 @@ final class CallAudio {
         var f = new byte[FRAME_BYTES];
         try {
             var out = socket.getOutputStream();
+            var begun = System.nanoTime();
+            var next = begun + CHECK_NS;
+            var count = 0L;
             while (running.get()) {
                 mic.frame(f);
                 if (call.muted()) Arrays.fill(f, (byte) 0);
                 out.write(f);
                 call.frame(PcmDirection.LOCAL, f);
+                count++;
+                var now = System.nanoTime();
+                if (now >= next) {
+                    soundCheck(count, now - begun);
+                    next += CHECK_NS;
+                }
             }
         } catch (Exception e) {
             if (running.get()) Log.info("call " + call.callId + ": microphone side stopped: " + e.getMessage());
         } finally {
             stop();
         }
+    }
+
+    /**
+     * One log line every {@link #CHECK_NS} of how the two devices are doing, so a call that sounded poor can be told apart from the
+     * log alone: a microphone whose frames come faster or slower than {@link #EXACT_FPS} runs at another rate than it was opened at,
+     * a buffer near full lost samples, a speaker whose cushion falls below 40 ms or rises over 180 ms fills gaps or drops frames.
+     * The recording and the transcript are made from the frames before and after the devices, so they cannot show any of this.
+     */
+    void soundCheck(long frames, long nanos) {
+        Log.info(String.format(Locale.ROOT, "call %s: sound check: microphone %.2f frames/s (exact is %.2f), %s; speaker %s", call.callId,
+                frames * 1e9 / nanos, EXACT_FPS, Objects.toString(mic.stats(), "no figures"), Objects.toString(speaker.stats(), "no figures")));
     }
 
     void playOtherSide() {

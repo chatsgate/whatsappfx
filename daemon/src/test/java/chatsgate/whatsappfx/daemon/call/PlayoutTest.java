@@ -46,6 +46,7 @@ class PlayoutTest {
         assertTrue(Tone.db(fit[1] / fit[0]) < -60, "rest " + Tone.db(fit[1] / fit[0]) + " dB");
         assertEquals(440, Tone.frequency(y, 1000, y.length, 48000), 0.5);
         assertEquals("10 frames, 0 gaps filled, 0 dropped", p.counts());
+        assertEquals("held 100 to 100 ms when a frame came, 10 frames, 0 gaps filled, 0 dropped", p.levels());
         assertNoClick(y);
     }
 

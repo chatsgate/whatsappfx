@@ -42,6 +42,9 @@ final class SpeakerPort implements PcmPort {
     }
 
     @Override
+    public String stats() { return playout.levels(); }
+
+    @Override
     public String notice() { return notice; }
 
     @Override
