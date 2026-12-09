@@ -63,6 +63,16 @@
                     <artifactId>maven-shade-plugin</artifactId>
                     <version>${shade.plugin.ver}</version>
                 </plugin>
+                <plugin>
+                    <!-- every module's tests log and save into a scratch home of their own, never the live one (only the daemon had it, so UI tests wrote freeze lines into the live wa.log) -->
+                    <groupId>org.apache.maven.plugins</groupId>
+                    <artifactId>maven-surefire-plugin</artifactId>
+                    <configuration>
+                        <environmentVariables>
+                            <WHATSAPPFX_HOME>${project.build.directory}/test-home</WHATSAPPFX_HOME>
+                        </environmentVariables>
+                    </configuration>
+                </plugin>
             </plugins>
         </pluginManagement>
     </build>
