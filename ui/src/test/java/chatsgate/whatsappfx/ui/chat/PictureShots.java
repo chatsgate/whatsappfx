@@ -53,7 +53,7 @@ public final class PictureShots {
     public static Map<String, String> pics(Hub h) throws Exception {
         return fx(() -> {
             var out = new LinkedHashMap<String, String>();
-            for (var m : w(h).pane.items) if (m.pic() != null) out.put(m.id(), (m.pic().file() == null ? "-" : "file") + "|" + m.pic().state());
+            for (var m : Albums.flat(w(h).pane.items)) if (m.pic() != null) out.put(m.id(), (m.pic().file() == null ? "-" : "file") + "|" + m.pic().state());
             return out;
         });
     }

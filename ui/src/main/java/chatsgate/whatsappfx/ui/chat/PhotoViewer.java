@@ -20,8 +20,8 @@ import javafx.stage.Stage;
 import module java.base;
 
 /**
- * The photos of the open chat inside the app (PRP 001S): the one clicked at once (its small picture until the file is here), the
- * arrows through the others. O opens it in its program, W chooses that program, F shows it in its folder, R replies to it, Esc closes.
+ * The photos of the open chat, and the videos of its albums, inside the app (PRP 001S): the one clicked at once (its small picture until the file is here), the
+ * arrows through the others. O opens it in its program, W chooses that program, F shows it in its folder, R replies to it, M is its menu, Esc closes.
  */
 final class PhotoViewer {
 
@@ -31,7 +31,7 @@ final class PhotoViewer {
     final ChatWindow w;
     final Stage stage = new Stage();
     final ImageView view = new ImageView();
-    final Label note = new Label(), where = new Label();
+    final Label note = new Label(), where = new Label(), caption = new Label();
     final StackPane stand = new StackPane(view, note);
     final Button withButton = button("Open with…  (W)", this::openWith);
     List<Msg> photos = List.of();
@@ -52,10 +52,12 @@ final class PhotoViewer {
         where.setStyle("-fx-text-fill: #d1d7db;");
         var row = new FlowPane(8, 8, button("◀  (Left)", () -> go(-1)), where, button("(Right)  ▶", () -> go(1)),
                 button("Open in app  (O)", this::external), withButton, button("Show in folder  (F)", this::reveal),
-                button("Reply  (R)", this::reply), button("Close  (Esc)", stage::close));
+                button("Reply  (R)", this::reply), button("More…  (M)", this::more), button("Close  (Esc)", stage::close));
         row.setAlignment(Pos.CENTER);
         row.setStyle("-fx-padding: 10;");
-        var root = new VBox(stand, row);
+        caption.setWrapText(true);
+        caption.setStyle("-fx-text-fill: white; -fx-padding: 8 16 0 16;");
+        var root = new VBox(stand, caption, row);
         root.setStyle("-fx-background-color: #0b141a;");
         var scene = new Scene(root, 900, 700);
         scene.addEventFilter(KeyEvent.KEY_PRESSED, this::key);
@@ -74,9 +76,12 @@ final class PhotoViewer {
         open.stage.toFront();
     }
 
-    /** Every photo and sticker among the loaded messages, oldest first. */
+    /** Every photo and sticker, and every album's video, among the loaded messages, oldest first. */
     static List<Msg> photos(List<Msg> items, Msg clicked) {
-        var all = items.stream().filter(m -> m.pic() != null && m.pic().still()).toList();
+        var all = new ArrayList<Msg>();
+        for (var row : items)
+            for (var m : Albums.members(row))
+                if (m.pic() != null && (m.pic().still() || !row.album().isEmpty() || Objects.equals(m.id(), clicked.id()))) all.add(m);
         return indexOf(all, clicked.id()) < 0 ? List.of(clicked) : all;
     }
 
@@ -94,6 +99,7 @@ final class PhotoViewer {
             case W -> openWith();
             case F -> reveal();
             case R -> reply();
+            case M -> more();
             case ESCAPE -> stage.close();
             default -> { return; }
         }
@@ -114,6 +120,10 @@ final class PhotoViewer {
         where.setText((at + 1) + " of " + photos.size());
         stage.setTitle((m.fromMe() ? "You" : m.who() == null ? "Photo" : m.who()) + "  ·  " + Times.day(m.ts()) + " " + Times.clock(m.ts()));
         view.setImage(p.thumb64() == null ? null : new Image(new ByteArrayInputStream(Base64.getDecoder().decode(p.thumb64()))));
+        caption.setText(m.plain() == null ? "" : m.plain());
+        caption.setVisible(!caption.getText().isBlank());
+        caption.setManaged(caption.isVisible());
+        if (!p.still()) { say("Video: O plays it"); return; }
         say(p.file() == null ? "Downloading…" : "");
         Thread.ofVirtual().name("photo-view").start(() -> {
             try {
@@ -138,7 +148,9 @@ final class PhotoViewer {
     }
 
     void external() {
-        if (file != null) Opener.open(w.pane.data.hub.config, file, t -> Platform.runLater(() -> say(t)));
+        var p = photos.get(at).pic();
+        if (!p.still()) Attachments.with(w.pane, p, f -> Opener.open(w.pane.data.hub.config, f, Attachments.say(w.pane)));
+        else if (file != null) Opener.open(w.pane.data.hub.config, file, t -> Platform.runLater(() -> say(t)));
     }
 
     void openWith() {
@@ -156,6 +168,14 @@ final class PhotoViewer {
         var m = photos.get(at);
         stage.close();
         w.startReply(m);
+    }
+
+    /** The whole message menu of this one (forward, react, star, delete), over the chat. */
+    void more() {
+        var m = photos.get(at);
+        stage.close();
+        var at = w.pane.view.localToScreen(w.pane.view.getWidth() / 2, w.pane.view.getHeight() / 3);
+        if (m.actionable() && at != null) MessageMenu.of(w, m).show(w.pane.view, at.getX(), at.getY());
     }
 
     private static Button button(String text, Runnable action) {

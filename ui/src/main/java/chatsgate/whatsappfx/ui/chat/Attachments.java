@@ -23,6 +23,8 @@ final class Attachments {
         if (m.call() != null) {
             var file = m.call().audio() != null ? m.call().audio() : m.call().transcript();
             CallBox.open(pane.data.hub.config, file, say(pane));
+        } else if (!m.album().isEmpty()) {
+            if (w != null) PhotoViewer.show(w, m.album().getFirst());
         } else if (m.pic() != null) {
             if (m.pic().still()) { if (w != null) PhotoViewer.show(w, m); }
             else with(pane, m.pic(), f -> Opener.open(pane.data.hub.config, f, say(pane)));
@@ -50,7 +52,7 @@ final class Attachments {
         return t -> Platform.runLater(() -> { var w = ChatWindow.current(pane.data.hub); if (w != null) w.status.setText(t); });
     }
 
-    private static void with(MessagePane pane, Pic p, Consumer<Path> then) {
+    static void with(MessagePane pane, Pic p, Consumer<Path> then) {
         var say = say(pane);
         say.accept(p.file() != null ? "opening …" : "downloading into " + pane.data.hub.config.mediaRoot() + " …");
         pane.data.io.submit(() -> {

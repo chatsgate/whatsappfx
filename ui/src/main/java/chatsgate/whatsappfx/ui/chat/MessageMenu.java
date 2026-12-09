@@ -54,8 +54,10 @@ final class MessageMenu {
         menu.getItems().add(react);
         menu.getItems().add(item(m.starred() ? "Unstar" : "Star", () -> w.star(m, !m.starred())));
         var age = System.currentTimeMillis() / 1000 - m.ts();
-        if (m.fromMe() && !m.plain().startsWith("📎") && age < EDIT_WINDOW_S) menu.getItems().add(item("Edit", () -> w.startEdit(m)));
-        if (deletable(m, age)) {
+        // an album's row stands for several messages: edit and delete are one photo's, from its tile or the viewer's menu
+        var one = m.album().isEmpty();
+        if (one && m.fromMe() && !m.plain().startsWith("📎") && age < EDIT_WINDOW_S) menu.getItems().add(item("Edit", () -> w.startEdit(m)));
+        if (one && deletable(m, age)) {
             menu.getItems().add(new SeparatorMenuItem());
             menu.getItems().add(item("Delete for everyone…", () -> w.confirmDelete(m)));
         }

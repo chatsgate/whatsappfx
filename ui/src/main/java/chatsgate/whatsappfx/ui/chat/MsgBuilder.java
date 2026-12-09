@@ -75,6 +75,7 @@ final class MsgBuilder {
             if (q != null) msg.quoteId(q.id()).quoteKind(q.kind()).quoteWho(quoteWho(q, jid, own))
                     .quoteText(q.text() == null ? null : People.mentions(q.text()));
             msg.forwarded(Bodies.forwarded(obj(line, "body")));
+            msg.albumId(Albums.idOf(obj(line, "body")));
         }
         return msg;
     }

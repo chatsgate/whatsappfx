@@ -34,6 +34,10 @@ public final class Msg extends Msg_A {
     int forwarded;
     CallView call;
     boolean first = true;
+    /** The album message this photo or video was sent in, or null. */
+    String albumId;
+    /** On the row that shows an album: its messages. Empty otherwise. */
+    List<Msg> album = new ArrayList<>();
 
     /** This number's own reaction, or null. */
     String reaction() {

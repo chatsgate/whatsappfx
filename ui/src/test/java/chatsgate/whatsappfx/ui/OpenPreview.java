@@ -59,6 +59,24 @@ public final class OpenPreview {
         viewerKey(KeyCode.ESCAPE);
         check("Esc closes " + viewer(), "closed".equals(viewer()));
         ChatShots.close(h);
+        albums(h);
+    }
+
+    /** PRP 0020: six photos without captions are one tile grid; the viewer reaches all six; Space ticks them all. */
+    static void albums(Hub h) throws Exception {
+        ChatShots.open(h, SLOW, 1180, 900);
+        source(h, new FakePics(chatsgate.whatsappfx.wire.Paths2.home().resolve("fake-media")));
+        var rows = rows(h);
+        check("six photos are one row " + rows, rows.equals(List.of("o0", "slow1x6")));
+        ThemePreview.save(card(h), "album");
+        check("its tiles " + tiles(h), tiles(h) == 4);
+        var menu = menu(h, "slow1");
+        check("the album's menu has no delete " + menu, menu.stream().noneMatch(s -> s.startsWith("Delete")));
+        open(h, "slow1");
+        check("the viewer starts at the first of six " + viewer(), viewer().startsWith("1 of 6"));
+        viewerKey(KeyCode.ESCAPE);
+        check("Space ticks all six: " + tickRow(h, "slow1"), "6 selected".equals(tickRow(h, "slow1")));
+        ChatShots.close(h);
     }
 
     static void check(String what, boolean ok) { PicturesPreview.check(what, ok); }

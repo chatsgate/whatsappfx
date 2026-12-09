@@ -27,7 +27,7 @@ final class Meta extends HBox {
         edited.setManaged(m.edited());
         star.setVisible(m.starred());
         star.setManaged(m.starred());
-        time.setText(m.id() == null ? "sending…" : Times.clock(m.ts()));
+        time.setText(m.id() == null ? "sending…" : Times.clock(Albums.members(m).getLast().ts()));
         getStyleClass().setAll("msg-meta");
         if (overPicture) getStyleClass().add("msg-meta-over");
     }

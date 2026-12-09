@@ -209,7 +209,7 @@ final class MessagePane {
                 var fresh = new java.util.LinkedHashMap<String, Msg>();
                 for (var m : page) fresh.put(m.id(), m);
                 var all = new ArrayList<Msg>();
-                for (var m : items) {
+                for (var m : Albums.flat(items)) {
                     if (m.id() == null) continue;
                     var now = fresh.remove(m.id());
                     all.add(now != null ? now : m);
@@ -230,6 +230,7 @@ final class MessagePane {
         if (jid == null || items.isEmpty()) return;
         var forJid = jid;
         var oldest = items.get(0).ts();
+        var oldestId = items.get(0).id();
         data.io.submit(() -> {
             var page = data.messages(forJid, oldest);
             Platform.runLater(() -> {
@@ -237,11 +238,11 @@ final class MessagePane {
                 if (page.isEmpty()) { say.accept("no older messages in the index"); return; }
                 // a call whose states straddle the two pages is on both: kept once
                 var shown = new java.util.HashSet<String>();
-                for (var m : items) shown.add(m.id());
+                for (var m : Albums.flat(items)) shown.add(m.id());
                 var all = new ArrayList<Msg>(page.stream().filter(m -> !shown.contains(m.id())).toList());
-                all.addAll(items);
+                all.addAll(Albums.flat(items));
                 items.setAll(Times.layout(all));
-                view.scrollTo(page.size());
+                view.scrollTo(Math.max(0, Albums.rowOf(items, oldestId)));
                 say.accept(page.size() + " older messages");
             });
         });

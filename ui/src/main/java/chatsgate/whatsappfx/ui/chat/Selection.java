@@ -93,7 +93,7 @@ final class Selection {
     void paint(MessageCell c) {
         var m = c.getItem();
         var canTick = on && m != null && m.actionable();
-        var isTicked = canTick && ticked.contains(m.id());
+        var isTicked = canTick && Albums.members(m).stream().anyMatch(x -> ticked.contains(x.id()));
         show(c.tick, on && m != null);
         c.tick.setDisable(!canTick);
         c.tick.setSelected(isTicked);
@@ -116,12 +116,12 @@ final class Selection {
     void start(Msg first) {
         on = true;
         ticked.clear();
-        if (first != null && first.actionable()) ticked.add(first.id());
+        if (first != null && first.actionable()) Albums.members(first).forEach(x -> ticked.add(x.id()));
         if (pane.emoji.isOpen()) pane.emoji.close();
         show(bar, true);
         write(false);
         pane.view.requestFocus();
-        var i = first == null ? -1 : pane.items.indexOf(first);
+        var i = first == null ? -1 : Albums.rowOf(pane.items, first.id());
         if (i >= 0) keys.cursor(i);
         changed();
     }
@@ -143,13 +143,16 @@ final class Selection {
 
     void toggle(Msg m) {
         if (m == null || !m.actionable()) return;
-        if (!ticked.remove(m.id())) ticked.add(m.id());
+        // an album is ticked and unticked whole
+        var ids = Albums.members(m).stream().map(Msg::id).toList();
+        if (ticked.containsAll(ids)) ids.forEach(ticked::remove);
+        else ticked.addAll(ids);
         changed();
     }
 
     /** The ticked messages in the order they were written. */
     List<Msg> chosen() {
-        return pane.items.stream().filter(m -> m.id() != null && ticked.contains(m.id())).toList();
+        return Albums.flat(pane.items).stream().filter(m -> m.id() != null && ticked.contains(m.id())).toList();
     }
 
     void forward() {

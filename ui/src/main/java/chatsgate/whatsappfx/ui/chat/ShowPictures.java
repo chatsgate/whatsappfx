@@ -107,7 +107,7 @@ final class ShowPictures {
     /** Starts the ones not shown and not tried yet (with {@code retry}, the failed ones again). True when there was any. */
     private boolean fetch(boolean retry) {
         var want = new ArrayList<Pic>();
-        for (var m : pane.items) {
+        for (var m : Albums.flat(pane.items)) {
             var p = m.pic();
             if (!PicRun.fetchable(p, cap()) || (run != null && run.busy(p.id()))) continue;
             var f = found.get(p.id());
@@ -139,11 +139,16 @@ final class ShowPictures {
     /** The message showing this picture gets the new one (its file, or its mark); the list stays at its end when it was there. */
     private void patch(Pic p) {
         var items = pane.items;
-        for (var i = 0; i < items.size(); i++) {
-            var m = items.get(i);
+        var i = Albums.rowOf(items, p.id());
+        if (i < 0) return;
+        var row = items.get(i);
+        var members = new ArrayList<>(Albums.members(row));
+        for (var k = 0; k < members.size(); k++) {
+            var m = members.get(k);
             if (m.pic() == null || !p.id().equals(m.pic().id()) || m.pic().file() != null || Objects.equals(m.pic().state(), p.state()) && p.file() == null) continue;
-            var atEnd = !items.isEmpty() && Flows.lastVisible(pane.view) >= items.size() - 1;
-            items.set(i, m.copy().pic(p));
+            var atEnd = Flows.lastVisible(pane.view) >= items.size() - 1;
+            members.set(k, m.copy().pic(p));
+            items.set(i, row.album().isEmpty() ? members.getFirst() : row.copy().album(members).pic(members.getFirst().pic()));
             if (atEnd) pane.view.scrollTo(items.size() - 1);
             return;
         }
@@ -169,7 +174,7 @@ final class ShowPictures {
     /** Of the loaded messages' photos and stickers without a file: not shown (fetchable), of those failed, gone, over the limit. */
     int[] count() {
         int unshown = 0, failed = 0, gone = 0, big = 0;
-        for (var m : pane.items) {
+        for (var m : Albums.flat(pane.items)) {
             var p = m.pic();
             if (p == null || !p.still() || p.file() != null || p.id() == null) continue;
             var f = found.get(p.id());

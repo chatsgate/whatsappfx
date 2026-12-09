@@ -23,6 +23,7 @@ final class MessageCell extends ListCell<Msg> {
     final QuoteBox quote = new QuoteBox();
     final AttachView attach;
     final CallBox call;
+    final AlbumView album;
     final MessageBody body = new MessageBody();
     /**
      * The room the time needs at the end of the last line: invisible text as wide as the corner's words (measured by the font, so it
@@ -44,6 +45,7 @@ final class MessageCell extends ListCell<Msg> {
     MessageCell(MessagePane pane, ListView<Msg> view) {
         this.pane = pane;
         attach = new AttachView(pane);
+        album = new AlbumView(pane);
         call = new CallBox(pane.data.hub.config, t -> javafx.application.Platform.runLater(() -> { var w = ChatWindow.current(pane.data.hub); if (w != null) w.status.setText(t); }));
         day.getStyleClass().add("day-chip");
         dayRow.setAlignment(Pos.CENTER);
@@ -61,7 +63,7 @@ final class MessageCell extends ListCell<Msg> {
         spacer.setStyle("-fx-font-size: 11px; -fx-fill: transparent;");
         StackPane.setAlignment(body, Pos.TOP_LEFT);
         text.setAlignment(Pos.BOTTOM_RIGHT);
-        bubble = new VBox(3, who, forwarded, quote, attach.pic, attach.card, call, text);
+        bubble = new VBox(3, who, forwarded, quote, attach.pic, attach.card, album.node, call, text);
         bubble.setPadding(new Insets(6, 8, 6, 9));
         bubble.maxWidthProperty().bind(view.widthProperty().multiply(0.65));
         // never wider than its share of the list: long words wrap inside it (a minimum of its own width let a long line run off the
@@ -103,7 +105,10 @@ final class MessageCell extends ListCell<Msg> {
         forwarded.setText(m.forwarded() >= 5 ? "↪ Forwarded many times" : "↪ Forwarded");
         show(quote, m.quoteId() != null);
         if (m.quoteId() != null) quote.set(m);
-        var drawn = attach.set(m);
+        var many = !m.album().isEmpty();
+        show(album.node, many);
+        if (many) album.set(m);
+        var drawn = attach.set(many ? new Msg() : m) || many;
         show(call, m.call() != null);
         if (m.call() != null) call.set(m);
         var words = m.call() == null && m.text() != null && !m.text().isBlank();
@@ -112,13 +117,13 @@ final class MessageCell extends ListCell<Msg> {
         if (m.deleted()) body.set("⊘  " + m.text(), "-fx-font-size: 14px; -fx-font-style: italic; -fx-fill: -wa-deleted-ink;", false);
         else body.set(m.text(), "-fx-font-size: 14.2px;", true);
         if (words) {
-            var corner = (m.edited() ? "Edited " : "") + (m.starred() ? "★ " : "") + (m.id() == null ? "sending…" : Times.clock(m.ts()));
+            var corner = (m.edited() ? "Edited " : "") + (m.starred() ? "★ " : "") + (m.id() == null ? "sending…" : Times.clock(Albums.members(m).getLast().ts()));
             spacer.setText("    " + corner.replace(' ', ' ') + " ");
             body.corner(spacer, m.text());
         }
         var over = drawn && !words;
         meta.set(m, over);
-        move(meta, over ? attach.pic : text, over);
+        move(meta, over ? many ? album.node : attach.pic : text, over);
         show(text, words || !drawn);
         show(pillRow, !m.deleted() && pill.set(m.reactions(), m.myReaction()));
         bubble.getStyleClass().setAll("bubble", m.fromMe() ? "bubble-out" : "bubble-in");
@@ -145,8 +150,8 @@ final class MessageCell extends ListCell<Msg> {
     void jumpToQuoted() {
         var m = getItem();
         if (m == null || m.quoteId() == null) return;
-        for (var i = 0; i < pane.items.size(); i++)
-            if (m.quoteId().equals(pane.items.get(i).id())) { pane.view.scrollTo(Math.max(0, i - 1)); return; }
+        var i = Albums.rowOf(pane.items, m.quoteId());
+        if (i >= 0) pane.view.scrollTo(Math.max(0, i - 1));
     }
 
     static void show(javafx.scene.Node n, boolean on) {

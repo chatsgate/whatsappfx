@@ -49,14 +49,15 @@ final class Times {
     }
 
     /**
-     * The same messages with {@code day} set where a new calendar day starts and {@code first} where a run from one sender starts
+     * The same messages, albums as one row ({@link Albums}), with {@code day} set where a new calendar day starts and {@code first} where a run from one sender starts
      * (a new day starts one too). A message whose marks change is a copy, so a list cell already showing it is redrawn.
      */
     static List<Msg> layout(List<Msg> in) {
-        var out = new ArrayList<Msg>(in.size());
+        var rows = Albums.group(in);
+        var out = new ArrayList<Msg>(rows.size());
         LocalDate last = null;
         String run = null;
-        for (var m : in) {
+        for (var m : rows) {
             var d = date(m.ts());
             var day = d.equals(last) ? null : day(m.ts());
             var first = day != null || !m.runKey().equals(run);

@@ -37,6 +37,21 @@ public final class OpenShots {
         return fx(() -> MessageMenu.of(ChatWindow.current(h), msg(h, id)).getItems().stream().map(OpenShots::text).toList());
     }
 
+    /** Each row: its id, with "x6" for an album of six. */
+    public static List<String> rows(Hub h) throws Exception {
+        ChatShots.settle(h);
+        return fx(() -> ChatWindow.current(h).pane.items.stream().map(m -> m.id() + (m.album().isEmpty() ? "" : "x" + m.album().size())).toList());
+    }
+
+    public static int tiles(Hub h) throws Exception {
+        return fx(() -> ChatWindow.current(h).pane.view.lookupAll(".list-cell").stream()
+                .filter(n -> n instanceof MessageCell c && c.getItem() != null && !c.getItem().album().isEmpty()).mapToInt(n -> ((MessageCell) n).album.grid.getChildren().size()).findFirst().orElse(0));
+    }
+
+    public static String tickRow(Hub h, String id) throws Exception {
+        return fx(() -> { var s = ChatWindow.current(h).pane.select; s.start(msg(h, id)); var said = s.count.getText(); s.end(); return said; });
+    }
+
     static String text(MenuItem i) {
         return String.valueOf(i.getText()) + (i instanceof Menu m ? m.getItems().stream().map(OpenShots::text).toList().toString() : "");
     }
