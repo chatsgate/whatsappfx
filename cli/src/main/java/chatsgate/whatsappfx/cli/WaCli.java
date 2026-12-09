@@ -94,6 +94,13 @@ import static chatsgate.whatsappfx.cli.Out.emit;
                 "'id' column of 'messages' and 'media'. A reaction is written back onto the row, so",
                 "\"which of these have I marked\" is a query.",
                 "",
+                "A CHAT AS A WHOLE",
+                "  chat-state --chat <jid>                      pinned, unread, archived, labels",
+                "  pin | unpin | mark-read | mark-unread --chat <jid>",
+                "  labels                                       the lists and Business labels",
+                "  label-add | label-remove --chat <jid> --label <id|name>",
+                "The changes need the SEND approval for that chat. Use the jid that 'chats' shows.",
+                "",
                 "CALLS",
                 "Every call event (offer, accept, terminate, reject) is a message row of type 'call', id",
                 "call-<callId>-<state>. An incoming offer raises a tray notification. One-to-one voice calls can",
@@ -421,6 +428,56 @@ public final class WaCli {
     @Command(name = "lock", description = "Revoke every approval of a program and end wallet open; the next command asks again.")
     int lock() throws Exception {
         emit(call("lock", Map.of()), true);
+        return 0;
+    }
+
+    @Command(name = "chat-state", description = "One chat's pinned, unread, archived and labels, as this PC has them.")
+    int chatState(@Option(names = "--chat", required = true, paramLabel = "<jid>", description = "chat JID; find it with: chats --contains <name>") String chat) throws Exception {
+        emit(call("chat.state", args("chat", chat)), true);
+        return 0;
+    }
+
+    @Command(name = "pin", description = "Pin a chat, here and on the phone (WhatsApp allows three).")
+    int pin(@Option(names = "--chat", required = true, paramLabel = "<jid>", description = "chat JID; find it with: chats --contains <name>") String chat) throws Exception {
+        emit(call("chat.pin", args("chat", chat, "pinned", true)), true);
+        return 0;
+    }
+
+    @Command(name = "unpin", description = "Unpin a chat.")
+    int unpin(@Option(names = "--chat", required = true, paramLabel = "<jid>", description = "chat JID; find it with: chats --contains <name>") String chat) throws Exception {
+        emit(call("chat.pin", args("chat", chat, "pinned", false)), true);
+        return 0;
+    }
+
+    @Command(name = "mark-read", description = "Mark a chat read, here and on the phone. No read receipt goes to the other side.")
+    int markRead(@Option(names = "--chat", required = true, paramLabel = "<jid>", description = "chat JID; find it with: chats --contains <name>") String chat) throws Exception {
+        emit(call("chat.mark", args("chat", chat, "read", true)), true);
+        return 0;
+    }
+
+    @Command(name = "mark-unread", description = "Mark a chat unread, here and on the phone.")
+    int markUnread(@Option(names = "--chat", required = true, paramLabel = "<jid>", description = "chat JID; find it with: chats --contains <name>") String chat) throws Exception {
+        emit(call("chat.mark", args("chat", chat, "read", false)), true);
+        return 0;
+    }
+
+    @Command(name = "labels", description = "WhatsApp's lists and Business labels, with the chats on each.")
+    int labels() throws Exception {
+        emit(call("lists", Map.of()), json);
+        return 0;
+    }
+
+    @Command(name = "label-add", description = "Put a chat on a label or list.")
+    int labelAdd(@Option(names = "--chat", required = true, paramLabel = "<jid>", description = "chat JID; find it with: chats --contains <name>") String chat,
+                 @Option(names = "--label", required = true, paramLabel = "<id|name>", description = "a label or list: see labels") String label) throws Exception {
+        emit(call("list.set", args("chat", chat, "label", label, "on", true)), true);
+        return 0;
+    }
+
+    @Command(name = "label-remove", description = "Take a chat off a label or list.")
+    int labelRemove(@Option(names = "--chat", required = true, paramLabel = "<jid>", description = "chat JID; find it with: chats --contains <name>") String chat,
+                    @Option(names = "--label", required = true, paramLabel = "<id|name>", description = "a label or list: see labels") String label) throws Exception {
+        emit(call("list.set", args("chat", chat, "label", label, "on", false)), true);
         return 0;
     }
 

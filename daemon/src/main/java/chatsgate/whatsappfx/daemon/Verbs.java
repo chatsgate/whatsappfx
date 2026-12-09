@@ -158,6 +158,12 @@ public final class Verbs {
         // The sender and the from-me flag are looked up from the message row rather than demanded from
         // the caller: an addressing mistake here is silent — the server accepts a key for a message
         // that does not exist and nothing appears in the chat.
+        // A chat as a whole. Seeing it is like listing chats; changing it is like starring a message.
+        list(app, "lists", (hub, b) -> ChatVerbs.labels(hub.lists.all()));
+        list(app, "chat.state", (hub, b) -> ChatVerbs.state(hub.index.db(), hub.account, hub.lists.all(), require(b, "chat")));
+        gated(app, "chat.pin", (hub, b) -> ChatVerbs.change(b), ChatVerbs::pin);
+        gated(app, "chat.mark", (hub, b) -> ChatVerbs.change(b), ChatVerbs::mark);
+        gated(app, "list.set", (hub, b) -> ChatVerbs.change(b), ChatVerbs::label);
         change(app, "react", false, (hub, b) -> Writes.react(hub, require(b, "chat"), require(b, "id"),
                 Json.str(b, "emoji"), Json.str(b, "sender"), Json.bool(b, "fromMe")));
         change(app, "star", false, (hub, b) -> Writes.star(hub, require(b, "chat"), require(b, "id"),
