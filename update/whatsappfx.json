@@ -3,9 +3,22 @@
   "app" : "io.github.chatsgate:whatsappfx",
   "channels" : {
     "beta" : "0.3.0-beta.1",
-    "stable" : "0.3.9"
+    "stable" : "0.3.10"
   },
   "releases" : [ {
+    "version" : "0.3.10",
+    "released" : "2026-12-10T12:56:48Z",
+    "exe" : {
+      "windows-x86_64" : {
+        "sha256" : "73d37001a65c8906db7a02c254e30523753acd6f334056c58a38cb62f50d09ea",
+        "urls" : [ "https://github.com/chatsgate/whatsappfx/releases/download/v0.3.10/whatsappfx.exe" ]
+      },
+      "macos-arm64" : {
+        "sha256" : "0708ec02c9ecd9841c63e3de9a31241f52fd61595cb8089710b741b540645008",
+        "urls" : [ "https://github.com/chatsgate/whatsappfx/releases/download/v0.3.10/whatsappfx-macos-arm64" ]
+      }
+    }
+  }, {
     "version" : "0.3.9",
     "released" : "2026-12-09T21:09:26Z",
     "exe" : {
