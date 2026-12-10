@@ -56,8 +56,34 @@ public final class Ingest {
                 return false;
             }
         }
-        indexRow(data, offset);
+        indexRowRetrying(data, offset);
         return fresh;
+    }
+
+    /** How often the index row is written before giving up: ArcadeDB's own transaction retries 3 times, which was not always enough. */
+    static final int INDEX_TRIES = 8;
+
+    /**
+     * The index row, written again when ArcadeDB asks for a retry. Two numbers in one group get the same message at the same moment and
+     * both write the one shared index; on 2026-12-10 four tries in a row collided and the message was in one number's journal but
+     * missing from its chat window. The row is an upsert by key, so writing it again is safe; a random pause stops the two writers
+     * from meeting again in step.
+     */
+    private void indexRowRetrying(JsonObject data, long offset) {
+        for (int i = 1; ; i++) {
+            try {
+                indexRow(data, offset);
+                return;
+            } catch (com.arcadedb.exception.NeedRetryException e) {
+                if (i >= INDEX_TRIES) throw e;
+                try {
+                    Thread.sleep(java.util.concurrent.ThreadLocalRandom.current().nextLong(10, 40L * i));
+                } catch (InterruptedException x) {
+                    Thread.currentThread().interrupt();
+                    throw e;
+                }
+            }
+        }
     }
 
     /**
