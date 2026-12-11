@@ -144,6 +144,7 @@ func (s *session) connect() error {
 	if c.IsConnected() {
 		return nil
 	}
+	refreshWAVersion(nil)
 	err := c.Connect()
 	for i, wait := range dialBackoff {
 		if err == nil || c.IsConnected() {
