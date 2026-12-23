@@ -26,4 +26,10 @@ class OpenerTest {
     void theMenuNamesTheProgramWithoutItsEnding() {
         assertEquals("Editor", OpenMenu.name("/Applications/Editor.app"));
     }
+
+    @Test
+    void onlyKindsThatCannotRunOpenOnAClick() {
+        for (var ok : List.of("a.pdf", "a.JPG", "a.docx", "call.m4a", "x.zip")) assertEquals(true, SafeKinds.opens(Path.of(ok)), ok);
+        for (var no : List.of("a.exe", "a.pdf.exe", "a.lnk", "a.js", "a.bat", "a.docm", "a.html", "a.app", "a.jar", "README", "a.scr", "a.command")) assertEquals(false, SafeKinds.opens(Path.of(no)), no);
+    }
 }

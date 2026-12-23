@@ -19,13 +19,18 @@ public final class Slug {
         if (raw == null || raw.isBlank()) return "unnamed";
         var sb = new StringBuilder(raw.length());
         for (var c : raw.toCharArray()) {
-            if (c < 0x20 || ILLEGAL.indexOf(c) >= 0) sb.append('_');
+            if (c < 0x20 || ILLEGAL.indexOf(c) >= 0 || hides(c)) sb.append('_');
             else sb.append(c);
         }
         var s = sb.toString().strip();
         while (s.endsWith(".")) s = s.substring(0, s.length() - 1);
         if (s.isBlank()) s = "unnamed";
         return s.length() <= max ? s : s.substring(0, max).strip();
+    }
+
+    /** Characters nobody sees that turn or hide what follows, so a program can read as a pdf. Joiners stay: scripts and emoji need them. */
+    static boolean hides(char c) {
+        return c == 0x200B || c == 0x200E || c == 0x200F || c >= 0x202A && c <= 0x202E || c >= 0x2060 && c <= 0x2069 || c == 0xFEFF || c == 0x061C;
     }
 
     /** A chat folder name: the display name when there is one, else the user part of the JID. */

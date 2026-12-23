@@ -8,7 +8,7 @@ import module java.base;
 
 /**
  * Opening a file of a chat or a call (PRP 001S): in the program chosen for its kind (by extension, kept in the settings), else the
- * system's. {@code say} gets what went wrong, on any thread.
+ * system's, and then only when the kind is safe to open ({@link SafeKinds}). {@code say} gets what went wrong, on any thread.
  */
 public final class Opener {
 
@@ -30,6 +30,11 @@ public final class Opener {
 
     public static void open(Config config, Path file, Consumer<String> say) {
         var program = config == null ? (String) null : config.openWith(extension(file));
+        if (program == null && !SafeKinds.opens(file)) {
+            say.accept("Not opened: this kind of file can run on your computer. It is shown in its folder; open it there if you trust it.");
+            reveal(file, say);
+            return;
+        }
         run("open", say, () -> {
             if (!Files.exists(file)) throw new FileNotFoundException("the file is no longer there");
             if (program == null) java.awt.Desktop.getDesktop().open(file.toFile());
