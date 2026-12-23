@@ -161,8 +161,10 @@ func (e *callEngine) place(id, to string) error {
 			_ = e.sendMute(lc, true) // muted while it rang
 		}
 	})
+	e.placed.Store(call.ID(), lc.chat)
 	e.track(lc)
 	ok(id, e.reply(lc))
+	e.placedRow(lc, "offer", "")
 	return nil
 }
 

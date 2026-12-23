@@ -7,6 +7,7 @@ import chatsgate.whatsappfx.daemon.Hub;
 import chatsgate.whatsappfx.daemon.call.*;
 import chatsgate.whatsappfx.daemon.transcribe.TranscriptLine;
 import chatsgate.whatsappfx.ui.Look;
+import chatsgate.whatsappfx.ui.Sound;
 import javafx.animation.*;
 import javafx.application.Platform;
 import javafx.geometry.Pos;
@@ -130,6 +131,7 @@ public final class CallWindow {
         stage.setOnCloseRequest(e -> { if (s.phase().live()) s.hangup(); });
         stage.setOnHidden(e -> {
             tick.stop();
+            ringback(false);
             meters.stop();
             end.wait.stop();
             view.bubbles.values().forEach(Bubble::stop);
@@ -191,9 +193,19 @@ public final class CallWindow {
         if (text && meters.getStatus() == Animation.Status.RUNNING) meters.stop();
     }
 
+    private Sound.Ring ringback;
+
+    /** Heard only while the called person's phone rings: gone the moment they pick up, decline, or the call ends. */
+    private void ringback(boolean on) {
+        if (on == (ringback != null)) return;
+        if (on) ringback = Sound.ringback();
+        else { ringback.stop(); ringback = null; }
+    }
+
     /** FX thread: everything that follows the call's state; also every second while it lasts. */
     void refresh() {
         var phase = session.phase();
+        ringback(phase == CallPhase.RINGING && stage.isShowing());
         if (phase == CallPhase.ENDED && end.at == 0) end.ended();
         var on = feed != null && feed.on() && phase.live();
         track.follow(phase, on);

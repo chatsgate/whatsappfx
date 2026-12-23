@@ -50,7 +50,12 @@ public final class Timeline {
     }
 
     public static List<Map<String, Object>> view(Hub hub, String chat, List<Map<String, Object>> rows) {
-        return view(hub.index.db(), hub.journal, hub.account, chat, rows, System.currentTimeMillis() / 1000);
+        return view(hub.index.db(), hub.journal, hub.account, chat, own(hub, chat) ? rows.stream().filter(r -> CallRows.callId(str(r.get("id"))) == null).toList() : rows, System.currentTimeMillis() / 1000);
+    }
+
+    /** "Message yourself": nobody calls themselves, but until 0.3.10 the rows of calls placed here were filed there. */
+    private static boolean own(Hub hub, String chat) {
+        return chat != null && hub.ownIds().stream().anyMatch(o -> chat.equals(o.replaceFirst(":\\d+@", "@")));
     }
 
     /** Rows of several chats (a search), each chat merged on its own, newest first. */

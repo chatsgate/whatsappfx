@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 
+	"go.mau.fi/whatsmeow"
 	waBinary "go.mau.fi/whatsmeow/binary"
 	"go.mau.fi/whatsmeow/types"
 	"go.mau.fi/whatsmeow/types/events"
@@ -95,13 +96,15 @@ func mediaOfOffer(n *waBinary.Node) string {
 
 func (s *session) emitCall(state string, m types.BasicCallMeta, media, detail, platform string) {
 	creator := m.CallCreator.ToNonAD()
-	chat := creator
 	isGroup := !m.GroupJID.IsEmpty()
+	placed := ""
+	if e := s.calls.Load(); e != nil {
+		placed = e.placedTo(m.CallID)
+	}
+	chat, fromMe := callChat(creator, m.From.ToNonAD(), placed, s.ownJIDs())
 	if isGroup {
 		chat = m.GroupJID
 	}
-	own := s.cli().Store.ID
-	fromMe := own != nil && creator.User == own.User
 	call := map[string]any{"callId": m.CallID, "state": state, "from": m.From.String()}
 	if media != "" {
 		call["media"] = media
@@ -127,6 +130,47 @@ func (s *session) emitCall(state string, m types.BasicCallMeta, media, detail, p
 		p["senderPn"] = v
 	}
 	emit("call", p)
+}
+
+// The chat a call belongs to, and whether it is ours. The creator is the person who called, under a phone number or a LID, so for a
+// call of ours it is this account: the chat is then the person called, known from the placing here or from who sent the stanza.
+func callChat(creator, from types.JID, placed string, own []types.JID) (types.JID, bool) {
+	mine := func(j types.JID) bool {
+		for _, o := range own {
+			if j.User == o.User && j.Server == o.Server {
+				return true
+			}
+		}
+		return false
+	}
+	if to, err := types.ParseJID(placed); placed != "" && err == nil {
+		return to, true
+	}
+	if !mine(creator) {
+		return creator, false
+	}
+	if !from.IsEmpty() && !mine(from) {
+		return from, true
+	}
+	return creator, true
+}
+
+func (s *session) ownJIDs() []types.JID {
+	return ownJIDs(s.cli())
+}
+
+func ownJIDs(c *whatsmeow.Client) []types.JID {
+	var out []types.JID
+	if c == nil || c.Store == nil {
+		return out
+	}
+	if c.Store.ID != nil {
+		out = append(out, c.Store.ID.ToNonAD())
+	}
+	if lid := c.Store.GetLID(); !lid.IsEmpty() {
+		out = append(out, lid.ToNonAD())
+	}
+	return out
 }
 
 func altPn(j types.JID) string {

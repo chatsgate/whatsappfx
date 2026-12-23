@@ -118,13 +118,25 @@ public final class Sound {
 ). Never throws.
      */
     public static Ring ring() {
-        var r = new Ring();
         var c = config;
-        if (c != null && !c.callNotice().equals("ring")) return r;
+        if (c != null && !c.callNotice().equals("ring")) return new Ring();
+        return loop("call-ring", RING_CUSTOM, Sound::ringtone);
+    }
+
+    /**
+     * What the caller hears while the other side rings (PRP 002F), until stopped; it is not sent to anyone. Silent without settings
+     * behind it (pictures and tests).
+     */
+    public static Ring ringback() {
+        return config == null ? new Ring() : loop("call-ringback", null, Sound::ringbackTone);
+    }
+
+    private static Ring loop(String event, Path custom, java.util.function.Supplier<AudioInputStream> made) {
+        var r = new Ring();
         Thread.ofVirtual().name("ring").start(() -> {
             try {
-                var f = resolve("call-ring");
-                var in = f != null ? AudioSystem.getAudioInputStream(f.toFile()) : Files.isRegularFile(RING_CUSTOM) ? AudioSystem.getAudioInputStream(RING_CUSTOM.toFile()) : ringtone();
+                var f = resolve(event);
+                var in = f != null ? AudioSystem.getAudioInputStream(f.toFile()) : custom != null && Files.isRegularFile(custom) ? AudioSystem.getAudioInputStream(custom.toFile()) : made.get();
                 var clip = AudioSystem.getClip();
                 clip.open(in);
                 r.clip = clip;
@@ -153,6 +165,20 @@ public final class Sound {
         strike(out, rate, 0, 1.5, 0, 1, MARIMBA, MARIMBA_W);
         var pcm = out.toByteArray();
         return new AudioInputStream(new ByteArrayInputStream(pcm), new AudioFormat(rate, 16, 1, true, false), pcm.length / 2);
+    }
+
+    /** The even tone a telephone gives, softly: one second on, three off, its ends rounded so that it does not click. */
+    static AudioInputStream ringbackTone() {
+        float rate = 44_100;
+        int on = (int) rate, all = on * 4, edge = (int) (rate * 0.02);
+        var pcm = new byte[all * 2];
+        for (int i = 0; i < on; i++) {
+            var level = 0.10 * Math.min(1.0, Math.min(i, on - 1 - i) / (double) edge);
+            var v = (short) (level * Short.MAX_VALUE * Math.sin(2 * Math.PI * 425 * i / rate));
+            pcm[2 * i] = (byte) v;
+            pcm[2 * i + 1] = (byte) (v >> 8);
+        }
+        return new AudioInputStream(new ByteArrayInputStream(pcm), new AudioFormat(rate, 16, 1, true, false), all);
     }
 
     /** Two quick marimba notes, rising: the message. */

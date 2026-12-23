@@ -117,10 +117,14 @@ func fill(out map[string]any, mime, name string, size uint64, sha []byte, direct
 // so without this every name lookup misses. whatsmeow already persists the mapping it receives
 // during history sync; this only reads it back.
 func (s *session) pn(jid types.JID) string {
+	return pnOf(s.cli(), jid)
+}
+
+func pnOf(c *whatsmeow.Client, jid types.JID) string {
 	if jid.IsEmpty() || jid.Server != types.HiddenUserServer {
 		return ""
 	}
-	found, err := s.cli().Store.LIDs.GetPNForLID(context.Background(), jid)
+	found, err := c.Store.LIDs.GetPNForLID(context.Background(), jid)
 	if err != nil || found.IsEmpty() {
 		return ""
 	}

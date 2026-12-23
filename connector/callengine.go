@@ -61,6 +61,7 @@ type callEngine struct {
 
 	mu      sync.Mutex
 	calls   map[string]*liveCall
+	placed  sync.Map                                  // call id -> chat, of the calls placed here
 	pending map[string]*pendingCall                   // incoming calls ringing here, kept from meowcaller until answered here
 	offers  sync.Map                                  // call id -> types.BasicCallMeta of an incoming offer: where our accept and mute_v2 go
 	inner   []whatsmeow.EventHandlerWithSuccessStatus // meowcaller's own event handlers, behind the screen
@@ -325,6 +326,9 @@ func (e *callEngine) ended(lc *liveCall, reason string) {
 		go e.endOnDevices(lc, why, types.EmptyJID)
 	}
 	logf("calls: %s ended (%s): %s", id, direction(lc), reason)
+	if lc.out {
+		e.placedRow(lc, "terminate", reason)
+	}
 	emit("callstate", e.payload(lc, "ended", reason, nil))
 }
 
