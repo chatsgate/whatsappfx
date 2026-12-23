@@ -40,6 +40,7 @@ public final class Look {
         var d = new Dressed(stage, root, title, themed, after);
         OPEN.computeIfAbsent(hub, h -> new CopyOnWriteArrayList<>()).add(d);
         paint(hub, d);
+        Popups.closeWith(stage);
         stage.setOnShown(e -> frame(hub, d));
         stage.showingProperty().addListener((o, was, now) -> { if (!now) OPEN.getOrDefault(hub, new CopyOnWriteArrayList<>()).remove(d); });
     }

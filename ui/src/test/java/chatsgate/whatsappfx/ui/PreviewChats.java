@@ -14,14 +14,14 @@ import static chatsgate.whatsappfx.ui.PreviewData.*;
  * PRP 0011: made-up conversations that use everything the chat area draws (runs from one sender, a reply with its quote, reactions,
  * an edit, a delete, a forward, a photo, calls), as the connector would journal them, into the scratch home of {@link PreviewData}.
  */
-final class PreviewChats {
+public final class PreviewChats {
 
-    static final String TRIP = "120363000000000002@g.us", MEERA = person("15550100003"), RAVI = person("15550100002");
+    public static final String TRIP = "120363000000000002@g.us", MEERA = person("15550100003"), RAVI = person("15550100002");
     static final Map<String, String> NAMES = Map.of(MEERA, "Meera", RAVI, "Ravi");
 
     private PreviewChats() {}
 
-    static void add(Hub h) throws Exception {
+    public static void add(Hub h) throws Exception {
         var t = LocalDate.now().atTime(9, 0).atZone(ZoneId.systemDefault()).toEpochSecond();
         chat(h, TRIP, "Weekend trip", 0, t + 3600);
         say(h, TRIP, "t1", false, MEERA, t - 86400, "Who is bringing the maps?", null);

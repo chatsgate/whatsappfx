@@ -13,6 +13,8 @@ import javafx.scene.shape.Path;
 import javafx.scene.text.Text;
 import javafx.scene.text.TextFlow;
 
+import java.lang.ref.WeakReference;
+
 import module java.base;
 
 /**
@@ -31,10 +33,11 @@ final class TextSelect {
     final MessageBody body;
     final Group paint = new Group();
     final Supplier<Boolean> ticking;
-    /** Anchor and focus: a line of the body and a place in it. */
-    /** The one selection on screen, and the message it belongs to. */
-    static TextSelect active;
+    /** The one selection on screen: its message holds it, not this, or the last one made would keep its closed window (PRP 001H). */
+    static WeakReference<TextSelect> last = new WeakReference<>(null);
+    /** The message it belongs to. */
     Msg msg;
+    /** Anchor and focus: a line of the body and a place in it. */
     int aLine, aAt, fLine, fAt;
     boolean has, dragging, moved;
 
@@ -101,7 +104,7 @@ final class TextSelect {
         aAt = fAt = p[1];
         dragging = true;
         has = false;
-        active = this;
+        last = new WeakReference<>(this);
         redraw();
     }
 
@@ -139,14 +142,19 @@ final class TextSelect {
         if (!s.isEmpty()) MessageMenu.copy(s);
     }
 
+    /** The selection on screen, or null. */
+    static TextSelect active() { return last.get(); }
+
     static void clearActive() {
+        var active = active();
         if (active != null) active.clear();
-        active = null;
+        last.clear();
     }
 
     /** Ctrl+C (Cmd+C) in the list: true when a selection took it. */
     static boolean copyKey(javafx.scene.input.KeyEvent e) {
         if (!e.isShortcutDown() || e.isAltDown() || e.isShiftDown() || e.getCode() != javafx.scene.input.KeyCode.C) return false;
+        var active = active();
         if (active == null || !active.any()) return false;
         active.copy();
         return true;

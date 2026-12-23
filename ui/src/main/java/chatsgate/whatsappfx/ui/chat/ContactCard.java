@@ -66,6 +66,7 @@ final class ContactCard {
         stage.initOwner(w.stage);
         stage.setTitle("Contact info");
         stage.setScene(scene);
+        chatsgate.whatsappfx.ui.Popups.closeWith(stage);
         stage.setOnHidden(e -> stage.setScene(null));
         ask();
     }

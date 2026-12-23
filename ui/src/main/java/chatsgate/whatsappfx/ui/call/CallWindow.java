@@ -60,6 +60,8 @@ public final class CallWindow {
     final PcmTap levels;
     TranscriptFeed feed;
     boolean transcriptLayout;
+    /** The window is gone. Nothing is drawn after that: an animation started now would run for ever, and JavaFX keeps whatever a running one draws on. */
+    boolean closed;
     Indicator indicator = Indicator.NONE;
     final long opened = System.currentTimeMillis();
 
@@ -130,10 +132,12 @@ public final class CallWindow {
         stage.heightProperty().addListener((o, was, now) -> act.remember());
         stage.setOnCloseRequest(e -> { if (s.phase().live()) s.hangup(); });
         stage.setOnHidden(e -> {
+            closed = true;
             tick.stop();
             ringback(false);
             meters.stop();
-            end.wait.stop();
+            end.closed();
+            toast.hide.stop();
             view.bubbles.values().forEach(Bubble::stop);
             header.transcribing.pulse.stop();
             layout.transcribing.pulse.stop();
@@ -178,6 +182,7 @@ public final class CallWindow {
 
     /** FX thread: the stream drawn again from the model. */
     void draw() {
+        if (closed) return;
         var now = System.currentTimeMillis();
         ctx.nowMs = now;
         ctx.zeroMs = zero();
@@ -204,6 +209,7 @@ public final class CallWindow {
 
     /** FX thread: everything that follows the call's state; also every second while it lasts. */
     void refresh() {
+        if (closed) return;
         var phase = session.phase();
         ringback(phase == CallPhase.RINGING && stage.isShowing());
         if (phase == CallPhase.ENDED && end.at == 0) end.ended();

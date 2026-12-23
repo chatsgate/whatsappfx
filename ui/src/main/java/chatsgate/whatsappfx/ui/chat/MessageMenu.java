@@ -37,7 +37,7 @@ final class MessageMenu {
             menu.getItems().add(item("Open  (O)", () -> Attachments.open(w.pane, m)));
             menu.getItems().add(Attachments.menu(w.pane, m));
         }
-        var picked = TextSelect.active;
+        var picked = TextSelect.active();
         if (picked != null && picked.msg == m && picked.any()) {
             var words = picked.text();
             menu.getItems().add(item("Copy selection", () -> copy(words)));
