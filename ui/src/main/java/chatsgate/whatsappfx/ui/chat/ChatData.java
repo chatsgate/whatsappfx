@@ -183,6 +183,7 @@ final class ChatData {
     void close() {
         io.shutdownNow();
         snippets.shutdownNow();
+        pictures.close();
     }
 
     static String body(Map<String, Object> m) {

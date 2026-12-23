@@ -14,6 +14,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.RejectedExecutionException;
 import java.util.function.Consumer;
 
 /**
@@ -28,6 +29,8 @@ final class Pictures {
     private static final long RETRY_MS = 5 * 60_000;
     /** A cached picture is checked for change at most this often per run. */
     private static final long RECHECK_MS = 60 * 60_000;
+    /** Decoded pictures kept, about 128 of them: many more than are on screen. One let go is read from its file when it is drawn again. */
+    private static final long KEEP_BYTES = 8L << 20;
 
     private final Hub hub;
     private final File dir;
@@ -35,7 +38,7 @@ final class Pictures {
     private final ExecutorService worker = Executors.newSingleThreadExecutor(Thread.ofVirtual().name("wa-pictures").factory());
 
     // all of these are touched on the FX thread only, except where noted
-    private final Map<String, Image> images = new HashMap<>();
+    private final Kept<Image> images = new Kept<>(KEEP_BYTES, i -> (long) (i.getWidth() * i.getHeight() * 4));
     private final Set<String> noPicture = new HashSet<>();
     private final Map<String, Long> checked = new HashMap<>();
     private final Map<String, Long> failedAt = new HashMap<>();
@@ -63,10 +66,23 @@ final class Pictures {
         list = new ArrayList<>();
         list.add(then);
         waiting.put(jid, list);
-        worker.submit(() -> fetch(jid, have != null));
+        var ask = now - checked.getOrDefault(jid, 0L) >= RECHECK_MS;
+        try {
+            worker.submit(() -> fetch(jid, have != null, ask));
+        } catch (RejectedExecutionException closed) {
+            waiting.remove(jid);
+        }
     }
 
-    private void fetch(String jid, boolean alreadyShown) {
+    /** The window closed: what was still to be asked for is dropped (each request holds the avatars waiting for it, and with them the window). FX thread. */
+    void close() {
+        worker.shutdownNow();
+        waiting.clear();
+        images.clear();
+    }
+
+    /** {@code ask} false: checked lately, so the file is enough (the picture was let go to make room). */
+    private void fetch(String jid, boolean alreadyShown, boolean ask) {
         Image img = null;
         var none = false;
         var failed = false;
@@ -76,7 +92,9 @@ final class Pictures {
                 img = read(cached);
                 if (img != null) publish(jid, img, false); // the disk answers before the network does
             }
-            if (hub.connector.alive()) {
+            if (!ask && img != null) {
+                img = null; // shown already, from the file
+            } else if (hub.connector.alive()) {
                 var reply = hub.connector.call("profile.picture", Map.of("jid", jid), 60);
                 if (reply.get("ok").getAsBoolean()) {
                     var res = reply.getAsJsonObject("result");
@@ -99,7 +117,7 @@ final class Pictures {
         Platform.runLater(() -> {
             var now = System.currentTimeMillis();
             if (fFailed) failedAt.put(jid, now);
-            else checked.put(jid, now);
+            else if (ask) checked.put(jid, now);
             if (fNone) { noPicture.add(jid); images.remove(jid); }
             else if (!fFailed) noPicture.remove(jid);
             if (fImg != null) images.put(jid, fImg);

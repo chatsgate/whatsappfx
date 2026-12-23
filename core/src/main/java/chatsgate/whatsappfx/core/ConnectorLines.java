@@ -75,7 +75,7 @@ final class ConnectorLines {
             return;
         }
         if (o.has("event")) {
-            events.put(o);
+            events.put(o, line.length());
             return;
         }
         var id = o.get("id");
