@@ -40,3 +40,5 @@ require (
 	golang.org/x/text v0.44.0 // indirect
 	lukechampine.com/adiantum v1.1.1 // indirect
 )
+
+replace github.com/purpshell/meowcaller => ./meowcaller

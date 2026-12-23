@@ -23,6 +23,8 @@ final class ConnectorCallSession extends CallSessionBase {
     final AtomicBoolean audioOpened = new AtomicBoolean();
     volatile CallAudio audio;
     volatile boolean peerMuted;
+    /** What the connector last said about its side of the sound, for the sound check in the log; null before it said anything. */
+    volatile String connectorSound;
 
     ConnectorCallSession(ConnectorCallEngine engine, String callId, String chat, String peer, CallPhase first, int audioPort, String audioToken) {
         super(callId, chat, false, first);
@@ -38,6 +40,8 @@ final class ConnectorCallSession extends CallSessionBase {
     public boolean peerMuted() { return peerMuted; }
 
     synchronized void apply(JsonObject d) {
+        var sound = Json.str(d, "sound");
+        if (sound != null) connectorSound = sound;
         var pm = Json.bool(d, "peerMuted");
         if (pm != null && pm != peerMuted) {
             peerMuted = pm;

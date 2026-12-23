@@ -166,6 +166,13 @@ func TestAudioBridgeRefusesAWrongTokenThenServesTheRightOne(t *testing.T) {
 	if _, err := c.Write(frameOf(16384)); err != nil {
 		t.Fatal(err)
 	}
+	time.Sleep(50 * time.Millisecond)
+	if f, _ := src.ReadFrame(); f != nil || b.silences.Load() != 0 {
+		t.Fatal("the first microphone frame went out with nothing behind it, or the wait for more was counted as a fault")
+	}
+	if _, err := c.Write(frameOf(16384)); err != nil {
+		t.Fatal(err)
+	}
 	f := waitFrame(t, src)
 	if len(f) != meowcaller.FrameSamples || f[0] != 0.5 || f[len(f)-1] != 0.5 {
 		t.Fatalf("microphone frame came through as %d samples, first %v", len(f), f[0])

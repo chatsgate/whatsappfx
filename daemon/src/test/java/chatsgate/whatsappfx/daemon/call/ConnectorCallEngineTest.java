@@ -59,6 +59,11 @@ class ConnectorCallEngineTest {
             e.onState(state("C1", "connecting"));
             assertEquals(ACTIVE, s.phase(), "a late event never moves a call back");
 
+            var sound = state("C1", "active");
+            sound.addProperty("sound", "network 14 voice packets, 1 lost");
+            e.onState(sound);
+            assertEquals("network 14 voice packets, 1 lost", ((ConnectorCallSession) s).connectorSound, "for the sound check in the log");
+
             audio.send(FakeDevices.frame((short) 2000));
             var heard = devices.played.poll(3, TimeUnit.SECONDS);
             assertNotNull(heard);

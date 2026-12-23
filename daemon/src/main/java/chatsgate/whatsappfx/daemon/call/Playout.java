@@ -8,11 +8,17 @@ import module java.base;
  * The other side's frames on their way to the speaker: a small jitter buffer between the socket and the device. Frames are queued as
  * they arrive and written at the device's own pace, converted to its format. When none has come and the device holds less than
  * 40 ms, 20 ms of silence goes in (faded, so a late frame is a soft gap, not a click), which also leaves a little more cushion for
- * the next late one. When more than 180 ms waits (device and queue together), the oldest frames are dropped and cross-faded over.
+ * the next late one. The connector hands over two or more frames at once after a hold-up, so up to 420 ms may wait (device and queue
+ * together): as many frames as the device takes ({@link SpeakerPort#BUFFER_FRAMES}, 360 ms) on top of the least it is kept at. Beyond
+ * that the oldest frames are dropped and cross-faded over. At 180 ms, as it was, speech that had arrived was thrown away. While more
+ * than 180 ms waits, frames with nothing to hear in them are skipped, so the delay a hold-up leaves goes away in the next pause and
+ * not with a word.
  */
 final class Playout {
 
-    static final int FRAME_MS = 60, LOW_MS = 40, GAP_MS = 20, HIGH_MS = 180;
+    static final int FRAME_MS = 60, LOW_MS = 40, GAP_MS = 20, LONG_MS = 180, HIGH_MS = LOW_MS + GAP_MS + SpeakerPort.BUFFER_FRAMES * FRAME_MS;
+    /** The loudest sample of a frame with nothing to hear in it: 46 dB under full. */
+    static final float QUIET = 0.005f;
 
     @FunctionalInterface
     interface ByteSink {
@@ -25,9 +31,10 @@ final class Playout {
     final int channels;
     final float bytesPerMs;
     final IntSupplier buffered;
+    int highMs = HIGH_MS, longMs = LONG_MS;
     volatile boolean closed;
     boolean broken, started;
-    long frames, gaps, dropped;
+    long frames, gaps, dropped, skipped;
     float lowestMs = Float.MAX_VALUE, highestMs;
 
     /** {@code sink} blocks while the device is full; {@code bufferedBytes} is what the device holds and has not played yet. */
@@ -57,10 +64,15 @@ final class Playout {
             lowestMs = Math.min(lowestMs, held);
             highestMs = Math.max(highestMs, held);
             var joined = !broken;
-            while (!queue.isEmpty() && bufferedMs() + FRAME_MS * (queue.size() + 1) > HIGH_MS) {
+            while (!queue.isEmpty() && bufferedMs() + FRAME_MS * (queue.size() + 1) > highMs) {
                 f = queue.poll();
                 joined = false;
                 dropped++;
+            }
+            if (started && bufferedMs() + FRAME_MS * (queue.size() + 1) > longMs && quiet(f)) {
+                skipped++;
+                broken = true;
+                return;
             }
             declick.play(f, joined);
             broken = false;
@@ -73,6 +85,11 @@ final class Playout {
         }
     }
 
+    static boolean quiet(float[] f) {
+        for (var v : f) if (Math.abs(v) > QUIET) return false;
+        return true;
+    }
+
     void run() throws Exception {
         while (!closed) step(5);
     }
@@ -82,12 +99,12 @@ final class Playout {
         queue.clear();
     }
 
-    /** What the device held each time a frame arrived: below {@link #LOW_MS} a gap is filled, above {@link #HIGH_MS} frames are dropped. */
+    /** What the device held each time a frame arrived: below {@link #LOW_MS} a gap is filled, above {@link #HIGH_MS} frames are dropped (the queue counts too). */
     String levels() {
         return frames == 0 ? "nothing played yet" : String.format(Locale.ROOT, "held %.0f to %.0f ms when a frame came, %s", lowestMs, highestMs, counts());
     }
 
     String counts() {
-        return frames + " frames, " + gaps + " gaps filled, " + dropped + " dropped";
+        return frames + " frames, " + gaps + " gaps filled, " + dropped + " dropped, " + skipped + " quiet ones skipped";
     }
 }

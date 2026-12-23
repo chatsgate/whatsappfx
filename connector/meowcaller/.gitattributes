@@ -1,0 +1,2 @@
+# the tables in *.bin are read byte for byte
+*.bin binary
