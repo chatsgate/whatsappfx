@@ -12,13 +12,13 @@ import module java.base;
  * Two numbers, Personal (green) and Work (blue), in a SCRATCH home with made-up chats (Asha, Ravi, Meera, ...) and fictional
  * 555-01xx numbers. Nothing is started: no connector, no network, no WhatsApp. Refuses to run on the live home.
  */
-final class PreviewData {
+public final class PreviewData {
 
     static final String PERSONAL = "#21c063", WORK = "#58a6ff";
 
     private PreviewData() {}
 
-    static Accounts open() throws Exception {
+    public static Accounts open() throws Exception {
         var env = System.getenv(Paths2.HOME_ENV);
         var live = Path.of(System.getProperty("user.home"), "chatsgate", "whatsappfx");
         if (env == null || env.isBlank() || Path.of(env).toAbsolutePath().normalize().equals(live.toAbsolutePath().normalize()))
@@ -64,7 +64,7 @@ final class PreviewData {
         one(h, "15550100001", "Asha", 0, at(today.minusDays(1), 15, 0), "Thanks!", false);
     }
 
-    static String person(String digits) { return digits + "@s.whatsapp.net"; }
+    public static String person(String digits) { return digits + "@s.whatsapp.net"; }
 
     static long at(LocalDate d, int h, int m) { return d.atTime(h, m).atZone(ZoneId.systemDefault()).toEpochSecond(); }
 

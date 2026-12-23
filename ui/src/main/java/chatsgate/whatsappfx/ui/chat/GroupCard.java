@@ -97,6 +97,7 @@ final class GroupCard {
         stage.initOwner(w.stage);
         stage.setTitle("Group info");
         stage.setScene(scene);
+        chatsgate.whatsappfx.ui.Popups.closeWith(stage);
         stage.setOnHidden(e -> stage.setScene(null));
         ask(null);
     }
