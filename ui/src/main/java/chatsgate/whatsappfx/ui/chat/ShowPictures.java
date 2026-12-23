@@ -54,7 +54,7 @@ final class ShowPictures {
         if (run != null) run.cancel();
         found.clear();
         jid = chat;
-        on = always.has(chat);
+        on = always.any(pane.jids);
         refresh();
     }
 
@@ -86,6 +86,7 @@ final class ShowPictures {
     void always(boolean v) {
         if (jid == null) return;
         always.set(jid, v);
+        if (!v) for (var j : pane.jids) always.set(j, false);
         say.accept(v ? "Pictures are always shown in this chat" : "Pictures in this chat are shown when asked (" + PicBar.KEY + ")");
         if (v) show();
         refresh();
@@ -131,7 +132,7 @@ final class ShowPictures {
     }
 
     private void got(Pic p) {
-        if (!Objects.equals(p.chat(), jid)) return;
+        if (!pane.shows(p.chat())) return;
         found.put(p.id(), p);
         patch(p);
     }
@@ -190,7 +191,7 @@ final class ShowPictures {
         var c = count();
         var now = running();
         bar.show(jid != null && (now || c[0] > 0));
-        bar.always.setSelected(always.has(jid));
+        bar.always.setSelected(always.any(pane.jids));
         if (now) {
             var r = run;
             var over = r.done + r.gone + r.failed;

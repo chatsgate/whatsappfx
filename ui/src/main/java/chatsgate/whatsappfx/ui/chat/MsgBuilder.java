@@ -53,7 +53,7 @@ final class MsgBuilder {
         var call = m.get("call") instanceof Map<?, ?> c ? new CallView().media(str(c.get("media"))).outcome(str(c.get("outcome")))
                 .direction(str(c.get("direction"))).audio(str(c.get("audio"))).transcript(str(c.get("transcript"))) : null;
         var deleted = Boolean.TRUE.equals(m.get("deleted"));
-        var pic = call != null || deleted ? null : pic(jid, m, line);
+        var pic = call != null || deleted ? null : pic(m.get("chat") == null ? jid : str(m.get("chat")), m, line);
         String text;
         if (call != null) text = str(m.get("text"));
         else if (deleted) text = "me".equals(m.get("deletedBy")) ? DELETED_MINE : DELETED;
@@ -91,7 +91,7 @@ final class MsgBuilder {
         if (sender == null) return "";
         if (own != null && own.equals(People.digits(sender))) return "You";
         var name = People.name(sender);
-        return name != null && !name.isBlank() ? name : "+" + People.digits(sender);
+        return name != null && !name.isBlank() ? name : People.number(sender);
     }
 
     /**

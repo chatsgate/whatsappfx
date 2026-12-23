@@ -6,6 +6,8 @@ import chatsgate.whatsappfx.core.Search;
 final class ChatRow {
 
     final String jid, name, phone;
+    /** Every address of this chat's person: {@link #jid}, and the other one when it is known. */
+    java.util.List<String> jids;
     final boolean group;
     /** WhatsApp Business labels (an imported backup), shown before the last line. */
     String labels;
@@ -27,6 +29,7 @@ final class ChatRow {
 
     ChatRow(String jid, String name, String alias, String phone, boolean group, long lastTs, long unread) {
         this.jid = jid;
+        this.jids = java.util.List.of(jid);
         this.name = name;
         this.phone = phone;
         this.group = group;
@@ -35,12 +38,17 @@ final class ChatRow {
         this.folded = Search.fold(alias == null ? name : name + "\n" + alias);
     }
 
+    /** Whether this address, of either kind, is this chat. */
+    boolean is(String address) {
+        return address != null && jids.contains(address);
+    }
+
     String line() {
         var said = snippet == null ? "" : snippet;
         return labels == null ? said : "[" + labels + "] " + said;
     }
 
     boolean matches(Search s) {
-        return s.empty() || s.text(folded) || s.text(jid) || !group && s.number(phone);
+        return s.empty() || s.text(folded) || jids.stream().anyMatch(s::text) || !group && s.number(phone);
     }
 }

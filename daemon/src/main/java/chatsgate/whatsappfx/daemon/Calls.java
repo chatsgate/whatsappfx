@@ -2,8 +2,6 @@ package chatsgate.whatsappfx.daemon;
 
 import com.google.gson.JsonObject;
 import chatsgate.whatsappfx.core.Json;
-import chatsgate.whatsappfx.core.model.WaChat;
-import chatsgate.whatsappfx.core.model.WaContact;
 import chatsgate.whatsappfx.core.model.WaMessage;
 
 import java.time.Instant;
@@ -26,20 +24,9 @@ public final class Calls {
         return call != null && "offer".equals(Json.str(call, "state")) && !Boolean.TRUE.equals(Json.bool(data, "fromMe"));
     }
 
-    /** Contact name, else chat name, else the phone number, else the bare jid. */
+    /** Who sent a message or calls: see {@link Called#sender}. */
     public static String callerName(Hub hub, JsonObject data) {
-        var db = hub.index.db();
-        for (var jid : new String[]{Json.str(data, "senderPn"), Json.str(data, "sender")}) {
-            if (jid == null) continue;
-            var c = query(db, WaContact.TYPEDEF).eq(WaContact.$key, WaContact.keyOf(hub.account, jid)).firstOrNull();
-            if (c != null && !jid.equals(c.best())) return c.best();
-        }
-        var chat = Json.str(data, "chat");
-        var ch = chat == null ? null : query(db, WaChat.TYPEDEF).eq(WaChat.$key, WaChat.keyOf(hub.account, chat)).firstOrNull();
-        if (ch != null && ch.name() != null && !ch.name().isBlank()) return ch.name();
-        var pn = Json.str(data, "senderPn");
-        var shown = pn != null ? pn : Json.str(data, "sender");
-        return shown == null ? "unknown" : "+" + shown.split("[:@]")[0];
+        return Called.sender(hub.index.db(), hub.account, data);
     }
 
     /** Accepts the bare call id or the row id ({@code call-<callId>-<state>}). */
@@ -50,8 +37,9 @@ public final class Calls {
         return dash > 0 ? rest.substring(0, dash) : rest;
     }
 
-    public static Map<String, Object> reject(Hub hub, String chat, String id) throws Exception {
+    public static Map<String, Object> reject(Hub hub, String named, String id) throws Exception {
         var callId = callId(id);
+        var chat = Pairs.home(hub.index.db(), hub.account, named, "call-" + callId + "-offer");
         var offer = query(hub.index.db(), WaMessage.TYPEDEF)
                 .eq(WaMessage.$key, WaMessage.keyOf(hub.account, chat, "call-" + callId + "-offer")).firstOrNull();
         var from = offer != null && offer.sender() != null ? offer.sender() : chat;

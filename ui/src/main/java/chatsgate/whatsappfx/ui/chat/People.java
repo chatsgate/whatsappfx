@@ -37,6 +37,13 @@ final class People {
         return ChatData.digits(jid);
     }
 
+    /** "+number", also for a hidden id whose number is known; else that it is not known. Never blocks. */
+    static String number(String jid) {
+        var d = digits(jid);
+        var pn = jid.endsWith("@lid") ? phones.get(d) : d;
+        return pn == null ? chatsgate.whatsappfx.daemon.Called.UNKNOWN : "+" + pn;
+    }
+
     /** The known name for this jid, or null. Never blocks. */
     static String name(String jid) {
         if (jid == null) return null;

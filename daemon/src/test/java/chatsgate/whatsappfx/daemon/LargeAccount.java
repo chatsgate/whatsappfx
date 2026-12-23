@@ -55,6 +55,20 @@ final class LargeAccount {
         db.commit();
     }
 
+    /** The number address of every hidden-id chat gets a chat of its own with 20 older messages: about 900 people with two addresses. */
+    static void split(Database db) {
+        db.begin();
+        for (var i = 0; i < CHATS; i++) {
+            if (!jid(i).endsWith("@lid")) continue;
+            var jid = phone(i) + "@s.whatsapp.net";
+            db.newVertex("WaChat").set("key", ACCOUNT + "|" + jid).set("account", ACCOUNT).set("jid", jid).set("isGroup", false).set("unreadCount", 1L).save();
+            for (var m = 0; m < 20; m++)
+                db.newVertex("WaMessage").set("key", ACCOUNT + "|" + jid + "|S" + m).set("account", ACCOUNT).set("chat", jid).set("msgId", "S" + m)
+                        .set("fromMe", false).set("ts", 1_700_000_000L + m).set("type", "text").set("text", "older").set("joff", (long) m).save();
+        }
+        db.commit();
+    }
+
     static Database open() {
         return IndexDb.open().db();
     }

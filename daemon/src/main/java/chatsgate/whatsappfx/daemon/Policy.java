@@ -6,7 +6,6 @@ import chatsgate.whatsappfx.core.model.WaChat;
 
 import java.util.Locale;
 
-import static datapotter.arcadedbhelper.Query.query;
 import static datapotter.arcadedbhelper.Upsert.upsert;
 
 /**
@@ -54,31 +53,9 @@ public final class Policy {
         return null;
     }
 
-    /**
-     * The chat rows that mean this conversation: the one addressed, plus its partner across the
-     * LID / phone-number split — in either direction, since either can be the one named.
-     */
+    /** The chat rows that mean this conversation: one, or two across the hidden-id / phone-number split ({@link Pairs}). */
     private static java.util.List<WaChat> identities(Database db, String account, String chatJid) {
-        var out = new java.util.ArrayList<WaChat>();
-        var direct = query(db, WaChat.TYPEDEF).eq(WaChat.$key, WaChat.keyOf(account, chatJid)).firstOrNull();
-        if (direct != null) {
-            out.add(direct);
-            if (direct.pn() != null && !direct.pn().equals(chatJid)) {
-                var byPn = query(db, WaChat.TYPEDEF)
-                        .eq(WaChat.$key, WaChat.keyOf(account, direct.pn())).firstOrNull();
-                if (byPn != null) out.add(byPn);
-            }
-        }
-        // The other direction: we were given the phone number, and the LID row is the one that carries
-        // it. A plain equality on an indexed field with no limit, which is a shape that answers.
-        for (var c : Sql.all(db, "select jid from WaChat where account = '" + Sql.esc(account)
-                + "' and pn = '" + Sql.esc(chatJid) + "'")) {
-            var jid = String.valueOf(c.get("jid"));
-            if (jid.equals(chatJid)) continue;
-            var row = query(db, WaChat.TYPEDEF).eq(WaChat.$key, WaChat.keyOf(account, jid)).firstOrNull();
-            if (row != null) out.add(row);
-        }
-        return out;
+        return Pairs.chat(db, account, chatJid).stream().map(j -> ChatStates.find(db, account, j)).filter(java.util.Objects::nonNull).toList();
     }
 
     private static boolean listed(Config cfg, String jid, String name) {

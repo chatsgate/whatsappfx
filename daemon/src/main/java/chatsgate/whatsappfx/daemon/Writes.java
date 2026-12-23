@@ -28,8 +28,9 @@ public final class Writes {
 
     private Writes() {}
 
-    public static Map<String, Object> react(Hub hub, String chat, String msgId, String emoji,
+    public static Map<String, Object> react(Hub hub, String named, String msgId, String emoji,
                                             String senderOverride, Boolean fromMeOverride) throws Exception {
+        var chat = home(hub, named, msgId);
         var ref = Ref.of(hub, chat, msgId, senderOverride, fromMeOverride);
         var mark = emoji == null || emoji.isBlank() ? hub.config.reactionEmoji() : emoji;
         var args = ref.args(chat, msgId);
@@ -41,8 +42,9 @@ public final class Writes {
         return result;
     }
 
-    public static Map<String, Object> star(Hub hub, String chat, String msgId, boolean starred,
+    public static Map<String, Object> star(Hub hub, String named, String msgId, boolean starred,
                                            String senderOverride, Boolean fromMeOverride) throws Exception {
+        var chat = home(hub, named, msgId);
         var ref = Ref.of(hub, chat, msgId, senderOverride, fromMeOverride);
         var args = ref.args(chat, msgId);
         args.put("starred", starred);
@@ -56,10 +58,20 @@ public final class Writes {
     /** Replaces the text of one of our own messages (WhatsApp allows about 15 minutes). The connector journals the edit as a message of its own; {@code Timeline} shows the new text on the original. */
     public static Map<String, Object> edit(Hub hub, String chat, String msgId, String text) throws Exception {
         var args = new LinkedHashMap<String, Object>();
-        args.put("chat", chat);
+        args.put("chat", home(hub, chat, msgId));
         args.put("id", msgId);
         args.put("text", text);
         return call(hub, "edit", args);
+    }
+
+    /** One of our own messages, deleted for everyone. */
+    public static Map<String, Object> delete(Hub hub, String chat, String msgId) throws Exception {
+        return call(hub, "delete", Map.of("chat", home(hub, chat, msgId), "id", msgId));
+    }
+
+    /** A person's chat can be named by either address; WhatsApp knows a message only by the one it came on. */
+    private static String home(Hub hub, String chat, String msgId) {
+        return Pairs.home(hub.index.db(), hub.account, chat, msgId);
     }
 
     /**
@@ -67,8 +79,9 @@ public final class Writes {
      * when the message arrived, read back out of the journal — so the quote block renders as the
      * original image or document, not as a line of text about it.
      */
-    public static Map<String, Object> reply(Hub hub, String chat, String msgId, String text,
+    public static Map<String, Object> reply(Hub hub, String named, String msgId, String text,
                                             String senderOverride) throws Exception {
+        var chat = home(hub, named, msgId);
         var ref = Ref.of(hub, chat, msgId, senderOverride, null);
         var args = new LinkedHashMap<String, Object>();
         args.put("chat", chat);
@@ -106,8 +119,9 @@ public final class Writes {
         return media(hub, chat, path, null, "voice", null, quoteId, null, extra);
     }
 
-    private static Map<String, Object> media(Hub hub, String chat, String path, String caption, String as, String filename,
+    private static Map<String, Object> media(Hub hub, String named, String path, String caption, String as, String filename,
                                              String quoteId, String senderOverride, Map<String, Object> extra) throws Exception {
+        var chat = quoteId == null || quoteId.isBlank() ? named : home(hub, named, quoteId);
         var file = Path.of(path);
         if (!Files.isRegularFile(file)) throw new IllegalArgumentException("no such file: " + path);
         var args = new LinkedHashMap<String, Object>();

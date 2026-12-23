@@ -38,7 +38,7 @@ public final class ChatStates {
             if (Boolean.FALSE.equals(read)) save(db, account, jid, u -> u.set(WaChat.$markedUnread, true));
             if (Boolean.TRUE.equals(read)) {
                 var ts = Json.num(d, "ts");
-                if (ts == null || !incomingAfter(db, account, jid, ts)) read(db, account, jid);
+                if (ts == null || !incomingAfter(db, account, jid, ts)) readOne(db, account, jid);
             }
             changed.add(jid);
         }
@@ -52,6 +52,8 @@ public final class ChatStates {
             if (j != null && (find(db, account, j) != null || query(db, WaMessage.TYPEDEF)
                     .eq(WaMessage.$account, account).eq(WaMessage.$chat, j).firstOrNull() != null)) out.add(j);
         }
+        // the connector may know no other name for it, and the index does
+        for (var j : new String[]{jid, alt}) if (j != null) for (var k : Pairs.chat(db, account, j)) if (!k.equals(j) && !out.contains(k)) out.add(k);
         if (out.isEmpty() && jid != null) out.add(jid);
         return out;
     }
@@ -62,8 +64,12 @@ public final class ChatStates {
         return !found.isEmpty();
     }
 
-    /** Nothing in this chat is unread any more. */
+    /** Nothing in this chat is unread any more, under either address of its person. */
     public static void read(Database db, String account, String jid) {
+        for (var j : Pairs.chat(db, account, jid)) readOne(db, account, j);
+    }
+
+    private static void readOne(Database db, String account, String jid) {
         var c = find(db, account, jid);
         if (c == null || (c.unreadCount() == null || c.unreadCount() == 0) && !Boolean.TRUE.equals(c.markedUnread())) return;
         save(db, account, jid, u -> u.set(WaChat.$unreadCount, 0L).set(WaChat.$markedUnread, false));
@@ -71,8 +77,10 @@ public final class ChatStates {
 
     /** Looked at here: the count goes, a "marked as unread" stays. */
     public static void seen(Database db, String account, String jid) {
-        var c = find(db, account, jid);
-        if (c != null && c.unreadCount() != null && c.unreadCount() > 0) save(db, account, jid, u -> u.set(WaChat.$unreadCount, 0L));
+        for (var j : Pairs.chat(db, account, jid)) {
+            var c = find(db, account, j);
+            if (c != null && c.unreadCount() != null && c.unreadCount() > 0) save(db, account, j, u -> u.set(WaChat.$unreadCount, 0L));
+        }
     }
 
     /** One more message waiting here. */
@@ -86,11 +94,13 @@ public final class ChatStates {
         if (on && pins(hub.index.db(), hub.account) >= MAX_PINS)
             throw new IllegalStateException("WhatsApp allows " + MAX_PINS + " pinned chats: unpin one first");
         call(hub, "chat.pin", Map.of("chat", jid, "pinned", on));
-        save(hub.index.db(), hub.account, jid, u -> u.set(WaChat.$pinned, on ? System.currentTimeMillis() / 1000 : 0L));
+        var at = on ? System.currentTimeMillis() / 1000 : 0L;
+        for (var j : Pairs.chat(hub.index.db(), hub.account, jid)) save(hub.index.db(), hub.account, j, u -> u.set(WaChat.$pinned, at));
     }
 
     static long pins(Database db, String account) {
-        return Sql.all(db, "select from WaChat where account = '" + Sql.esc(account) + "' and pinned > 0").size();
+        return Sql.all(db, "select from WaChat where account = '" + Sql.esc(account) + "' and pinned > 0").stream()
+                .map(c -> Pairs.chat(db, account, String.valueOf(c.get("jid"))).getFirst()).distinct().count();
     }
 
     /** Marks the chat read or unread on the phone too; no read receipt goes to the other side. */
@@ -101,6 +111,7 @@ public final class ChatStates {
         var rows = Queries.messages(hub.index.db(), hub.account, jid, null, null, 1);
         if (!rows.isEmpty() && rows.getFirst().get("id") != null) {
             var m = rows.getFirst();
+            args.put("chat", m.get("chat")); // named by its newest message, so by the address that one has
             args.put("id", m.get("id"));
             args.put("ts", m.get("ts"));
             args.put("fromMe", Boolean.TRUE.equals(m.get("fromMe")));
@@ -108,7 +119,7 @@ public final class ChatStates {
         }
         call(hub, "chat.mark", args);
         if (asRead) read(hub.index.db(), hub.account, jid);
-        else save(hub.index.db(), hub.account, jid, u -> u.set(WaChat.$markedUnread, true));
+        else for (var j : Pairs.chat(hub.index.db(), hub.account, jid)) save(hub.index.db(), hub.account, j, u -> u.set(WaChat.$markedUnread, true));
     }
 
     private static void call(Hub hub, String cmd, Map<String, Object> args) throws Exception {

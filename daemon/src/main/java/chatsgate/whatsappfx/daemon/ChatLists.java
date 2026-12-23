@@ -103,6 +103,8 @@ public final class ChatLists {
         var d = new JsonObject();
         d.addProperty("id", id);
         d.addProperty("jid", chat);
+        var both = Pairs.both(hub.index.db(), hub.account, chat);
+        if (both.size() > 1) d.addProperty("alt", both.getLast());
         d.addProperty("on", on);
         apply("listchat", d);
     }

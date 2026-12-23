@@ -79,7 +79,7 @@ final class VoiceMessage {
         if (rec == null) return;
         var failed = rec.failure();
         if (failed != null) { end(); w.status.setText("No voice message: " + failed); return; }
-        if (!jid.equals(w.pane.jid)) { cancel("Voice message deleted: another chat was opened"); return; }
+        if (!w.pane.shows(jid)) { cancel("Voice message deleted: another chat was opened"); return; }
         if (rec.full()) { hold("Stopped at 15 minutes  ·  Enter sends  ·  Esc deletes"); return; }
         bar.recording(rec.millis(), rec.level());
     }

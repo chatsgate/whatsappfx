@@ -110,7 +110,8 @@ public final class ChatWindow {
         search.setPromptText("Search or start a new chat");
         search.textProperty().addListener((o, was, now) -> list.filter(now));
         list.view.getSelectionModel().selectedItemProperty().addListener((o, was, now) -> {
-            if (now == null || now.jid.equals(pane.jid)) return; // a live reload re-selects the same chat: not a read
+            if (now == null) return;
+            if (now.is(pane.jid)) { pane.same(now); return; } // a live reload re-selects the same chat: not a read
             if (voice.active()) voice.cancel("Voice message deleted: another chat was opened");
             cancelContext();
             pane.open(now);
@@ -280,7 +281,7 @@ public final class ChatWindow {
         var pictures = new MenuItem(pane.show.running() ? "Stop showing pictures (" + PicBar.KEY + ")" : "Show pictures (" + PicBar.KEY + ")");
         pictures.setOnAction(e -> pane.show.toggle());
         var always = new javafx.scene.control.CheckMenuItem("Always show pictures in this chat");
-        always.setSelected(pane.show.always.has(pane.jid));
+        always.setSelected(pane.show.always.any(pane.jids));
         always.setOnAction(e -> pane.show.always(always.isSelected()));
         pictures.setDisable(pane.jid == null);
         always.setDisable(pane.jid == null);
@@ -289,7 +290,7 @@ public final class ChatWindow {
         info.setDisable(pane.jid == null);
         m.getItems().addAll(info, older, refresh, official, pictures, always);
         var row = list.selected();
-        if (row != null && row.jid.equals(pane.jid)) m.getItems().addAll(0, ChatActions.items(this, row));
+        if (row != null && row.is(pane.jid)) m.getItems().addAll(0, ChatActions.items(this, row));
         var b = at.localToScreen(at.getBoundsInLocal());
         m.show(at, b.getMinX() - 190, b.getMaxY());
     }
@@ -299,7 +300,7 @@ public final class ChatWindow {
         var jid = digits + "@s.whatsapp.net";
         search.clear();
         list.chip("all");
-        if (list.rows.stream().noneMatch(r -> r.jid.equals(jid))) list.start(new ChatRow(jid, "+" + digits, digits, false, 0, 0));
+        if (list.rows.stream().noneMatch(r -> r.is(jid))) list.start(new ChatRow(jid, "+" + digits, digits, false, 0, 0));
         goTo(jid);
     }
 
@@ -315,7 +316,7 @@ public final class ChatWindow {
         list.held = jid;
         list.filter("");
         pendingJid = jid;
-        if (list.rows.stream().anyMatch(r -> r.jid.equals(jid))) { list.select(jid); pendingJid = null; }
+        if (list.rows.stream().anyMatch(r -> r.is(jid))) { list.select(jid); pendingJid = null; }
         pane.compose.focus();
     }
 
@@ -337,7 +338,7 @@ public final class ChatWindow {
      * the list is re-read once and the open chat gets what is new.
      */
     void live(String chat) {
-        if (chat.equals(pane.jid)) openChanged = true;
+        if (pane.shows(chat)) openChanged = true;
         list.changed.add(chat);
         if (liveDue) return;
         liveDue = true;

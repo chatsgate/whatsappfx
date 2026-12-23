@@ -13,6 +13,7 @@ import javafx.scene.layout.VBox;
 import chatsgate.whatsappfx.ui.compose.Compose;
 
 import java.util.ArrayList;
+import java.util.Objects;
 
 /** The right pane: the open chat's header, its messages, and the compose box. */
 final class MessagePane {
@@ -57,6 +58,8 @@ final class MessagePane {
     final HBox pill;
     final VBox node;
     String jid;
+    /** Every address of the open chat's person ({@link ChatRow#jids}). */
+    java.util.List<String> jids = java.util.List.of();
     /** The phone number of the open chat, digits only; null for a group, or a LID with no number known. */
     String phone;
     boolean group;
@@ -179,16 +182,36 @@ final class MessagePane {
         select.end();
         find.reset();
         jid = row.jid;
+        jids = row.jids;
         avatar.setVisible(true);
-        phone = row.group || row.phone == null || row.jid.endsWith("@lid") && row.phone.equals(ChatData.digits(row.jid)) ? null : row.phone;
         group = row.group;
+        header(row);
+        items.clear();
+        show.open(jid);
+        load(jid);
+    }
+
+    private void header(ChatRow row) {
+        phone = row.group ? null : row.phone;
         name = row.name;
         avatar.set(row.name, row.jid, row.group);
         title.set(row.name, "-fx-font-size: 16px;");
         sub.setText(row.group ? "group" : row.phone == null ? "" : "+" + row.phone);
-        items.clear();
-        show.open(jid);
-        load(jid);
+    }
+
+    /** Whether this address, of either kind, is the open chat. */
+    boolean shows(String address) {
+        return address != null && jids.contains(address);
+    }
+
+    /** The open chat as the list now has it: its name was learnt, or its person's other address, whose messages belong here too. */
+    void same(ChatRow row) {
+        var joined = !row.jid.equals(jid) || !row.jids.equals(jids);
+        jid = row.jid;
+        jids = row.jids;
+        show.jid = jid;
+        if (!Objects.equals(name, row.name) || !Objects.equals(phone, row.group ? null : row.phone)) header(row);
+        if (joined) newer();
     }
 
     /** The newest page again: after a send, or F5. */
@@ -197,7 +220,7 @@ final class MessagePane {
         data.io.submit(() -> {
             var page = data.messages(forJid, null);
             Platform.runLater(() -> {
-                if (!forJid.equals(jid)) return;
+                if (!shows(forJid)) return;
                 items.setAll(Times.layout(page));
                 // again once the cells have their real heights (a picture is taller than the first guess)
                 if (!items.isEmpty()) { view.scrollTo(items.size() - 1); Platform.runLater(() -> view.scrollTo(items.size() - 1)); }
@@ -216,7 +239,7 @@ final class MessagePane {
         data.io.submit(() -> {
             var page = data.messages(forJid, null);
             Platform.runLater(() -> {
-                if (!forJid.equals(jid)) return;
+                if (!shows(forJid)) return;
                 var fresh = new java.util.LinkedHashMap<String, Msg>();
                 for (var m : page) fresh.put(m.id(), m);
                 var all = new ArrayList<Msg>();
@@ -245,7 +268,7 @@ final class MessagePane {
         data.io.submit(() -> {
             var page = data.messages(forJid, oldest);
             Platform.runLater(() -> {
-                if (!forJid.equals(jid)) return;
+                if (!shows(forJid)) return;
                 if (page.isEmpty()) { say.accept("no older messages in the index"); return; }
                 // a call whose states straddle the two pages is on both: kept once
                 var shown = new java.util.HashSet<String>();

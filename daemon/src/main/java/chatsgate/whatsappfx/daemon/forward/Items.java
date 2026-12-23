@@ -4,7 +4,9 @@ import chatsgate.whatsappfx.core.Journal;
 import chatsgate.whatsappfx.core.Json;
 import chatsgate.whatsappfx.core.model.WaMessage;
 import chatsgate.whatsappfx.daemon.Columns;
+import chatsgate.whatsappfx.daemon.Pairs;
 import chatsgate.whatsappfx.daemon.Sql;
+import chatsgate.whatsappfx.daemon.Twins;
 import chatsgate.whatsappfx.daemon.timeline.Bodies;
 import chatsgate.whatsappfx.daemon.timeline.Timeline;
 import com.arcadedb.database.Database;
@@ -27,22 +29,27 @@ public final class Items {
     public static List<Item> read(Database db, Journal journal, String account, String chat, Collection<String> ids, long now) {
         var want = new LinkedHashSet<>(ids);
         if (want.isEmpty()) return List.of();
-        var keys = String.join(", ", want.stream().map(id -> "'" + esc(WaMessage.keyOf(account, chat, id)) + "'").toList());
+        var rows = Twins.newest(Pairs.chat(db, account, chat).stream().map(jid -> stored(db, account, jid, want)).toList(), Integer.MAX_VALUE, false);
+        var merged = Timeline.view(db, journal, account, chat, rows, now);
+        var lines = Timeline.lines(db, journal, account, chat, merged);
+        var out = new ArrayList<Item>();
+        for (var m : merged.reversed()) {
+            var id = str(m.get("id"));
+            if (want.remove(id)) out.add(item(str(m.get("chat")), m, lines.get(id)));
+        }
+        for (var id : want) out.add(new Item().id(id).chat(chat).refused("not found in this chat"));
+        return out;
+    }
+
+    private static List<Map<String, Object>> stored(Database db, String account, String chat, Collection<String> ids) {
+        var keys = String.join(", ", ids.stream().map(id -> "'" + esc(WaMessage.keyOf(account, chat, id)) + "'").toList());
         var rows = new ArrayList<Map<String, Object>>();
         for (var r : Sql.all(db, "select from WaMessage where key in [" + keys + "]")) {
             var m = new LinkedHashMap<String, Object>();
             r.forEach((k, v) -> m.put(Columns.printedName(WaMessage.__, k), v));
             rows.add(m);
         }
-        var merged = Timeline.view(db, journal, account, chat, rows, now);
-        var lines = Timeline.lines(db, journal, account, chat, merged);
-        var out = new ArrayList<Item>();
-        for (var m : merged.reversed()) {
-            var id = str(m.get("id"));
-            if (want.remove(id)) out.add(item(chat, m, lines.get(id)));
-        }
-        for (var id : want) out.add(new Item().id(id).chat(chat).refused("not found in this chat"));
-        return out;
+        return rows;
     }
 
     static Item item(String chat, Map<String, Object> row, JsonObject line) {

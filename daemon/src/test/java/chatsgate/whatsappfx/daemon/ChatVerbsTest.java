@@ -1,6 +1,7 @@
 package chatsgate.whatsappfx.daemon;
 
 import chatsgate.whatsappfx.core.model.WaChat;
+import chatsgate.whatsappfx.core.model.WaContact;
 import chatsgate.whatsappfx.core.model.WaMessage;
 import com.arcadedb.database.DatabaseFactory;
 import datapotter.arcadedbhelper.InitDoc;
@@ -49,7 +50,7 @@ class ChatVerbsTest {
         assertThrows(IllegalArgumentException.class, () -> ChatVerbs.find(lists.all(), "nothing"));
         assertThrows(IllegalArgumentException.class, () -> ChatVerbs.find(lists.all(), ChatLists.FAVORITES));
         try (var factory = new DatabaseFactory(dir.resolve("db").toString()); var db = factory.create()) {
-            InitDoc.initDocTypes(db, WaMessage.TYPEDEF, WaChat.TYPEDEF);
+            InitDoc.initDocTypes(db, WaMessage.TYPEDEF, WaChat.TYPEDEF, WaContact.TYPEDEF);
             assertEquals(false, ChatVerbs.state(db, "a", lists.all(), PN).get("known"));
             ChatStates.apply(db, "a", json("{'jid':'" + PN + "','pinned':55,'archived':true,'read':false}"));
             var s = ChatVerbs.state(db, "a", lists.all(), PN);

@@ -123,7 +123,7 @@ final class ForwardRun {
         var to = String.join(", ", targets.stream().map(t -> t.name).toList());
         w.status.setText(no == 0 ? "forwarded to " + to : "forward: " + no + " of " + (ok + no) + " NOT sent (the Forward window says why)");
         if (ok > 0) chatsgate.whatsappfx.ui.Sound.play("message-sent");
-        if (targets.stream().anyMatch(t -> t.jid.equals(w.pane.jid))) later(1500, () -> { if (ChatWindow.current(w.hub) == w) w.pane.newer(); });
+        if (targets.stream().anyMatch(t -> t.is(w.pane.jid))) later(1500, () -> { if (ChatWindow.current(w.hub) == w) w.pane.newer(); });
         if (no == 0) {
             picker.say("Done. Closing…");
             later(1200, picker.stage::close);

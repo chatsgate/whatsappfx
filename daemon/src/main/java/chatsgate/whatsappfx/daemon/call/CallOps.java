@@ -1,5 +1,6 @@
 package chatsgate.whatsappfx.daemon.call;
 
+import chatsgate.whatsappfx.daemon.Called;
 import chatsgate.whatsappfx.daemon.Hub;
 
 import module java.base;
@@ -83,11 +84,8 @@ public final class CallOps {
         return state == null ? "the connector has not said it carries calls yet (is it connected?)" : "the connector cannot carry calls: " + state;
     }
 
-    /** The name to show for a chat: the contact or chat name, else its number. */
+    /** The name to show for a chat, in the call window, the recording's file name and the log: see {@link Called#forCall}. */
     public static String nameOf(Hub hub, String chat) {
-        var info = hub.chat(chat);
-        if (info.name() != null && !info.name().isBlank()) return info.name();
-        var user = chat == null ? "" : chat.split("[:@]")[0];
-        return chat != null && chat.endsWith("@s.whatsapp.net") ? "+" + user : user;
+        return Called.forCall(hub.index.db(), hub.account, chat);
     }
 }

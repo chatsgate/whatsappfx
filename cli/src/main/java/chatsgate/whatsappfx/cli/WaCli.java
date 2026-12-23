@@ -38,9 +38,11 @@ import static chatsgate.whatsappfx.cli.Out.emit;
                 "  1555xxxxxxx@s.whatsapp.net   a person, by phone number",
                 "  12345678901234@lid            the same person, by linked-device id",
                 "  1203634xxxxxxxxxxx@g.us       a group",
-                "One conversation can appear under BOTH a @lid and an @s.whatsapp.net jid, as two rows",
-                "with the same 'pn'. Do not assume one address is the whole chat. 'policy' writes to",
-                "every address of a conversation; reads are per-jid, so use the jid the rows carry.",
+                "One person can have BOTH a @lid and an @s.whatsapp.net jid. 'chats' lists them as ONE row:",
+                "'jid' is the @lid, 'also' the other address, and its figures are of both. Either address may",
+                "be given to any command: it reads both, and acts on a message under the address it is stored",
+                "under. In 'messages' and 'media' the 'chat' column is that address, so it can differ by row.",
+                "'query' reads the stored rows, which stay as they came, each under its own address.",
                 "Find a jid with: chats --contains <part of a name>",
                 "",
                 "SEVERAL NUMBERS. WhatsappFx can hold several linked phone numbers, each with its own window, name and colour.",
@@ -325,7 +327,7 @@ public final class WaCli {
         return 0;
     }
 
-    @Command(name = "chats", description = "Conversations, most recent first.")
+    @Command(name = "chats", description = "Conversations, most recent first, one row per person or group. 'also' is the person's other address, when messages are stored under both; counts, unread and labels are of both together (a message stored under both is counted twice).")
     int chats(@Option(names = "--contains", paramLabel = "<text>", description = "case-insensitive substring") String contains,
               @Option(names = "--limit", defaultValue = "100", paramLabel = "<n>", description = "max rows; a full page is reported on stderr") int limit) throws Exception {
         emit(call("chats", args("contains", contains, "limit", limit)), json, limit);
