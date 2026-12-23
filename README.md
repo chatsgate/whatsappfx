@@ -15,6 +15,16 @@ Many numbers, each in its own colour and its own window. A fraction of the memor
 
 > **Please read before you link a number.** WhatsappFx is an independent open-source project. It is **not affiliated with, endorsed by or connected to WhatsApp or Meta**; "WhatsApp" is their trademark. It is an *unofficial* client: it joins your account as a linked device through [whatsmeow], a reverse-engineered implementation of the WhatsApp protocol, not through any API WhatsApp offers. **Using an unofficial client is against WhatsApp's terms and your number can be restricted or banned for it.** Use it with a number you can afford to lose, link only accounts that are yours, keep your activity human (never bulk, never unsolicited, never fast loops of messages), and treat every automation you connect as a way to get banned if it misbehaves. Read *Staying on the right side of WhatsApp* below.
 
+## New in 0.3.11
+
+- **The line of F-keys at the bottom is gone unless you want it.** The keys work as before. Settings, General: **F2** shows them, **F3** shows how much memory the app uses, with a click on it to free some. Both are also in the menu over the chat list.
+- **One person is one chat.** WhatsApp knows people by a phone number and by a hidden id, and a person could appear twice, with the history in one place and the reply in the other. Both are now one chat with one name; the saved name also shows in the call window and on recordings. Nothing stored is changed.
+- **Calls you place are in the chat** of the person called, answered or not, and you hear it ringing.
+- **Calls on a poor connection**: a lost bit of sound no longer holds up what follows, and speech that arrives late in a bunch is played instead of dropped. The log says where sound was lost.
+- **What you were writing stays with its chat** when you open another one, files too.
+- **A received program never starts by a click.** Documents, pictures, sound and video open as before; anything else is shown in its folder.
+- **Scrolling**: a new message no longer redraws the whole list, and scrolling up brings the older messages by itself.
+
 ## New in 0.3.1
 
 0.3.1 fixes calls when the same number also rings on the phone and on WhatsApp Desktop. Calls on the PC stay **on by default**; Settings, Calls and transcription, **F2** turns them off (from the next start of the app), and every call is then left to the phone.
@@ -79,7 +89,7 @@ Three reasons, in this order:
   <img src="docs/screenshots/notification.png" width="420" alt="A notification card in the colour of its number">
 </p>
 
-**Keyboard first.** Every window is driven by the function keys, shown on a one-row bar at the bottom (F1 settings, F2 search, F3 write, F4 next number, F6 attach, Esc back). Every key is also a button for the mouse. Built for people whose hands get tired.
+**Keyboard first.** Every window is driven by the function keys, and Settings, General, F2 shows them on a one-row bar at the bottom (F1 settings, F2 search, F3 write, F4 next number, F6 attach, Esc back). Every key is also a button for the mouse. Built for people whose hands get tired.
 
 **Your messages stay yours.** Everything is kept in a plain journal on your own disk, one file per chat, with a search index you can rebuild from it. The WhatsApp session is encrypted with a key only your user account can open (Windows data protection, the macOS Keychain), and one recovery code, shown once, restores it.
 
