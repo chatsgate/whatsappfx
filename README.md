@@ -24,6 +24,8 @@ Many numbers, each in its own colour and its own window. A fraction of the memor
 - **What you were writing stays with its chat** when you open another one, files too.
 - **A received program never starts by a click.** Documents, pictures, sound and video open as before; anything else is shown in its folder.
 - **Scrolling**: a new message no longer redraws the whole list, and scrolling up brings the older messages by itself.
+- **Memory**: closed chat and call windows are let go. Before, some stayed in memory until the app was quit, call windows with a transcript always. If memory still runs short, the app writes down what fills it (kinds and numbers of objects, never your messages).
+- **When WhatsApp stops accepting the version the app names**, the app takes over the current version and connects again, instead of standing still until an update comes. If WhatsApp asks for a passkey while linking, which the app cannot give yet, it says so.
 
 ## New in 0.3.1
 
