@@ -1,8 +1,6 @@
 package chatsgate.whatsappfx.daemon;
 
-import chatsgate.whatsappfx.core.model.WaChat;
-
-import static datapotter.arcadedbhelper.Query.query;
+import com.arcadedb.database.Database;
 
 /**
  * Whether a chat is muted now. WhatsApp gives the end of a mute in seconds (history sync) or milliseconds (a mute set later, from
@@ -23,7 +21,15 @@ public final class Mutes {
     /** An index read: not on the FX thread. */
     public static boolean muted(Hub hub, String chat) {
         if (chat == null) return false;
-        var c = query(hub.index.db(), WaChat.TYPEDEF).eq(WaChat.$key, WaChat.keyOf(hub.account, chat)).firstOrNull();
-        return c != null && muted(c.muteEndTime(), System.currentTimeMillis() / 1000);
+        return muted(end(hub.index.db(), hub.account, chat), System.currentTimeMillis() / 1000);
+    }
+
+    /** The end of the chat's mute, from the first of its person's addresses that has one stored. */
+    static Long end(Database db, String account, String chat) {
+        for (var jid : Pairs.chat(db, account, chat)) {
+            var c = ChatStates.find(db, account, jid);
+            if (c != null && c.muteEndTime() != null) return c.muteEndTime();
+        }
+        return null;
     }
 }

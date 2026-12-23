@@ -114,7 +114,7 @@ public final class MediaWorker {
     private List<String[]> pending(String onlyChat) {
         var chats = new ArrayList<String>();
         if (onlyChat != null) {
-            chats.add(onlyChat);
+            chats.addAll(Pairs.chat(hub.index.db(), hub.account, onlyChat));
         } else {
             for (var c : query(hub.index.db(), WaChat.TYPEDEF).eq(WaChat.$account, hub.account).list()) {
                 if (Policy.allows(hub.index.db(), hub.config, hub.account, c.jid())) chats.add(c.jid());
@@ -155,7 +155,7 @@ public final class MediaWorker {
 
     /** Single fetch by message id. Ignores the size cap, because naming one file is a decision. */
     public String fetch(String chat, String msgId) {
-        return enqueue(chat, msgId, null, true);
+        return enqueue(Pairs.home(hub.index.db(), hub.account, chat, msgId), msgId, null, true);
     }
 
     private String enqueue(String chat, String msgId, String jobId, boolean byId) {

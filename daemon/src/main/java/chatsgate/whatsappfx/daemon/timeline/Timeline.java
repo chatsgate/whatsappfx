@@ -3,8 +3,10 @@ package chatsgate.whatsappfx.daemon.timeline;
 import chatsgate.whatsappfx.core.Journal;
 import chatsgate.whatsappfx.core.Log;
 import chatsgate.whatsappfx.daemon.Hub;
+import chatsgate.whatsappfx.daemon.Pairs;
 import chatsgate.whatsappfx.daemon.Queries;
 import chatsgate.whatsappfx.daemon.Sql;
+import chatsgate.whatsappfx.daemon.Twins;
 import chatsgate.whatsappfx.wire.DaemonClient;
 import com.arcadedb.database.Database;
 import com.google.gson.JsonObject;
@@ -17,6 +19,9 @@ import static chatsgate.whatsappfx.daemon.Sql.esc;
  * A chat as a person sees it, merged when it is read: reactions sit on their message, an edit replaces the text, a message deleted
  * for everyone is deleted, a call is one row. Nothing in the journal or the index changes, so every message indexed before this
  * existed shows the same way. The chats window and {@code whatsappcli messages} both read through here.
+ *
+ * <p>A person's chat is the messages of both their addresses ({@link Pairs}); each line is read from the journal of the address its
+ * row was stored under.
  *
  * <p>The ops of a page are those of its chat from its oldest message on (a reaction is never older than what it reacts to; two
  * minutes of slack for clocks). They are found in the index as rows with no text and no attachment, or of type reaction, and read
@@ -61,9 +66,9 @@ public final class Timeline {
     /** Rows of several chats (a search), each chat merged on its own, newest first. */
     static List<Map<String, Object>> viewAll(Database db, Journal journal, String account, List<Map<String, Object>> rows, long now) {
         var byChat = new LinkedHashMap<String, List<Map<String, Object>>>();
-        for (var r : rows) byChat.computeIfAbsent(String.valueOf(r.get("chat")), k -> new ArrayList<>()).add(r);
+        for (var r : rows) byChat.computeIfAbsent(Pairs.chat(db, account, String.valueOf(r.get("chat"))).getFirst(), k -> new ArrayList<>()).add(r);
         var out = new ArrayList<Map<String, Object>>();
-        byChat.forEach((chat, list) -> out.addAll(view(db, journal, account, chat, list, now)));
+        byChat.forEach((chat, list) -> out.addAll(view(db, journal, account, chat, Twins.once(list), now)));
         out.sort((a, b) -> Long.compare(num(b.get("ts")), num(a.get("ts"))));
         return out;
     }
@@ -72,12 +77,16 @@ public final class Timeline {
                                                  List<Map<String, Object>> rows, long now) {
         if (rows.isEmpty() || chat == null) return rows;
         var from = rows.stream().mapToLong(r -> num(r.get("ts"))).filter(t -> t > 0).min().orElse(0) - SKEW_S;
-        var ops = ops(db, journal, account, chat, from);
+        var jids = Pairs.chat(db, account, chat);
+        var ops = new ArrayList<Op>();
+        for (var jid : jids) for (var op : ops(db, journal, account, jid, from))
+            // one person under two addresses reacts once, not once under each
+            ops.add(jids.size() == 1 || op.fromMe() ? op : op.toRecord().toMutable().actor(jids.getFirst()));
         var opIds = new HashSet<String>();
         for (var op : ops) opIds.add(op.id());
         var calls = rows.stream().anyMatch(r -> CallRows.callId(str(r.get("id"))) != null)
-                ? CallRows.of(Sql.all(db, "select msgId, fromMe, ts, text, mediaState, localPath from WaMessage where account = '" + esc(account)
-                        + "' and chat = '" + esc(chat) + "' and type = 'call' and ts >= " + (from - CALL_BACK_S)), now)
+                ? CallRows.of(jids.stream().flatMap(jid -> Sql.all(db, "select msgId, fromMe, ts, text, mediaState, localPath from WaMessage where account = '" + esc(account)
+                        + "' and chat = '" + esc(jid) + "' and type = 'call' and ts >= " + (from - CALL_BACK_S)).stream()).toList(), now)
                 : Map.<String, CallSummary>of();
         var merged = Merge.rows(rows, opIds, Effects.of(ops), calls, chat.endsWith("@g.us"));
         merged.sort((a, b) -> Long.compare(num(b.get("ts")), num(a.get("ts"))));
@@ -131,6 +140,14 @@ public final class Timeline {
 
     /** The whole journal line of each row (by its printed id) of one chat, read in one go: for thumbnails, quotes, forwarding. */
     public static Map<String, JsonObject> lines(Database db, Journal journal, String account, String chat, List<Map<String, Object>> rows) {
+        var byAddress = new LinkedHashMap<String, List<Map<String, Object>>>();
+        for (var r : rows) byAddress.computeIfAbsent(r.get("chat") == null ? chat : str(r.get("chat")), k -> new ArrayList<>()).add(r);
+        var out = new HashMap<String, JsonObject>();
+        byAddress.forEach((jid, of) -> out.putAll(stored(db, journal, account, jid, of)));
+        return out;
+    }
+
+    private static Map<String, JsonObject> stored(Database db, Journal journal, String account, String chat, List<Map<String, Object>> rows) {
         var out = new HashMap<String, JsonObject>();
         var ids = new HashSet<String>();
         long lo = Long.MAX_VALUE, hi = 0;

@@ -1,6 +1,8 @@
 package chatsgate.whatsappfx.ui.chat;
 
+import chatsgate.whatsappfx.daemon.Called;
 import chatsgate.whatsappfx.daemon.Hub;
+import chatsgate.whatsappfx.daemon.Pairs;
 import chatsgate.whatsappfx.daemon.Queries;
 import chatsgate.whatsappfx.daemon.Sql;
 import chatsgate.whatsappfx.daemon.timeline.Timeline;
@@ -63,11 +65,12 @@ final class ChatData {
             var phone = group || pn == null && jid.endsWith("@lid") ? null : digits(pn != null ? pn : jid);
             var row = new ChatRow(jid, label(name, pn, jid, group), alias, phone,
                     group, num(c.get("lastMsgTs")), num(c.get("unread")));
+            row.jids = Pairs.both(hub.index.db(), hub.account, jid);
             row.labels = labels;
             row.pinned = num(c.get("pinned"));
             row.marked = Boolean.TRUE.equals(c.get("markedUnread"));
             row.archived = Boolean.TRUE.equals(c.get("archived"));
-            row.lists = lists.stream().filter(l -> l.chats().contains(jid) || pn != null && l.chats().contains(pn)).map(l -> l.name()).toList();
+            row.lists = lists.stream().filter(l -> row.jids.stream().anyMatch(l.chats()::contains)).map(l -> l.name()).toList();
             out.add(row);
         }
         return pinnedFirst(out);
@@ -79,9 +82,9 @@ final class ChatData {
         return rows;
     }
 
-    /** The newest {@link #PAGE} messages before {@code before} (null: the newest of all), oldest first, merged as a person sees them. */
+    /** The newest {@link #PAGE} messages (or a few more, never part of a second) before {@code before} (null: the newest of all), oldest first, merged as a person sees them. */
     List<Msg> messages(String jid, Long before) {
-        var raw = Queries.messages(hub.index.db(), hub.account, jid, null, before, PAGE);
+        var raw = Queries.page(hub.index.db(), hub.account, jid, before, PAGE);
         var rows = Timeline.view(hub, jid, raw);
         return MsgBuilder.build(hub, jid, rows, Timeline.lines(hub.index.db(), hub.journal, hub.account, jid, rows));
     }
@@ -176,8 +179,7 @@ final class ChatData {
     /** Deletes one of our own messages for everyone, as {@code whatsappcli delete} does; WhatsApp's refusal comes back as the error. */
     void delete(String jid, String id) throws Exception {
         hub.app.allow("write");
-        var reply = hub.connector.call("delete", Map.of("chat", jid, "id", id), 120);
-        if (!reply.get("ok").getAsBoolean()) throw new IllegalStateException(reply.get("error").getAsString());
+        chatsgate.whatsappfx.daemon.Writes.delete(hub, jid, id);
     }
 
     void close() {
@@ -197,7 +199,8 @@ final class ChatData {
     static String label(String name, String pn, String jid, boolean group) {
         if (name != null && !name.isBlank()) return name;
         if (group) return "Group " + digits(jid);
-        return "+" + digits(pn != null ? pn : jid);
+        // a hidden id is not a number, however much it looks like one
+        return pn == null && jid.endsWith("@lid") ? Called.UNKNOWN : "+" + digits(pn != null ? pn : jid);
     }
 
     static String digits(String jid) {

@@ -40,8 +40,31 @@ public final class DraftShots {
         for (var i = 0; i < 2; i++) ChatShots.settle(h);
         check(failed, "older messages came: " + before + " to " + fx(() -> w(h).pane.items.size()), fx(() -> w(h).pane.items.size()) > before);
         check(failed, "the message at the top stayed there: " + top + " / " + fx(() -> w(h).pane.items.get(Flows.firstVisible(w(h).pane.view)).id()), top.equals(fx(() -> w(h).pane.items.get(Flows.firstVisible(w(h).pane.view)).id())));
+        joined(h, b, failed);
         ChatShots.close(h);
         return failed;
+    }
+
+    /** The person's hidden address turns up while their chat is open and something is being written (PRP 002E). */
+    static void joined(Hub h, String number, List<String> failed) throws Exception {
+        go(h, number);
+        fx(() -> { w(h).pane.compose.clear(); w(h).pane.compose.set("writing to Ben"); return null; });
+        var rows = fx(() -> w(h).list.rows.size());
+        var m = new com.google.gson.JsonObject();
+        var lid = "900000000000032@lid";
+        for (var p : new String[][]{{"source", "live"}, {"chat", lid}, {"sender", lid}, {"chatPn", number}, {"senderPn", number}, {"id", "viaLid"}, {"type", "text"}, {"text", "And hello from the hidden address"}, {"pushName", "Ben"}}) m.addProperty(p[0], p[1]);
+        m.addProperty("fromMe", false);
+        m.addProperty("isGroup", false);
+        m.addProperty("ts", System.currentTimeMillis() / 1000);
+        h.ingest.message(m);
+        fx(() -> { w(h).live(lid); return null; });
+        for (var i = 0; i < 40 && !fx(() -> lid.equals(w(h).pane.jid)); i++) Thread.sleep(100);
+        for (var i = 0; i < 4; i++) ChatShots.settle(h);
+        check(failed, "one row for the person: " + rows + " then " + fx(() -> w(h).list.rows.size()), rows.equals(fx(() -> w(h).list.rows.size())));
+        var texts = fx(() -> w(h).pane.items.stream().map(Msg::plain).toList());
+        check(failed, "both messages in the open chat: " + texts, texts.contains("Hello") && texts.contains("And hello from the hidden address"));
+        check(failed, "what was being written is untouched: " + fx(() -> w(h).pane.compose.outgoing()), "writing to Ben".equals(fx(() -> w(h).pane.compose.outgoing())));
+        fx(() -> { w(h).pane.compose.clear(); return null; });
     }
 
     /** How much of the last row is under the lower edge. */

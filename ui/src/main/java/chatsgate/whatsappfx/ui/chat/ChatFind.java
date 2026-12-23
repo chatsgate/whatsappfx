@@ -152,7 +152,7 @@ final class ChatFind {
                 ii.add(id);
             }
             Platform.runLater(() -> {
-                if (mine != ask || !jid.equals(pane.jid)) return;
+                if (mine != ask || !pane.shows(jid)) return;
                 times = tt;
                 ids = ii;
                 at = 0;
@@ -185,7 +185,7 @@ final class ChatFind {
         pane.data.io.submit(() -> {
             var page = pane.data.messages(jid, ts + 1);
             Platform.runLater(() -> {
-                if (mine != ask || !jid.equals(pane.jid)) return;
+                if (mine != ask || !pane.shows(jid)) return;
                 jumped = true;
                 pane.items.setAll(Times.layout(page));
                 var r = Albums.rowOf(pane.items, id);

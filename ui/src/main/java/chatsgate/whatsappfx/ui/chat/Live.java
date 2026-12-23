@@ -7,6 +7,7 @@ import chatsgate.whatsappfx.daemon.Calls;
 import chatsgate.whatsappfx.daemon.ChatStates;
 import chatsgate.whatsappfx.daemon.Hub;
 import chatsgate.whatsappfx.daemon.Mutes;
+import chatsgate.whatsappfx.daemon.Pairs;
 
 import java.util.LinkedHashSet;
 import java.util.Map;
@@ -67,6 +68,9 @@ public final class Live {
         hub.onMessage = (d, fresh) -> {
             var chat = Json.str(d, "chat");
             if (chat == null || chat.equals("status@broadcast")) return;
+            var addresses = Pairs.both(hub.index.db(), hub.account, chat);
+            // the chat as the list has it: a person's two addresses are one chat, for the notice too
+            var listed = Pairs.chat(hub.index.db(), hub.account, chat).getFirst();
             var incoming = !Boolean.TRUE.equals(bool(d, "fromMe")) && "live".equals(Json.str(d, "source"));
             var kind = Notable.of(d);
             // a muted chat counts its unread messages but raises no notice and no sound (index reads: not on the FX thread)
@@ -75,13 +79,14 @@ public final class Live {
             var text = from == null ? null : kind == Notable.REACTION ? Notable.reaction(d) : preview(d);
             Platform.runLater(() -> {
                 var w = ChatWindow.current(hub);
-                var looking = w != null && w.stage.isFocused() && chat.equals(w.pane.jid);
+                var open = w != null && w.pane.jid != null && addresses.contains(w.pane.jid);
+                var looking = open && w.stage.isFocused();
                 // one already stored came again: it was counted the first time
                 if (fresh && incoming && kind == Notable.CONTENT && !looking) live.count(() -> ChatStates.arrived(hub.index.db(), hub.account, chat));
                 // answered from the phone or here: nothing in that chat is waiting any more
                 if (Boolean.TRUE.equals(bool(d, "fromMe")) && "live".equals(Json.str(d, "source")) && kind == Notable.CONTENT) live.read(chat);
-                if (w != null) w.live(chat);
-                if (from != null && !looking) live.notice(chat, from, text, notice);
+                if (w != null) w.live(open ? w.pane.jid : listed);
+                if (from != null && !looking) live.notice(listed, from, text, notice);
             });
         };
     }

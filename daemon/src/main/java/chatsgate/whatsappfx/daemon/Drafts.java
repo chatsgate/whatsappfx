@@ -57,10 +57,8 @@ final class Drafts {
 
     /** The phone number of a one-to-one chat: the id itself, or the number the contact list holds for a LID chat. */
     private static String numberOf(Hub hub, String jid) {
-        if (jid.endsWith("@s.whatsapp.net")) return ChatInfo.user(jid);
         try {
-            for (var c : Queries.chats(hub.index.db(), hub.account, jid, 5))
-                if (jid.equals(c.get("jid")) && c.get("pn") != null) return ChatInfo.user(c.get("pn").toString());
+            return ChatInfo.user(Pairs.number(hub.index.db(), hub.account, jid));
         } catch (RuntimeException e) {
             // no number known: the link then has none, and the user picks the chat
         }

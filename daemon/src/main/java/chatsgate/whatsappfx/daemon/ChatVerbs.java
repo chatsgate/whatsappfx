@@ -17,15 +17,16 @@ final class ChatVerbs {
     }
 
     static Map<String, Object> state(Database db, String account, List<ChatLists.Entry> lists, String chat) {
-        var c = ChatStates.find(db, account, chat);
+        var c = JoinedChats.one(db, account, chat);
+        var jids = Pairs.both(db, account, chat);
         var m = new LinkedHashMap<String, Object>();
         m.put("chat", chat);
-        m.put("known", c != null);
-        m.put("pinned", c != null && c.pinned() != null && c.pinned() > 0);
-        m.put("unreadCount", c == null || c.unreadCount() == null ? 0L : c.unreadCount());
-        m.put("markedUnread", c != null && Boolean.TRUE.equals(c.markedUnread()));
-        m.put("archived", c != null && Boolean.TRUE.equals(c.archived()));
-        m.put("labels", lists.stream().filter(l -> l.chats().contains(chat)).map(ChatLists.Entry::name).toList());
+        m.put("known", c.get("known"));
+        m.put("pinned", c.get("pinned") instanceof Long p && p > 0);
+        m.put("unreadCount", c.get("unread") == null ? 0L : c.get("unread"));
+        m.put("markedUnread", Boolean.TRUE.equals(c.get("markedUnread")));
+        m.put("archived", Boolean.TRUE.equals(c.get("archived")));
+        m.put("labels", lists.stream().filter(l -> jids.stream().anyMatch(l.chats()::contains)).map(ChatLists.Entry::name).toList());
         return m;
     }
 

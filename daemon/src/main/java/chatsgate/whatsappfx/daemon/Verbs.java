@@ -66,7 +66,7 @@ public final class Verbs {
         control(app, "connect", (hub, b) -> connector(hub, "connect", Map.of()));
         control(app, "disconnect", (hub, b) -> connector(hub, "disconnect", Map.of()));
         readChat(app, "history.more", (hub, b) -> connector(hub, "history.request", Map.of(
-                "chat", require(b, "chat"), "id", Json.str(b, "id"), "sender", Json.str(b, "sender"),
+                "chat", Json.str(b, "id") == null ? require(b, "chat") : Pairs.home(hub.index.db(), hub.account, require(b, "chat"), Json.str(b, "id")), "id", Json.str(b, "id"), "sender", Json.str(b, "sender"),
                 "fromMe", Boolean.TRUE.equals(Json.bool(b, "fromMe")),
                 "ts", Json.num(b, "ts") == null ? 0 : Json.num(b, "ts"),
                 "count", Json.num(b, "count") == null ? 50 : Json.num(b, "count"))));
@@ -172,7 +172,10 @@ public final class Verbs {
         change(app, "star", false, (hub, b) -> Writes.star(hub, require(b, "chat"), require(b, "id"),
                 !Boolean.FALSE.equals(Json.bool(b, "starred")), Json.str(b, "sender"), Json.bool(b, "fromMe")));
         change(app, "edit", true, (hub, b) -> Writes.edit(hub, require(b, "chat"), require(b, "id"), require(b, "text")));
-        gated(app, "delete", (hub, b) -> Need.change(require(b, "chat"), true), (hub, b) -> connector(hub, "delete", Map.of("chat", require(b, "chat"), "id", require(b, "id"))));
+        gated(app, "delete", (hub, b) -> Need.change(require(b, "chat"), true), (hub, b) -> {
+            hub.requireLinked();
+            return Writes.delete(hub, require(b, "chat"), require(b, "id"));
+        });
         // A group: who is in it (a read of that chat), and adding or removing people, which changes a group other people are in:
         // the SEND approval for that chat and a notice, like a delete. "numbers" are digits with the country code, "jids" come from group.info.
         readChat(app, "group.info", (hub, b) -> connector(hub, "group.info", Map.of("jid", require(b, "chat"))));

@@ -123,7 +123,11 @@ func (s *session) emitCall(state string, m types.BasicCallMeta, media, detail, p
 		"isGroup": isGroup, "id": "call-" + m.CallID + "-" + state, "ts": m.Timestamp.Unix(),
 		"type": "call", "text": callText(state, media, detail), "call": call,
 	}
-	if v := firstNonEmpty(s.pn(chat), altPn(m.CallCreatorAlt)); v != "" && !isGroup {
+	theirs := ""
+	if !fromMe {
+		theirs = altPn(m.CallCreatorAlt) // of a call of ours the creator's number is our own
+	}
+	if v := firstNonEmpty(s.pn(chat), theirs); v != "" && !isGroup {
 		p["chatPn"] = v
 	}
 	if v := firstNonEmpty(s.pn(creator), altPn(m.CallCreatorAlt)); v != "" {

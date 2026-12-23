@@ -137,7 +137,7 @@ final class ContactCard {
     private void message() {
         var number = facts.get("Phone");
         stage.close();
-        if (window.list.rows.stream().anyMatch(r -> r.jid.equals(jid))) window.goTo(jid);
+        if (window.list.rows.stream().anyMatch(r -> r.is(jid))) window.goTo(jid);
         else if (number.startsWith("+")) {
             var chat = PhoneMenu.known(window.list.rows, number);
             if (chat != null) window.goTo(chat.jid);

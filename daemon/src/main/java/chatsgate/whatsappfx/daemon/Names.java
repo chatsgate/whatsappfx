@@ -1,9 +1,13 @@
 package chatsgate.whatsappfx.daemon;
 
 import com.google.gson.JsonObject;
+import com.arcadedb.database.Database;
+import chatsgate.whatsappfx.core.Ingest;
 import chatsgate.whatsappfx.core.Json;
 import chatsgate.whatsappfx.core.Log;
+import chatsgate.whatsappfx.core.google.NameRules;
 import chatsgate.whatsappfx.core.model.WaChat;
+import chatsgate.whatsappfx.core.model.WaContact;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -27,7 +31,7 @@ public final class Names {
     private Names() {}
 
     public static Map<String, Object> sync(Hub hub) throws Exception {
-        var contacts = pullContacts(hub);
+        var contacts = contacts(hub);
         var named = resolveChats(hub);
         var out = new LinkedHashMap<String, Object>();
         out.put("contacts", contacts);
@@ -53,11 +57,15 @@ public final class Names {
         return n;
     }
 
-    /** The phone numbers of the LID chats stored without one, so a search by number finds them. Run on every connect. */
+    /** The phone numbers of the LID chats stored without one, so a search by number finds them and the person's two addresses are joined. Run on every connect. */
     public static int numbers(Hub hub) throws Exception {
         var pending = new ArrayList<String>();
         for (var c : query(hub.index.db(), WaChat.TYPEDEF).eq(WaChat.$account, hub.account).list()) {
             if (c.jid() != null && c.jid().endsWith("@lid") && (c.pn() == null || c.pn().isBlank())) pending.add(c.jid());
+        }
+        // and of those that have messages but no chat record
+        for (var c : Queries.chats(hub.index.db(), hub.account, null, Sql.NO_CAP)) {
+            if (Boolean.FALSE.equals(c.get("known")) && c.get("pn") == null && c.get("jid").toString().endsWith("@lid")) pending.add(c.get("jid").toString());
         }
         for (var i = 0; i < pending.size(); i += BATCH) resolve(hub, pending.subList(i, Math.min(pending.size(), i + BATCH)));
         return pending.size();
@@ -95,12 +103,49 @@ public final class Names {
         return c != null && c.name() != null && !c.name().isBlank();
     }
 
-    private static int pullContacts(Hub hub) throws Exception {
+    /**
+     * The contacts as this number's own WhatsApp store has them, so a saved name is known without anybody asking: a local read, run on
+     * every connect. Only what changed is written, since a large account has tens of thousands. Returns how many there are.
+     */
+    static int contacts(Hub hub) throws Exception {
         var reply = hub.connector.call("contacts", Map.of(), 120);
         if (!reply.get("ok").getAsBoolean()) throw new IllegalStateException(reply.get("error").getAsString());
-        var rows = reply.getAsJsonArray("result");
-        for (var r : rows) hub.ingest.contact(r.getAsJsonObject());
+        var rows = reply.getAsJsonArray("result").asList().stream().map(r -> r.getAsJsonObject()).toList();
+        var written = store(hub.index.db(), hub.account, hub.ingest, rows);
+        if (written > 0) ChatInfo.forget(hub.account);
+        Log.info("contacts: " + rows.size() + " read, " + written + " new or changed");
         return rows.size();
+    }
+
+    static int store(Database db, String account, Ingest ingest, List<JsonObject> rows) {
+        var changed = rows.stream().filter(r -> changed(db, account, r)).toList();
+        for (var i = 0; i < changed.size(); i += BATCH) {
+            var some = changed.subList(i, Math.min(changed.size(), i + BATCH));
+            db.transaction(() -> some.forEach(ingest::contact));
+        }
+        return changed.size();
+    }
+
+    private static boolean changed(Database db, String account, JsonObject r) {
+        var jid = Json.str(r, "jid");
+        if (jid == null) return false;
+        var had = query(db, WaContact.TYPEDEF).eq(WaContact.$key, WaContact.keyOf(account, jid)).firstOrNull();
+        return had == null || news(r, "fullName", had.fullName()) || news(r, "firstName", had.firstName())
+                || news(r, "businessName", had.businessName()) || news(r, "pushName", had.pushName());
+    }
+
+    private static boolean news(JsonObject r, String field, String had) {
+        var now = Json.str(r, field);
+        return now != null && !now.isBlank() && !now.equals(had);
+    }
+
+    /** What a resolved row may be stored as: a saved or business name as it is, a name the person gave themselves with its "~". */
+    static String storable(JsonObject row) {
+        var shown = NameRules.display(null, Json.str(row, "fullName"), Json.str(row, "businessName"), null, null);
+        if (shown != null) return shown;
+        var name = Json.str(row, "name");
+        if (name == null || name.isBlank()) return null;
+        return name.equals(Json.str(row, "pushName")) ? NameRules.display(null, null, null, name, null) : name;
     }
 
     private static int resolveChats(Hub hub) throws Exception {
@@ -123,16 +168,17 @@ public final class Names {
         var applied = 0;
         for (var row : rows) {
             var jid = Json.str(row, "jid");
-            var name = Json.str(row, "name");
+            var name = storable(row);
             var pn = Json.str(row, "pn");
             if (jid == null || (name == null && pn == null)) continue;
             db.transaction(() -> {
-                var u = upsert(db, WaChat.TYPEDEF).key(WaChat.$key, WaChat.keyOf(hub.account, jid));
+                var u = upsert(db, WaChat.TYPEDEF).key(WaChat.$key, WaChat.keyOf(hub.account, jid))
+                        .set(WaChat.$account, hub.account).set(WaChat.$jid, jid).set(WaChat.$isGroup, jid.endsWith("@g.us"));
                 if (pn != null) u.set(WaChat.$pn, pn);
-                if (name != null && !name.isBlank()) u.set(WaChat.$name, name);
+                if (name != null) u.set(WaChat.$name, name);
                 u.save();
             });
-            if (name != null && !name.isBlank()) applied++;
+            if (name != null) applied++;
         }
         return applied;
     }

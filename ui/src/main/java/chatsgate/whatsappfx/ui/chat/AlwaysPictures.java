@@ -27,6 +27,11 @@ final class AlwaysPictures {
         return jid != null && chats().contains(jid);
     }
 
+    /** Asked for under any of one person's addresses. */
+    boolean any(Collection<String> jids) {
+        return jids.stream().anyMatch(this::has);
+    }
+
     void set(String jid, boolean on) {
         if (jid == null || (on ? !chats().add(jid) : !chats().remove(jid))) return;
         try {

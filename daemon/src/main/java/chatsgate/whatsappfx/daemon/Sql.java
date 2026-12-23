@@ -33,11 +33,21 @@ public final class Sql {
     public static final int NO_CAP = 1_000_000;
 
     public static List<Map<String, Object>> query(Database db, String statement, int limit) {
+        return read(db, statement, limit, false);
+    }
+
+    /** As {@link #query}, for rows in order of {@code ts}: goes on past the limit while they have the last one's. */
+    static List<Map<String, Object>> page(Database db, String statement, int limit) {
+        return read(db, statement, limit, true);
+    }
+
+    private static List<Map<String, Object>> read(Database db, String statement, int limit, boolean wholeSecond) {
         var s = requireRead(statement);
         var out = new ArrayList<Map<String, Object>>();
         try (var rs = db.query("sql", s)) {
-            while (rs.hasNext() && out.size() < limit) {
+            while (rs.hasNext() && (out.size() < limit || wholeSecond)) {
                 var row = rs.next();
+                if (out.size() >= limit && (out.isEmpty() || !java.util.Objects.equals(out.getLast().get("ts"), row.getProperty("ts")))) break;
                 var m = new LinkedHashMap<String, Object>();
                 for (var name : row.getPropertyNames()) m.put(name, portable(row.getProperty(name), 0));
                 out.add(m);

@@ -30,8 +30,13 @@ final class Drafts {
     }
 
     /** The draft of this chat, handed over: it is in the write box from now on. */
-    static Draft take(String account, String jid) {
-        return jid == null ? null : KEPT.remove(key(account, jid));
+    static Draft take(String account, List<String> jids) {
+        Draft first = null;
+        for (var j : jids) { // a person's two addresses: what was kept under either
+            var d = KEPT.remove(key(account, j));
+            if (first == null) first = d;
+        }
+        return first;
     }
 
     private static String key(String account, String jid) { return account + " " + jid; }

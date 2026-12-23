@@ -14,17 +14,19 @@ class DraftsTest {
     @Test
     void aDraftBelongsToItsChatAndNumber() {
         Drafts.keep("one", ANNA, "half a line", List.of(Path.of("a.png")));
-        assertNull(Drafts.take("one", BEN));
-        assertNull(Drafts.take("two", ANNA));
-        var d = Drafts.take("one", ANNA);
+        assertNull(Drafts.take("one", List.of(BEN)));
+        assertNull(Drafts.take("two", List.of(ANNA)));
+        var d = Drafts.take("one", List.of(ANNA));
         assertEquals("half a line", d.text());
         assertEquals(1, d.files().size());
-        assertNull(Drafts.take("one", ANNA), "handed over once");
+        assertNull(Drafts.take("one", List.of(ANNA)), "handed over once");
         Drafts.keep("one", ANNA, "x", List.of());
         Drafts.keep("one", ANNA, null, List.of());
-        assertNull(Drafts.take("one", ANNA), "emptied by the person");
+        assertNull(Drafts.take("one", List.of(ANNA)), "emptied by the person");
         Drafts.keep("one", BEN, "newer", List.of());
         Drafts.back("one", BEN, "failed");
-        assertEquals("newer", Drafts.take("one", BEN).text());
+        Drafts.keep("one", ANNA, "under the number", List.of());
+        assertEquals("under the number", Drafts.take("one", List.of("900000000000001@lid", ANNA)).text(), "the chat goes by its hidden id now");
+        assertEquals("newer", Drafts.take("one", List.of(BEN)).text());
     }
 }

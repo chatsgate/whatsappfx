@@ -107,6 +107,11 @@ public final class Hub implements CallerGate.Env {
     private volatile int restarts;
 
     Hub(Accounts accounts, AccountSpec spec) {
+        this(accounts, spec, (event, exit) -> new Connector(ConnectorConfig.of(spec.id(), accounts.config), event, exit));
+    }
+
+    /** {@code child}: how its connector is made, a stand-in in a test. */
+    Hub(Accounts accounts, AccountSpec spec, java.util.function.BiFunction<java.util.function.Consumer<JsonObject>, java.util.function.Consumer<Integer>, Connector> child) {
         this.accounts = accounts;
         this.spec = spec;
         this.config = accounts.config;
@@ -117,7 +122,7 @@ public final class Hub implements CallerGate.Env {
         this.journal = new Journal(account);
         this.index = accounts.index;
         this.ingest = new Ingest(account, journal, index.db());
-        this.connector = new Connector(ConnectorConfig.of(account, config), this::onEvent, this::onExit);
+        this.connector = child.apply(this::onEvent, this::onExit);
         this.health = new ConnectorHealth(connector, this::healthChanged, () -> connectedAt = 0, ConnectorHealth.ANSWER_S, ConnectorHealth.STALL_S);
         this.jobs = new Jobs(index.db(), account);
         this.lists = new ChatLists(chatsgate.whatsappfx.wire.Paths2.account(account).resolve("lists.json"));
@@ -133,6 +138,8 @@ public final class Hub implements CallerGate.Env {
             Thread.ofVirtual().name("wa-archive-warm").start(() -> Queries.chats(index.db(), account, null, 1));
             return;
         }
+        // which addresses are one person is asked for every message that arrives, and is the same one pass
+        Thread.ofVirtual().name("wa-chats-warm").start(() -> ChatTallies.of(index.db()).pairs(index.db(), account));
         var stale = media.clearStaleQueued();
         if (stale > 0) Log.info(stale + " attachment(s) marked queued by a previous process reset to none");
         connector.start();
@@ -215,8 +222,11 @@ public final class Hub implements CallerGate.Env {
                     connectedAt = lastEventAt;
                     lastQr.set(null);
                     background.execute(() -> appState.run(this));
-                    background.execute(() -> { try { Names.groups(this); } catch (Exception e) { Log.warn("group names not synced: " + e.getMessage()); }
-                        try { Names.numbers(this); } catch (Exception e) { Log.warn("numbers of chats not synced: " + e.getMessage()); } });
+                    background.execute(() -> { try { Names.contacts(this); } catch (Exception e) { Log.warn("contacts not read: " + e.getMessage()); }
+                        try { Names.groups(this); } catch (Exception e) { Log.warn("group names not synced: " + e.getMessage()); }
+                        try { Names.numbers(this); } catch (Exception e) { Log.warn("numbers of chats not synced: " + e.getMessage()); }
+                        var l = onChatState; // an open chat list is read again with them
+                        if (l != null) l.accept(""); });
                 }
                 // Each of these now carries the whole session state, which is the point: this copy used
                 // to be written only on "ready" and "connected", so a logout changed nothing here and

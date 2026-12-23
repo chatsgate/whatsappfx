@@ -12,6 +12,7 @@ import module java.base;
 public final class FakeConnector {
 
     static final String PAD = "x".repeat(80);
+    static final String CONTACT = "{\"jid\":\"15550100001@s.whatsapp.net\",\"fullName\":\"Asha Rao\",\"pushName\":\"ash\"}";
 
     public static void main(String[] args) throws IOException {
         var out = new PrintStream(new FileOutputStream(FileDescriptor.out), false, StandardCharsets.UTF_8);
@@ -39,7 +40,21 @@ public final class FakeConnector {
                     // alive, reading nothing and answering nothing: the state the health check is for
                     try { Thread.sleep(Long.MAX_VALUE); } catch (InterruptedException e) { return; }
                 }
-                default -> answer(out, id);
+                // an event, as if WhatsApp had sent it
+                case "say" -> { line(out, args2.get("line").getAsString()); answer(out, id); }
+                case "contacts" -> line(out, "{\"id\":\"" + id + "\",\"ok\":true,\"result\":[" + CONTACT + "]}");
+                case "groups", "resolve" -> line(out, "{\"id\":\"" + id + "\",\"ok\":true,\"result\":[]}");
+                default -> {
+                    // says back what it was asked, so a test sees which address a command went to
+                    var o = new JsonObject();
+                    o.addProperty("id", id);
+                    o.addProperty("ok", true);
+                    var asked = new JsonObject();
+                    asked.add("cmd", r.get("cmd"));
+                    asked.add("args", args2);
+                    o.add("result", asked);
+                    line(out, o.toString());
+                }
             }
         }
     }

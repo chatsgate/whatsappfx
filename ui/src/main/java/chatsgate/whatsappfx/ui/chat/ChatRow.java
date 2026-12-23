@@ -6,6 +6,8 @@ import chatsgate.whatsappfx.core.Search;
 final class ChatRow {
 
     final String jid, name, phone;
+    /** Every address of this chat's person: {@link #jid}, and the other one when it is known. */
+    java.util.List<String> jids;
     final boolean group;
     /** WhatsApp Business labels (an imported backup), shown before the last line. */
     String labels;
@@ -27,6 +29,7 @@ final class ChatRow {
 
     ChatRow(String jid, String name, String alias, String phone, boolean group, long lastTs, long unread) {
         this.jid = jid;
+        this.jids = java.util.List.of(jid);
         this.name = name;
         this.phone = phone;
         this.group = group;
@@ -39,7 +42,12 @@ final class ChatRow {
     boolean same(ChatRow o) {
         return jid.equals(o.jid) && lastTs == o.lastTs && unread == o.unread && pinned == o.pinned && marked == o.marked && archived == o.archived && group == o.group
                 && o.asked == asked && java.util.Objects.equals(name, o.name) && java.util.Objects.equals(phone, o.phone) && java.util.Objects.equals(labels, o.labels)
-                && folded.equals(o.folded) && lists.equals(o.lists);
+                && folded.equals(o.folded) && jids.equals(o.jids) && lists.equals(o.lists);
+    }
+
+    /** Whether this address, of either kind, is this chat. */
+    boolean is(String address) {
+        return address != null && jids.contains(address);
     }
 
     String line() {
@@ -48,6 +56,6 @@ final class ChatRow {
     }
 
     boolean matches(Search s) {
-        return s.empty() || s.text(folded) || s.text(jid) || !group && s.number(phone);
+        return s.empty() || s.text(folded) || jids.stream().anyMatch(s::text) || !group && s.number(phone);
     }
 }

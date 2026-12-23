@@ -44,7 +44,7 @@ final class ChatList {
     /** Keeps the selected chat selected across a reload. */
     void show(List<ChatRow> all) {
         var keep = selected();
-        if (started != null && all.stream().anyMatch(r -> r.jid.equals(started.jid))) started = null;
+        if (started != null && all.stream().anyMatch(r -> r.is(started.jid))) started = null;
         if (started != null) { all = new ArrayList<>(all); all.addFirst(started); }
         keepSnippets(all);
         if (Sync.equal(rows, all, ChatRow::same)) return;
@@ -52,7 +52,7 @@ final class ChatList {
         view.getSelectionModel().clearSelection();
         Sync.to(rows, all, ChatRow::same);
         if (keep == null) first();
-        else for (var i = 0; i < shown.size(); i++) if (shown.get(i).jid.equals(keep.jid)) { view.getSelectionModel().select(i); break; }
+        else for (var i = 0; i < shown.size(); i++) if (shown.get(i).is(keep.jid)) { view.getSelectionModel().select(i); break; }
     }
 
     /** A chat begun from a number in a message: listed here until it has messages of its own. */
@@ -67,19 +67,19 @@ final class ChatList {
     /** A reloaded row keeps the line already read, and is not read again unless its chat changed. */
     private void keepSnippets(List<ChatRow> all) {
         var old = new java.util.HashMap<String, ChatRow>();
-        for (var r : rows) old.put(r.jid, r);
+        for (var r : rows) for (var j : r.jids) old.putIfAbsent(j, r);
         for (var r : all) {
             var was = old.get(r.jid);
             if (was == null) continue;
             r.snippet = was.snippet;
-            r.asked = was.snippet != null && was.lastTs == r.lastTs && !changed.contains(r.jid);
+            r.asked = was.snippet != null && was.lastTs == r.lastTs && r.jids.stream().noneMatch(changed::contains);
         }
         changed.clear();
     }
 
     void select(String jid) {
         for (int i = 0; i < shown.size(); i++) {
-            if (shown.get(i).jid.equals(jid)) {
+            if (shown.get(i).is(jid)) {
                 view.getSelectionModel().select(i);
                 Flows.reveal(view, i);
                 return;
@@ -106,7 +106,7 @@ final class ChatList {
         var t = Search.of(needle);
         // with tens of thousands of rows the selection model works through every change one by one: nothing selected while they change
         view.getSelectionModel().clearSelection();
-        shown.setPredicate(r -> r.matches(t) && (chip.equals("archived") ? r.archived : !r.archived || !t.empty() || r.jid.equals(held))
+        shown.setPredicate(r -> r.matches(t) && (chip.equals("archived") ? r.archived : !r.archived || !t.empty() || r.is(held))
                 && switch (chip) { case "unread" -> r.unread > 0 || r.marked; case "groups" -> r.group; default -> !chip.startsWith("list:") || r.lists.contains(chip.substring(5)); });
         if (keep != null && shown.contains(keep)) select(keep.jid);
         else first();

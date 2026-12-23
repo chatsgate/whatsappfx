@@ -26,6 +26,15 @@ public final class PerfProbe {
                 });
             }
         }
+        if (Sql.count(db, "select count(*) from WaMessage where msgId = 'S1'") == 0) time("split", () -> { LargeAccount.split(db); return 0; });
+        for (var round = 1; round <= 3; round++) {
+            time("chat list, 900 people split", () -> Queries.chats(db, a, null, 5000).size());
+            for (var c : new int[]{3, 2997}) {
+                var jid = LargeAccount.jid(c);
+                time("open page of a pair, chat " + c, () -> Timeline.view(db, null, a, jid, Queries.page(db, a, jid, null, 100), 0).size());
+                time("search in a pair, chat " + c, () -> Queries.messages(db, a, jid, "older", null, 500).size());
+            }
+        }
         time("media tally (status)", () -> Queries.mediaTally(db, a));
         time("chat list again", () -> Queries.chats(db, a, null, 5000).size());
         time("search by number (daemon)", () -> Queries.chats(db, a, "+1 555 000 0042", 10).size());

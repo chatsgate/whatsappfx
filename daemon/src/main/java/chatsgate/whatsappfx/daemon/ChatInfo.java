@@ -3,8 +3,8 @@ package chatsgate.whatsappfx.daemon;
 import module java.base;
 
 /**
- * What the gate needs to know about a chat id: its name for the window, and what kind it is. The list of chats is a scan of the
- * whole index, so each answer is remembered for ten minutes; a name changing within that is harmless, a kind never changes.
+ * What the gate needs to know about a chat id: its name for the window, and what kind it is. Each answer is remembered for ten
+ * minutes, or until the contacts were read again; a name changing within that is harmless, a kind never changes.
  */
 public final class ChatInfo {
 
@@ -30,18 +30,20 @@ public final class ChatInfo {
     private static Info look(Hub hub, String jid) {
         String name = null, pn = null;
         try {
-            for (var c : Queries.chats(hub.index.db(), hub.account, jid, 5)) {
-                if (!jid.equals(c.get("jid"))) continue;
-                name = c.get("name") == null ? null : c.get("name").toString();
-                pn = c.get("pn") == null ? null : c.get("pn").toString();
-                break;
-            }
+            var c = JoinedChats.one(hub.index.db(), hub.account, jid);
+            name = c.get("name") == null ? null : c.get("name").toString();
+            pn = Pairs.number(hub.index.db(), hub.account, jid);
         } catch (RuntimeException e) {
             // The index not answering must not make a request unaskable; fall back to the shape of the id.
         }
         var own = hub.ownUser();
         var self = own != null && (own.equals(user(jid)) || own.equals(user(pn)));
         return new Info(jid, name, ChatKind.of(jid, self));
+    }
+
+    /** The names of this number changed. */
+    static void forget(String account) {
+        held.keySet().removeIf(k -> k.startsWith(account + "|"));
     }
 
     static String user(String jid) {
