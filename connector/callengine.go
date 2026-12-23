@@ -15,8 +15,9 @@ import (
 )
 
 /*
-Voice calls, through meowcaller (github.com/purpshell/meowcaller, MIT), pinned at commit 27a3c6b: the last
-commit on upstream go.mau.fi/whatsmeow before the library moved to a renamed fork. It attaches to the same
+Voice calls, through meowcaller (github.com/purpshell/meowcaller, MIT), pinned at commit 27a3c6b, the last
+commit on upstream go.mau.fi/whatsmeow before the library moved to a renamed fork, with its later sound fixes copied
+in (./meowcaller, see PATCHES.md there). It attaches to the same
 *whatsmeow.Client as everything else here and brings the media stack: call keys, relay, SRTP and WhatsApp's
 MLOW codec, all in Go, so the build stays CGO_ENABLED=0.
 
@@ -163,7 +164,7 @@ func (e *callEngine) track(lc *liveCall) {
 			e.refresh(lc, nil)
 		}
 	})
-	lc.call.OnEnd(func(reason string) { e.ended(lc, reason) })
+	lc.call.OnEnd(func(reason string) { e.ended(lc, endWords(reason)) })
 	lc.call.OnMuteState(func(muted bool) { e.peerMute(lc, muted) })
 	if lc.call.State() == meowcaller.CallPhaseEnded {
 		e.ended(lc, "ended") // before the listeners were in: OnEnd will not come again
@@ -212,6 +213,7 @@ func (e *callEngine) refresh(lc *liveCall, extra map[string]any) {
 			e.watch(lc)
 		case "active":
 			e.watchSilence(lc)
+			e.reportSound(lc)
 		}
 	}
 	if changed || extra != nil {

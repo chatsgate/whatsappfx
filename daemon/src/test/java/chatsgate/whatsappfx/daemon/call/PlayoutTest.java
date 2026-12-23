@@ -45,8 +45,8 @@ class PlayoutTest {
         assertEquals(0.5, fit[0], 0.006);
         assertTrue(Tone.db(fit[1] / fit[0]) < -60, "rest " + Tone.db(fit[1] / fit[0]) + " dB");
         assertEquals(440, Tone.frequency(y, 1000, y.length, 48000), 0.5);
-        assertEquals("10 frames, 0 gaps filled, 0 dropped", p.counts());
-        assertEquals("held 100 to 100 ms when a frame came, 10 frames, 0 gaps filled, 0 dropped", p.levels());
+        assertEquals("10 frames, 0 gaps filled, 0 dropped, 0 quiet ones skipped", p.counts());
+        assertEquals("held 100 to 100 ms when a frame came, 10 frames, 0 gaps filled, 0 dropped, 0 quiet ones skipped", p.levels());
         assertNoClick(y);
     }
 
@@ -77,10 +77,10 @@ class PlayoutTest {
         buffered.set(ms(100));
         p.offer(frame(0));
         p.step(0);
-        buffered.set(ms(200));
+        buffered.set(ms(320));
         for (var k = 1; k < 4; k++) p.offer(frame(k));
         p.step(0);
-        assertEquals(2, p.dropped, "200 ms in the device: only one more frame fits under 180 ms");
+        assertEquals(2, p.dropped, "320 ms in the device: only one more frame fits under 420 ms");
         assertEquals(2, p.frames);
         assertNoClick(Tone.concat(out));
     }

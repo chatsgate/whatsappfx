@@ -5,6 +5,7 @@ import (
 	"crypto/subtle"
 	"encoding/binary"
 	"encoding/hex"
+	"fmt"
 	"io"
 	"net"
 	"sync"
@@ -36,6 +37,7 @@ drops a frame instead of waiting.
 const (
 	frameBytes   = meowcaller.FrameSamples * 2
 	micQueue     = 4 // 240 ms: deeper only adds delay
+	micHold      = 2 // 120 ms: what is held before the first frame goes out, so that one coming late is no silence
 	speakerQueue = 8
 	connectLimit = 3 * time.Minute // a placed call may ring for a minute before the daemon wants its audio
 )
@@ -53,6 +55,11 @@ type audioBridge struct {
 	onAudio func() // the other side's first decoded frame: the call really connects
 	heard   sync.Once
 	heardAt atomic.Int64 // unix nanoseconds of the other side's last decoded frame (or of heardNow)
+
+	primed bool        // micHold frames were held once; the media loop's alone
+	pulled atomic.Bool // the same, for the socket side
+
+	silences, micDropped, outDropped atomic.Int64 // since the call began, for soundLine
 
 	mu      sync.Mutex
 	pending []float32
@@ -146,16 +153,18 @@ func (b *audioBridge) readMic(c net.Conn) {
 		for i := range f {
 			f[i] = float32(int16(binary.LittleEndian.Uint16(buf[2*i:]))) / 32768.0
 		}
-		offer(b.mic, f)
+		if !offer(b.mic, f) && b.pulled.Load() {
+			b.micDropped.Add(1)
+		}
 	}
 }
 
 // The newest frame wins: when the queue is full the oldest goes, so a clock drift between the
-// microphone and the media loop costs one dropped frame, not a growing delay.
-func offer[T any](q chan T, v T) {
+// microphone and the media loop costs one dropped frame, not a growing delay. False: a frame was dropped.
+func offer[T any](q chan T, v T) bool {
 	select {
 	case q <- v:
-		return
+		return true
 	default:
 	}
 	select {
@@ -166,13 +175,26 @@ func offer[T any](q chan T, v T) {
 	case q <- v:
 	default:
 	}
+	return false
 }
 
-// What meowcaller's Player pulls every 60 ms. nil means "send silence" there, and is what comes back
-// whenever the daemon has nothing queued or the call is muted.
+// What meowcaller's Player pulls every 60 ms, by its own clock. nil means "send silence" there, and is what comes
+// back while the call is muted, and when the daemon has nothing queued. The two clocks never meet exactly, so with
+// nothing in hand every frame a moment late was 60 ms of silence in the middle of speech: micHold frames are held
+// before the first goes out. A frame later than that is silence still, and leaves one more in hand from then on.
 type micSource struct{ b *audioBridge }
 
 func (s micSource) ReadFrame() ([]float32, error) {
+	if !s.b.primed {
+		if len(s.b.mic) < micHold {
+			return nil, nil
+		}
+		for len(s.b.mic) > micHold { // it filled while nobody pulled (a placed call that rang): that would be delay
+			<-s.b.mic
+		}
+		s.b.primed = true
+		s.b.pulled.Store(true)
+	}
 	select {
 	case f := <-s.b.mic:
 		if s.b.muted.Load() {
@@ -180,6 +202,7 @@ func (s micSource) ReadFrame() ([]float32, error) {
 		}
 		return f, nil
 	default:
+		s.b.silences.Add(1)
 		return nil, nil
 	}
 }
@@ -200,7 +223,9 @@ func (s remoteSink) WriteFrame(frame []float32) error {
 	defer b.mu.Unlock()
 	b.pending = append(b.pending, frame...)
 	for len(b.pending) >= meowcaller.FrameSamples {
-		offer(b.out, pcm16(b.pending[:meowcaller.FrameSamples]))
+		if !offer(b.out, pcm16(b.pending[:meowcaller.FrameSamples])) {
+			b.outDropped.Add(1)
+		}
 		b.pending = b.pending[meowcaller.FrameSamples:]
 	}
 	if len(b.pending) == 0 {
@@ -226,4 +251,43 @@ func pcm16(f []float32) []byte {
 		binary.LittleEndian.PutUint16(out[2*i:], uint16(int16(x)))
 	}
 	return out
+}
+
+// How often the daemon is told soundLine; its own sound-check line in the log carries the last one it heard.
+const soundEvery = 5 * time.Second
+
+// What the connector and the network did to the sound so far, in the words of the log line.
+func (b *audioBridge) soundLine(n meowcaller.AudioStats) string {
+	return fmt.Sprintf("connector sent %d silences for want of a microphone frame, dropped %d microphone and %d speaker frames; "+
+		"network %d voice packets, %d lost, %d late, %d doubled, %d buffer restarts, %d pauses over 2 s",
+		b.silences.Load(), b.micDropped.Load(), b.outDropped.Load(), n.Received, n.Lost, n.Late, n.Doubled, n.Restarts, n.Pauses)
+}
+
+// Tells the daemon soundLine while the call lasts, and logs the last one when its audio closes.
+func (e *callEngine) reportSound(lc *liveCall) {
+	b := lc.audio
+	if b == nil {
+		return
+	}
+	go func() {
+		t := time.NewTicker(soundEvery)
+		defer t.Stop()
+		for {
+			select {
+			case <-b.done:
+				logf("calls: %s sound in all: %s", lc.call.ID(), b.soundLine(lc.call.AudioStats()))
+				return
+			case <-t.C:
+				e.refresh(lc, map[string]any{"sound": b.soundLine(lc.call.AudioStats())})
+			}
+		}
+	}()
+}
+
+// meowcaller names a dead media connection "media_lost"; the call window shows the reason to a person.
+func endWords(reason string) string {
+	if reason == "media_lost" {
+		return "the connection was lost"
+	}
+	return reason
 }

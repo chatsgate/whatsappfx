@@ -91,12 +91,15 @@ final class CallAudio {
     /**
      * One log line every {@link #CHECK_NS} of how the two devices are doing, so a call that sounded poor can be told apart from the
      * log alone: a microphone whose frames come faster or slower than {@link #EXACT_FPS} runs at another rate than it was opened at,
-     * a buffer near full lost samples, a speaker whose cushion falls below 40 ms or rises over 180 ms fills gaps or drops frames.
+     * a buffer near full lost samples, a speaker whose cushion falls below 40 ms fills gaps, one that would hold over 420 ms drops frames.
+     * The connector adds what it and the network did (its soundLine, at most 5 s old): silences sent for want of a microphone frame,
+     * and voice packets lost, late or doubled on the way.
      * The recording and the transcript are made from the frames before and after the devices, so they cannot show any of this.
      */
     void soundCheck(long frames, long nanos) {
-        Log.info(String.format(Locale.ROOT, "call %s: sound check: microphone %.2f frames/s (exact is %.2f), %s; speaker %s", call.callId,
-                frames * 1e9 / nanos, EXACT_FPS, Objects.toString(mic.stats(), "no figures"), Objects.toString(speaker.stats(), "no figures")));
+        Log.info(String.format(Locale.ROOT, "call %s: sound check: microphone %.2f frames/s (exact is %.2f), %s; speaker %s; %s", call.callId,
+                frames * 1e9 / nanos, EXACT_FPS, Objects.toString(mic.stats(), "no figures"), Objects.toString(speaker.stats(), "no figures"),
+                Objects.toString(call.connectorSound, "no figures from the connector")));
     }
 
     void playOtherSide() {
