@@ -43,7 +43,10 @@ func (s *session) onEvent(raw any) {
 		s.banUntil.Store(time.Now().Add(e.Expire).Unix())
 		s.emitState("banned", map[string]any{"code": e.Code.String(), "expiresInSec": int64(e.Expire.Seconds())})
 	case *events.ClientOutdated:
-		emit("outdated", nil)
+		go s.onOutdated()
+	case *events.PairPasskeyRequest:
+		logf("linking: WhatsApp asks for a passkey, which is not supported")
+		emit("passkey", nil)
 	case *events.OfflineSyncCompleted:
 		emit("offlinesync", map[string]any{"count": e.Count})
 	case *events.PushName:

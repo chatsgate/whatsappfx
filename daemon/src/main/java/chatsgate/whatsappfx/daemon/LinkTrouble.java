@@ -11,10 +11,14 @@ public final class LinkTrouble {
     public static final String OUTDATED = "WhatsApp no longer accepts this version of WhatsappFx, so it cannot link, send or receive. "
             + "Update WhatsappFx to the newest version and start it again.";
 
+    public static final String PASSKEY = "WhatsApp asks for a passkey to link this number, and WhatsappFx cannot give one yet, so the number cannot be linked here for now. "
+            + "Nothing is wrong with your phone or your internet connection.";
+
     /** What is wrong after this connector event, given what was wrong before it. */
     public static String after(String before, String event, JsonObject data) {
         return switch (event) {
             case "outdated" -> OUTDATED;
+            case "passkey" -> PASSKEY;
             case "connectfailure" -> refused(Json.str(data, "reason"), Json.str(data, "message"));
             case "ready", "connected", "pair", "session.reset" -> null;
             default -> before;

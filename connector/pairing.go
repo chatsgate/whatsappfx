@@ -20,14 +20,24 @@ func (s *session) pairQR(id string) error {
 	if err := s.preparePair(); err != nil {
 		return err
 	}
+	if err := s.startQR(); err != nil {
+		return err
+	}
+	ok(id, map[string]any{"started": true, "method": "qr"})
+	return nil
+}
+
+func (s *session) startQR() error {
 	c := s.cli()
 	if c.IsConnected() {
 		c.Disconnect()
 	}
+	s.qrSeen.Store(false)
 	ch, err := c.GetQRChannel(context.Background())
 	if err != nil {
 		return err
 	}
+	s.qrWanted.Store(true)
 	if err := s.connect(); err != nil {
 		return err
 	}
@@ -35,17 +45,20 @@ func (s *session) pairQR(id string) error {
 		for item := range ch {
 			switch item.Event {
 			case whatsmeow.QRChannelEventCode:
+				s.qrSeen.Store(true)
 				emit("qr", map[string]any{"code": item.Code, "timeoutMs": item.Timeout.Milliseconds()})
 			case whatsmeow.QRChannelEventError:
 				emit("pair", map[string]any{"status": "error", "error": item.Error.Error()})
+			case whatsmeow.QRChannelClientOutdated.Event:
+				// onOutdated starts another one, or says that the app must be updated
 			default:
+				s.qrWanted.Store(false)
 				// Not "pair": the channel reports its own success alongside the real PairSuccess event,
 				// carrying no JID, and the daemon logged that second one as "paired as null".
 				emit("qrchannel", map[string]any{"status": item.Event})
 			}
 		}
 	}()
-	ok(id, map[string]any{"started": true, "method": "qr"})
 	return nil
 }
 

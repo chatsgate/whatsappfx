@@ -8,6 +8,13 @@ import static org.junit.jupiter.api.Assertions.*;
 class LinkTroubleTest {
 
     @Test
+    void aPasskeyIsSaidUntilTheNumberIsLinked() {
+        assertEquals(LinkTrouble.PASSKEY, LinkTrouble.after(null, "passkey", null));
+        assertEquals(LinkTrouble.PASSKEY, LinkTrouble.after(LinkTrouble.PASSKEY, "disconnected", null));
+        assertNull(LinkTrouble.after(LinkTrouble.PASSKEY, "pair", null));
+    }
+
+    @Test
     void outdatedAndRefusedAreSaidAndStayUntilConnected() {
         var outdated = LinkTrouble.after(null, "outdated", null);
         assertEquals(LinkTrouble.OUTDATED, outdated);

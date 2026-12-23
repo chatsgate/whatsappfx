@@ -40,10 +40,13 @@ type session struct {
 	container *sqlstore.Container
 	spoolDir  string
 	resetMu   sync.Mutex
+	versionMu sync.Mutex
 	callsOn   bool
 	calls     atomic.Pointer[callEngine]
 
 	stayOffline  atomic.Bool
+	qrWanted     atomic.Bool
+	qrSeen       atomic.Bool
 	lastJid      atomic.Value
 	logoutReason atomic.Value
 	logoutAt     atomic.Int64

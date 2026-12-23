@@ -176,7 +176,7 @@ public final class Hub implements CallerGate.Env {
         noteTrouble(name, data);
         try {
             switch (name) {
-                case "outdated", "connectfailure" -> {
+                case "outdated", "connectfailure", "passkey" -> {
                     connectedAt = 0;
                     Log.warn(problem);
                 }
