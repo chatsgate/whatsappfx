@@ -241,6 +241,15 @@
     <!-- The cmdtools launcher(s), built by jr-maven-plugin with the config baked in (replaces the .jrc):
          mvn -Djrexe -Djr.installDir=<folder on PATH> package -->
     <profiles>
+        <!-- Tests that open windows (the leak tests, PRP 001H) run without a screen: JavaFX 26 has a headless platform, the shipped 25 has not.
+             mvn -Pheadless -pl ui -am test -Dtest=*LeakTest -Dsurefire.failIfNoSpecifiedTests=false. For tests only, never for a release. -->
+        <profile>
+            <id>headless</id>
+            <properties>
+                <javafx.ver>26.0.2</javafx.ver>
+                <argLine>-Dglass.platform=Headless -Dprism.order=sw -Xmx384m</argLine>
+            </properties>
+        </profile>
         <!-- The Apple silicon build, from any machine: mvn -Pmac-aarch64 (with -Djrexe also whatsappfx-macos-arm64) -->
         <profile>
             <id>mac-aarch64</id>

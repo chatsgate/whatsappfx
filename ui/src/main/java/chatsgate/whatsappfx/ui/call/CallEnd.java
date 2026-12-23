@@ -52,8 +52,15 @@ final class CallEnd {
             w.act.saveCorrections();
         }
         var audio = w.setup.audio;
-        if (savedSeen && (!audio.recording() || audio.file() != null || audio.deleted())) wait.stop();
+        if (savedSeen && (w.closed || !audio.recording() || audio.file() != null || audio.deleted())) wait.stop();
         w.refresh();
+    }
+
+    /** The window closed: nothing is waited for any more, but for a transcript that corrections made in the window still have to go with. */
+    void closed() {
+        wait.stop();
+        disarm.stop();
+        if (w.feed != null && !savedSeen && !w.model.corrections().isEmpty()) wait.playFromStart();
     }
 
     /** The summary and the buttons, for how things stand now. */
