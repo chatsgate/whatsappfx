@@ -330,6 +330,7 @@ public final class SettingsWindow {
 
     void general(Map<String, Object> s, List<Node> rows, List<Act> acts) {
         ThemeRow.add(this, rows, acts);
+        BottomBarRows.add(this, rows, acts);
         var auto = Boolean.TRUE.equals(s.get("autostart"));
         rows.add(clickable(row("Start at logon", auto ? "On, in the tray" : "Off: a " + chatsgate.whatsappfx.wire.Os.DEVICE + " offline for about 14 days is unlinked by WhatsApp", toggle(auto, this::toggleAutostart), !auto), this::toggleAutostart));
         rows.add(clickable(row("Notifications", "Cards, balloons, sounds and incoming calls have a section of their own (Up to it, or click it).", null, false), () -> choose(Section.NOTIFICATIONS)));

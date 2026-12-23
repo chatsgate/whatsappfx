@@ -28,12 +28,12 @@ final class ChatFrame {
     final StackPane shadow = new StackPane(), holder;
     final Region card;
     final Rectangle clip = new Rectangle();
-    final HBox foot;
+
     int thickness = -1;
-    /** Why the number cannot connect, a full-width strip over the keys line; hidden while nothing is wrong. */
+    /** Why the number cannot connect, a full-width strip at the bottom; hidden while nothing is wrong. */
     final Label trouble = new Label();
 
-    ChatFrame(Stage stage, Image icon, String title, Region side, Region card, Node keys, Label status, Node settings) {
+    ChatFrame(Stage stage, Image icon, String title, Region side, Region card, BottomBar bottom, Node settings) {
         this.card = card;
         bar = new VertBar(stage).icon(icon).title(title);
         numbers.setAlignment(Pos.TOP_CENTER);
@@ -65,22 +65,17 @@ final class ChatFrame {
         holder.setPrefWidth(HOLDER);
         HBox.setHgrow(holder, Priority.ALWAYS);
         var body = new HBox(strip, holder);
-        VBox.setVgrow(body, Priority.ALWAYS);
-        var footGrow = new Region();
-        HBox.setHgrow(footGrow, Priority.ALWAYS);
-        foot = new HBox(16, keys, footGrow, status);
-        foot.setAlignment(Pos.CENTER_LEFT);
-        foot.setMinHeight(34);
-        foot.setPrefHeight(34);
-        foot.setPadding(new Insets(0, 16, 0, 20));
-        foot.getStyleClass().add("foot");
+        var over = new StackPane(body, bottom.note);
+        StackPane.setAlignment(bottom.note, Pos.BOTTOM_LEFT);
+        StackPane.setMargin(bottom.note, new Insets(0, 0, 14, RAIL + 12));
+        VBox.setVgrow(over, Priority.ALWAYS);
         trouble.setStyle("-fx-font-weight: bold; -fx-text-fill: #5C0F0F; -fx-background-color: #FDE2E2; -fx-padding: 8 20 8 20;");
         trouble.setWrapText(true);
         trouble.setMaxWidth(Double.MAX_VALUE);
         trouble.setMinHeight(Region.USE_PREF_SIZE);
         trouble.visibleProperty().bind(trouble.textProperty().isNotEmpty());
         trouble.managedProperty().bind(trouble.visibleProperty());
-        root = new VBox(body, trouble, foot);
+        root = new VBox(over, trouble, bottom.foot);
         root.getStyleClass().add("wa-root");
     }
 

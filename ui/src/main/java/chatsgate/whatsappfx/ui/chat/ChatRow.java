@@ -35,6 +35,13 @@ final class ChatRow {
         this.folded = Search.fold(alias == null ? name : name + "\n" + alias);
     }
 
+    /** Nothing a person sees or a filter reads differs; its last line is still good. */
+    boolean same(ChatRow o) {
+        return jid.equals(o.jid) && lastTs == o.lastTs && unread == o.unread && pinned == o.pinned && marked == o.marked && archived == o.archived && group == o.group
+                && o.asked == asked && java.util.Objects.equals(name, o.name) && java.util.Objects.equals(phone, o.phone) && java.util.Objects.equals(labels, o.labels)
+                && folded.equals(o.folded) && lists.equals(o.lists);
+    }
+
     String line() {
         var said = snippet == null ? "" : snippet;
         return labels == null ? said : "[" + labels + "] " + said;

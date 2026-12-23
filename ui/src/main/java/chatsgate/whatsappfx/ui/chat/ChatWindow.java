@@ -46,6 +46,7 @@ public final class ChatWindow {
     final VoiceMessage voice;
     final TextField search = new TextField();
     final Label status = new Label();
+    final BottomBar bottom;
     /** The bar, the rail with the numbers (a click jumps to that number's window; hidden with one number), the card and the keys line. */
     final ChatFrame frame;
     javafx.scene.Node numbersChip;
@@ -66,6 +67,11 @@ public final class ChatWindow {
         if (w != null) w.stage.close();
     }
 
+    /** After a change in Settings or the menu: the line along the bottom of every open window. FX thread. */
+    public static void bottomChanged() {
+        for (var w : OPEN.values()) w.bottom.show(w.hub.config.showKeys(), w.hub.config.showMemory());
+    }
+
     /** Whether any number has its chats window open. */
     public static boolean anyOpen() {
         return !OPEN.isEmpty();
@@ -81,7 +87,8 @@ public final class ChatWindow {
     public static void draft(Hub hub, String jid, String text) {
         show(hub, jid);
         var w = OPEN.get(hub);
-        w.pane.compose.set(text);
+        if (jid.equals(w.pane.jid)) w.pane.compose.set(text);
+        else { w.offered = text; w.offeredTo = jid; } // the chat opens once the list is read
         w.pane.compose.focus();
     }
 
@@ -112,8 +119,9 @@ public final class ChatWindow {
         list.view.getSelectionModel().selectedItemProperty().addListener((o, was, now) -> {
             if (now == null || now.jid.equals(pane.jid)) return; // a live reload re-selects the same chat: not a read
             if (voice.active()) voice.cancel("Voice message deleted: another chat was opened");
-            cancelContext();
+            stash();
             pane.open(now);
+            unstash();
             opened(now);
         });
         list.view.setOnContextMenuRequested(e -> {
@@ -165,7 +173,9 @@ public final class ChatWindow {
         Tooltip.install(keys.bar, new Tooltip("F9 opens and F10 closes the WhatsApp app. F4 goes to the next number. Up and Down choose a chat. Right in the empty search box: pin it, mark it unread or set its labels; Left there: archived chats and lists. Enter opens it, then sends. Shift+Enter is a new line. PgUp and PgDn scroll. Shift+F8 shows every picture of the open chat. A click on the chat's name shows the contact info."
                 + " Shift+F3 records a voice message: Enter sends it, Esc deletes it."
                 + (pane.compose.dictates() ? " In the write box F3 dictates (again: pause, resume), Esc stops it, Shift+F7 checks spelling; Ctrl+B, Ctrl+I mark bold and italic." : "")));
-        frame = new ChatFrame(stage, icon(), title(), side, pane.node, keys.bar, status, settingsIcon);
+        bottom = new BottomBar(keys.bar, status);
+        bottom.show(hub.config.showKeys(), hub.config.showMemory());
+        frame = new ChatFrame(stage, icon(), title(), side, pane.node, bottom, settingsIcon);
         frame.thickness(Theme.frameThickness());
 
         var scene = new Scene(frame.root, 1100, 740);
@@ -187,6 +197,39 @@ public final class ChatWindow {
         stage.setWidth(Math.min(1100, area.getWidth() * 0.9));
         stage.setHeight(Math.min(740, area.getHeight() * 0.9));
         reload();
+    }
+
+    /** The open chat is left: what is written and attached there stays with it. A message being edited is let go, its text is not a draft. */
+    void stash() {
+        if (pane.compose.busy()) pane.compose.stop();
+        if (editing != null) pane.compose.clear();
+        cancelContext();
+        Drafts.keep(hub.account, pane.jid, pane.compose.outgoing().isEmpty() ? null : pane.compose.draft(), pane.attach.files);
+        pane.compose.clear();
+        pane.attach.clear();
+    }
+
+    /** A draft from the command line for a chat not open yet. */
+    String offered, offeredTo;
+
+    void unstash() {
+        var d = Drafts.take(hub.account, pane.jid);
+        if (offered != null && pane.jid.equals(offeredTo)) {
+            pane.compose.set(offered);
+            offered = null;
+            return;
+        }
+        if (d == null) return;
+        if (d.text() != null) pane.compose.restore(d.text());
+        if (!d.files().isEmpty()) pane.attach.set(d.files());
+    }
+
+    /** A send that failed gives the text back to the chat it was for, which may no longer be the open one. */
+    void giveBack(String jid, String draft) {
+        if (OPEN.get(hub) != this || !jid.equals(pane.jid)) { Drafts.back(hub.account, jid, draft); return; }
+        var typed = pane.compose.outgoing();
+        pane.compose.restore(draft);
+        if (!typed.isEmpty()) pane.compose.insert("\n" + typed);
     }
 
     /** A chat opened: nothing new in it waits here any more. Chosen by a person, a "mark as unread" is lifted on the phone too. */
@@ -262,7 +305,13 @@ public final class ChatWindow {
         official.setOnAction(e -> openOfficial());
         var close = new MenuItem("Close the WhatsApp app");
         close.setOnAction(e -> closeOfficial());
-        m.getItems().addAll(settings, refresh, new javafx.scene.control.SeparatorMenuItem(), official, close);
+        var fkeys = new javafx.scene.control.CheckMenuItem("Show the F-keys at the bottom");
+        fkeys.setSelected(hub.config.showKeys());
+        fkeys.setOnAction(e -> { hub.config.showKeys(fkeys.isSelected()); bottomChanged(); });
+        var memory = new javafx.scene.control.CheckMenuItem("Show memory use at the bottom");
+        memory.setSelected(hub.config.showMemory());
+        memory.setOnAction(e -> { hub.config.showMemory(memory.isSelected()); bottomChanged(); });
+        m.getItems().addAll(settings, refresh, new javafx.scene.control.SeparatorMenuItem(), official, close, new javafx.scene.control.SeparatorMenuItem(), fkeys, memory);
         var b = at.localToScreen(at.getBoundsInLocal());
         m.show(at, b.getMinX(), b.getMaxY());
     }
@@ -462,7 +511,7 @@ public final class ChatWindow {
                 if (failed.isEmpty()) status.setText("sent");
                 else {
                     status.setText("NOT sent (" + String.join("; ", failed) + ")");
-                    if (!caption.isEmpty()) pane.compose.restore(draft);
+                    if (!caption.isEmpty()) giveBack(jid, draft);
                 }
             });
             CompletableFuture.delayedExecutor(1500, TimeUnit.MILLISECONDS)
@@ -496,7 +545,7 @@ public final class ChatWindow {
             cancelContext();
             pane.compose.clear();
             pane.pending(text);
-            write("replying", () -> data.reply(jid, id, text), null);
+            write("replying", () -> { try { data.reply(jid, id, text); } catch (Exception e) { Platform.runLater(() -> giveBack(jid, draft)); throw e; } }, null);
             CompletableFuture.delayedExecutor(1500, TimeUnit.MILLISECONDS)
                     .execute(() -> Platform.runLater(() -> { if (OPEN.get(hub) == this) pane.newer(); }));
             return;
@@ -516,7 +565,7 @@ public final class ChatWindow {
             var err = result;
             Platform.runLater(() -> {
                 status.setText(err == null ? "sent" : "NOT sent (" + err + "): the text is back in the box");
-                if (err != null) pane.compose.restore(draft);
+                if (err != null) giveBack(jid, draft);
             });
             // the connector echoes the sent message into the index a moment later
             CompletableFuture.delayedExecutor(1500, TimeUnit.MILLISECONDS)
@@ -634,6 +683,8 @@ public final class ChatWindow {
     void release() { // closed: drop everything so the memory can be trimmed
         hub.onProblem = null;
         voice.release();
+        stash();
+        bottom.close();
         pane.compose.close();
         pane.show.close();
         data.close();

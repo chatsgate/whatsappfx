@@ -189,6 +189,8 @@
 .fkey:hover .fkey-key { -fx-background-color: linear-gradient(to bottom, -wa-accent-top, -wa-accent); -fx-text-fill: -wa-on-accent; }
 .fkey-label { -fx-text-fill: -wa-frame-muted; -fx-font-size: 12px; }
 .status-line { -fx-text-fill: -wa-frame-muted; -fx-font-size: 12px; }
+.bottom-note { -fx-background-color: -wa-pop; -fx-text-fill: -wa-text; -fx-font-size: 12.5px; -fx-background-radius: 8; -fx-padding: 7 12 7 12; -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.35), 10, 0, 0, 2); }
+.memory-chip { -fx-background-radius: 11; -fx-padding: 2 10 2 8; -fx-graphic-text-gap: 6; -fx-text-fill: -wa-frame-muted; -fx-font-size: 11.5px; -fx-cursor: hand; }
 .hint { -fx-text-fill: -wa-muted; -fx-font-size: 11; }
 
 /* "Replying to ..." / "Editing ..." strip over the write box */

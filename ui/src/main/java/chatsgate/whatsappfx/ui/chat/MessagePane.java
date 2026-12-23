@@ -133,6 +133,7 @@ final class MessagePane {
         write.getStyleClass().add("write-area");
 
         VBox.setVgrow(view, Priority.ALWAYS);
+        view.addEventFilter(javafx.scene.input.ScrollEvent.SCROLL, e -> { if (e.getDeltaY() > 0) nearTop(); });
         context.getStyleClass().add("context-bar");
         context.setMaxWidth(Double.MAX_VALUE);
         context.setPadding(new Insets(6, 16, 6, 16));
@@ -230,30 +231,49 @@ final class MessagePane {
                 var laid = Times.layout(all);
                 if (laid.equals(items)) return;
                 var atEnd = Flows.lastVisible(view) >= items.size() - 1;
-                items.setAll(laid);
+                Sync.to(items, laid, Msg::equals);
                 if (atEnd) view.scrollTo(items.size() - 1);
             });
         });
     }
 
+    private boolean reading;
+    /** The chat whose first message is already shown: nothing older here. */
+    private String wholeOf;
+
+    /** Scrolling up near the oldest message shown brings the page before it, as F8 does. */
+    void nearTop() {
+        if (jid == null || reading || jid.equals(wholeOf) || find.away() || items.isEmpty() || Flows.firstVisible(view) > 6) return;
+        older(t -> { }, true);
+    }
+
     /** The page before the oldest shown, kept in place on screen. */
-    void older(java.util.function.Consumer<String> say) {
+    void older(java.util.function.Consumer<String> say) { older(say, false); }
+
+    /** {@code stay}: the message at the top of the view keeps its place (a person scrolling); else the view goes to the oldest shown before. */
+    private void older(java.util.function.Consumer<String> say, boolean stay) {
         if (jid == null || items.isEmpty()) return;
         var forJid = jid;
+        reading = true;
         var oldest = items.get(0).ts();
         var oldestId = items.get(0).id();
         data.io.submit(() -> {
             var page = data.messages(forJid, oldest);
             Platform.runLater(() -> {
+                reading = false;
                 if (!forJid.equals(jid)) return;
-                if (page.isEmpty()) { say.accept("no older messages in the index"); return; }
+                if (page.isEmpty()) { wholeOf = forJid; say.accept("no older messages in the index"); return; }
                 // a call whose states straddle the two pages is on both: kept once
                 var shown = new java.util.HashSet<String>();
                 for (var m : Albums.flat(items)) shown.add(m.id());
                 var all = new ArrayList<Msg>(page.stream().filter(m -> !shown.contains(m.id())).toList());
                 all.addAll(Albums.flat(items));
+                var top = Flows.firstVisible(view);
+                var kept = stay && top < items.size() ? items.get(top).id() : oldestId;
+                var above = stay ? Flows.firstOffset(view) : 0;
                 items.setAll(Times.layout(all));
-                view.scrollTo(Math.max(0, Albums.rowOf(items, oldestId)));
+                view.scrollTo(Math.max(0, Albums.rowOf(items, kept)));
+                if (above != 0) Platform.runLater(() -> Flows.pixels(view, -above));
                 say.accept(page.size() + " older messages");
             });
         });

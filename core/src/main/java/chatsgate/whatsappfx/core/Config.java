@@ -123,6 +123,9 @@ public final class Config {
     String theme = "light";
     /** The coloured frame around the chat in the chats window, in pixels (0 to 24); the title bar and its buttons never move with it. */
     int frameThickness = 8;
+    /** The line along the bottom of the chats window: the F-keys, and what the app uses of memory. Both off: the keys work all the same. */
+    boolean showKeys = false;
+    boolean showMemory = false;
 
     /** Desktop notices, for every number: message cards, tray balloons and sounds are three separate choices. Muted chats stay silent regardless. */
     boolean notifications = true;
@@ -254,6 +257,10 @@ public final class Config {
     public String theme() { return "dark".equalsIgnoreCase(theme == null ? "" : theme.strip()) ? "dark" : "light"; }
     public synchronized void theme(String v) { theme = "dark".equalsIgnoreCase(v) ? "dark" : "light"; save(); }
     public int frameThickness() { return Math.max(0, Math.min(24, frameThickness)); }
+    public boolean showKeys() { return showKeys; }
+    public synchronized void showKeys(boolean v) { showKeys = v; save(); }
+    public boolean showMemory() { return showMemory; }
+    public synchronized void showMemory(boolean v) { showMemory = v; save(); }
 
     /** The parts of a notice: "cards", "balloons", "sounds". */
     public static final java.util.List<String> NOTIFY_PARTS = java.util.List.of("cards", "balloons", "sounds");

@@ -47,9 +47,12 @@ final class ChatList {
         if (started != null && all.stream().anyMatch(r -> r.jid.equals(started.jid))) started = null;
         if (started != null) { all = new ArrayList<>(all); all.addFirst(started); }
         keepSnippets(all);
-        rows.setAll(all);
-        if (keep != null) select(keep.jid);
-        else first();
+        if (Sync.equal(rows, all, ChatRow::same)) return;
+        // nothing selected while rows change place, or the row now standing there would be opened; the place on screen stays, a list being scrolled must not jump back
+        view.getSelectionModel().clearSelection();
+        Sync.to(rows, all, ChatRow::same);
+        if (keep == null) first();
+        else for (var i = 0; i < shown.size(); i++) if (shown.get(i).jid.equals(keep.jid)) { view.getSelectionModel().select(i); break; }
     }
 
     /** A chat begun from a number in a message: listed here until it has messages of its own. */
