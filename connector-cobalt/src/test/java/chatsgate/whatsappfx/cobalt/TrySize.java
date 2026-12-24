@@ -18,11 +18,12 @@ public final class TrySize {
         var chats = args.length > 1 ? Integer.parseInt(args[1]) : 200;
         var parts = args.length > 2 ? Integer.parseInt(args[2]) : 10;
         var dir = Files.createTempDirectory("standin");
+        var relay = args.length > 3 ? new Relay() : null; // the training run also makes a call
         try (var server = new StandIn(dir)) {
             server.person("us", "19990000001", "800000000000001", "Ourselves");
             server.person("anna", "19990000002", "800000000000002", "Anna");
             server.tell("{do:prop,id:'9435',name:'1'}");
-            var env = Map.of("WA_STANDIN", server.address, "WHATSAPPFX_DB_KEY", "5a".repeat(32));
+            var env = Map.of("WA_STANDIN", server.address, "WHATSAPPFX_DB_KEY", "5a".repeat(32), "WA_RELAY", relay == null ? "" : relay.certificate);
             var command = new ArrayList<String>();
             if (java) {
                 command.addAll(MainAtStandIn.command(dir, server.certificate));
@@ -30,6 +31,7 @@ public final class TrySize {
                 command.remove(1 + System.getProperty("vm", "-Xmx400m").split(" ").length); // its own -Xmx
             } else command.add(System.getProperty("wfx.go"));
             command.addAll(List.of("--store", dir.resolve("s/whatsmeow.db").toString(), "--spool", dir.resolve("spool").toString()));
+            if (relay != null) command.add("--calls=live");
             Files.createDirectories(dir.resolve("s"));
             try (var one = new Lines(args[0], command, env)) {
                 server.link("us", one);
@@ -52,7 +54,9 @@ public final class TrySize {
                     System.out.println(text.lines().filter(line -> !line.isBlank()).limit(ask.contains("histogram") ? 22 : 80).collect(Collectors.joining("\n")));
                 }
                 System.out.println("after a collection " + memory(one));
+                if (relay != null) call(server, one, relay, dir);
             }
+            if (relay != null) relay.process.destroy();
             if (args.length > 3) System.exit(0); // only to write a start cache (-Dbye=60, -XX:AOTCacheOutput in -Dvm)
             for (var time = 0; time < 4; time++) {
                 if (time == 3) server.tell("{do:slow,time:200}");
@@ -79,6 +83,18 @@ public final class TrySize {
             }
         }
         System.exit(0);
+    }
+
+    private static void call(StandIn server, Lines one, Relay relay, Path dir) throws Exception {
+        server.tell("{do:relays,body:[{name:'one',caller:" + relay.ports.get(0) + ",callee:" + relay.ports.get(1) + ",rtt:20}]}");
+        var log = new StringBuffer();
+        try (var other = TryTalk.connector("go", dir, "b", server, relay)) {
+            server.link("anna", other);
+            new Conversation(server, new Phone(one, "us", "19990000001", 300), new Phone(other, "anna", "19990000002", 180), log).all(3);
+        } catch (Exception failed) {
+            System.out.println("the call of the training run: " + failed);
+        }
+        System.out.println(log);
     }
 
     /** What Windows says: in use now, private, and the most there ever was. */

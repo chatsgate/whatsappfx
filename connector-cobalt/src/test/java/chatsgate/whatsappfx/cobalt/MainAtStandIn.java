@@ -20,7 +20,7 @@ public final class MainAtStandIn {
         root.setAccessible(true);
         System.arraycopy(HexFormat.of().parseHex(address[1]), 0, (byte[]) root.get(null), 0, 32);
         var relay = System.getenv("WA_RELAY"); // the certificate of the relay on this PC
-        if (relay != null) System.arraycopy(HexFormat.of().parseHex(relay), 0, com.github.auties00.cobalt.calls.transport.datachannel.RelayDataChannel.RELAY_CERT_FINGERPRINT_SHA256, 0, 32);
+        if (relay != null && !relay.isEmpty()) System.arraycopy(HexFormat.of().parseHex(relay), 0, com.github.auties00.cobalt.calls.transport.datachannel.RelayDataChannel.RELAY_CERT_FINGERPRINT_SHA256, 0, 32);
         System.setProperty("https.proxyHost", "127.0.0.1"); // the page with the version number, too
         System.setProperty("https.proxyPort", address[0]);
         Session.prepare = options -> options.proxy(WhatsAppClientProxy.ofHttp("127.0.0.1", Integer.parseInt(address[0]))).clientVersion(ClientAppVersion.of("2.3000.1"));

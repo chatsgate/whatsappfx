@@ -111,13 +111,16 @@ public final class TryTalk {
         }
     }
 
-    private static Lines connector(String kind, Path dir, String name, StandIn server, Relay relay) throws Exception {
+    static Lines connector(String kind, Path dir, String name, StandIn server, Relay relay) throws Exception {
         var home = Files.createDirectories(dir.resolve(name));
         var env = Map.of("WA_STANDIN", server.address, "WM_LOG", System.getProperty("wm.log", ""), "WA_RELAY", relay.certificate);
         var options = List.of("--calls=live", "--store", home.resolve("a.db").toString(), "--spool", home.resolve("spool").toString());
         var command = new ArrayList<String>();
         if (kind.equals("go")) command.add(System.getProperty("wfx.go"));
-        else command.addAll(MainAtStandIn.command(home, server.certificate));
+        else {
+            command.addAll(MainAtStandIn.command(home, server.certificate));
+            if (System.getProperty("vm") != null) command.addAll(2, List.of(System.getProperty("vm").split(" "))); // after its own -Xmx
+        }
         command.addAll(options);
         return new Lines(kind, command, env);
     }

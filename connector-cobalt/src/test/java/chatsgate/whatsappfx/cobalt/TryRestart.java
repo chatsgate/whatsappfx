@@ -31,7 +31,21 @@ public final class TryRestart {
                 var before = server.lines.size();
                 java.ok("send.text", "{chat:'19990000002@s.whatsapp.net',text:'answer'}");
                 System.out.println("Anna got: " + server.lines.await(before, "answer", line -> line.has("name") && line.get("name").getAsString().equals("anna")));
-                good = true;
+            }
+            server.tell("{do:quiet,id:'abt'}"); // the server says nothing about the feature switches
+            server.say("anna", "us", "R4", "text", "{conversation:'while it was off again'}");
+            var start = System.nanoTime();
+            try (var java = new Lines("java", command, env)) {
+                java.event(0, "ready");
+                var ready = System.nanoTime();
+                java.event(0, "connected");
+                java.message("R4");
+                var took = (System.nanoTime() - ready) / 1_000_000;
+                var before = server.lines.size();
+                java.ok("send.text", "{chat:'19990000002@s.whatsapp.net',text:'without switches'}");
+                server.lines.await(before, "answer", line -> line.has("name") && line.get("name").getAsString().equals("anna"));
+                System.out.println("without the feature switches: message " + took + " ms after ready, " + (System.nanoTime() - start) / 1_000_000 + " ms in all");
+                good = took < 6000;
             } catch (Throwable error) {
                 System.out.println(error);
             }
