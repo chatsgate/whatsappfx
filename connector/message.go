@@ -11,6 +11,7 @@ import (
 	"go.mau.fi/whatsmeow/types"
 	"go.mau.fi/whatsmeow/types/events"
 	"google.golang.org/protobuf/encoding/protojson"
+	"google.golang.org/protobuf/reflect/protoreflect"
 )
 
 var marshaller = protojson.MarshalOptions{EmitUnpopulated: false, UseProtoNames: true}
@@ -25,6 +26,20 @@ func protoJSON(m *waE2E.Message) json.RawMessage {
 		return nil
 	}
 	return json.RawMessage(b)
+}
+
+// A person's first group message after their key changed comes as two events with one id: the key alone, then the message.
+// whatsmeow has used the key by then; passed on, it took the place of the message in the journal.
+func keyOnly(m *waE2E.Message) bool {
+	if m.GetSenderKeyDistributionMessage() == nil {
+		return false
+	}
+	only := true
+	m.ProtoReflect().Range(func(f protoreflect.FieldDescriptor, _ protoreflect.Value) bool {
+		only = f.Name() == "senderKeyDistributionMessage" || f.Name() == "messageContextInfo"
+		return only
+	})
+	return only
 }
 
 func textOf(m *waE2E.Message) string {

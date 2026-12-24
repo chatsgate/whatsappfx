@@ -8,6 +8,7 @@ import chatsgate.whatsappfx.core.model.WaMessage;
 import chatsgate.whatsappfx.wire.DaemonClient;
 import datapotter.arcadedbhelper.Upsert;
 
+import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
@@ -47,7 +48,8 @@ public final class Ingest {
         if (chat == null || msgId == null) return false;
         var known = existing(WaMessage.keyOf(account, chat, msgId));
         var offset = known == null ? null : known.joff();
-        var fresh = offset == null;
+        // only a group key was stored under this id, and here is the message itself: it is new, and belongs in the journal
+        var fresh = offset == null || !keyOnly(data) && wordless(known) && keyOnly(chat, offset);
         if (fresh) {
             try {
                 offset = journal.append(chat, DaemonClient.GSON.toJson(data));
@@ -58,6 +60,70 @@ public final class Ingest {
         }
         indexRowRetrying(data, offset);
         return fresh;
+    }
+
+    /**
+     * A group message that carries nothing but the sender's group key. WhatsApp sends the key with a person's first message after it
+     * changed, and whatsmeow reports the two as two messages with the same id, the key first.
+     */
+    public static boolean keyOnly(JsonObject data) {
+        if (!data.has("body") || !data.get("body").isJsonObject()) return false;
+        var body = data.getAsJsonObject("body");
+        return body.has("senderKeyDistributionMessage") && body.size() == (body.has("messageContextInfo") ? 2 : 1);
+    }
+
+    private boolean keyOnly(String chat, long offset) {
+        try {
+            var line = journal.lineAt(chat, offset);
+            return line != null && line.contains("senderKeyDistributionMessage") && keyOnly(DaemonClient.GSON.fromJson(line, JsonObject.class));
+        } catch (Exception e) {
+            Log.warn("journal line not read: " + e.getMessage());
+            return false;
+        }
+    }
+
+    private static boolean wordless(WaMessage m) {
+        return (m.text() == null || m.text().isBlank()) && m.mediaKind() == null;
+    }
+
+    /**
+     * For journals written before {@link #message} knew about keys (up to 0.3.11): the line at {@code offset} is only a key, while the
+     * index holds what the message said. Writes that into the journal, so a rebuild finds it. A file's own key is lost with the body.
+     * False when there is nothing to save, or the message has a line of its own.
+     */
+    public boolean rescue(JsonObject keyLine, long offset) {
+        var chat = str(keyLine, "chat");
+        var id = str(keyLine, "id");
+        if (chat == null || id == null) return false;
+        var row = existing(WaMessage.keyOf(account, chat, id));
+        if (row == null || wordless(row) || row.joff() == null || row.joff() != offset) return false;
+        var line = keyLine.deepCopy();
+        line.remove("body");
+        line.addProperty("type", row.type());
+        if (row.text() != null) {
+            line.addProperty("text", row.text());
+            if (row.mediaKind() == null) {
+                var body = new JsonObject();
+                body.addProperty("conversation", row.text());
+                line.add("body", body);
+            }
+        }
+        if (row.mediaKind() != null) {
+            var media = new JsonObject();
+            media.addProperty("kind", row.mediaKind());
+            media.addProperty("mimetype", row.mimetype());
+            if (row.filename() != null) media.addProperty("filename", row.filename());
+            if (row.size() != null) media.addProperty("size", row.size());
+            line.add("media", media);
+        }
+        line.addProperty("rescued", true);
+        try {
+            indexRowRetrying(line, journal.append(chat, DaemonClient.GSON.toJson(line)));
+            return true;
+        } catch (IOException e) {
+            Log.warn("message not saved into the journal: " + e.getMessage());
+            return false;
+        }
     }
 
     /** How often the index row is written before giving up: ArcadeDB's own transaction retries 3 times, which was not always enough. */
@@ -96,6 +162,8 @@ public final class Ingest {
         if (chat == null || msgId == null) return false;
         var media = data.has("media") && data.get("media").isJsonObject() ? data.getAsJsonObject("media") : null;
         var key = WaMessage.keyOf(account, chat, msgId);
+        // a key says nothing about a message already here: a rebuild must not empty it
+        if (keyOnly(data) && existing(key) != null) return true;
         // The same message arrives again on every reconnect that replays history. Writing the initial
         // attachment state unconditionally would walk a filed attachment back to unfetched and offer it
         // to the next backfill as work.

@@ -11,6 +11,9 @@ import (
 func (s *session) onEvent(raw any) {
 	switch e := raw.(type) {
 	case *events.Message:
+		if keyOnly(e.Message) {
+			return
+		}
 		emit("message", s.fromEvent("live", e))
 	case *events.HistorySync:
 		s.onHistory(e)

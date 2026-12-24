@@ -147,6 +147,7 @@ public final class Hub implements CallerGate.Env {
         if (stale > 0) Log.info(stale + " attachment(s) marked queued by a previous process reset to none");
         connector.start();
         health.start();
+        Thread.ofVirtual().name("wa-journal-rescue").start(() -> JournalRescue.once(this));
     }
 
     /** An imported archive: never linked, no connector, filled from a backup (see {@link AccountSpec}). */
