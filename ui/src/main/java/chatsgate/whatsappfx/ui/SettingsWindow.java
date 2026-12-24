@@ -48,6 +48,7 @@ public final class SettingsWindow {
         ATTACHMENTS("Attachments", "What was filed, and where"),
         GOOGLE("Google contacts", "Names from your address book"),
         CALLS("Calls and transcription", "Calls on this " + chatsgate.whatsappfx.wire.Os.DEVICE + ", transcription, keys"),
+        AI("AI replies", "Drafts with a key of your own"),
         NOTIFICATIONS("Notifications", "Cards, balloons, sounds, calls"),
         GENERAL("General", "Theme, start at logon, add a number"),
         ABOUT("About", "Version, updates, data, licences");
@@ -95,6 +96,12 @@ public final class SettingsWindow {
     public static void showNumber(Hub hub) {
         show(hub);
         OPEN.get(hub).choose(Section.NUMBER);
+    }
+
+    /** As {@link #show}, on the section where a key for AI replies is entered. */
+    public static void showAi(Hub hub) {
+        show(hub);
+        OPEN.get(hub).choose(Section.AI);
     }
 
     /** The one line that says how things stand, on top of the tray menu and in the chats window. */
@@ -195,6 +202,7 @@ public final class SettingsWindow {
             case ATTACHMENTS -> attachments(s, rows, list);
             case GOOGLE -> google(rows, list);
             case CALLS -> CallsSection.build(this, rows, list);
+            case AI -> AiSection.build(this, rows, list);
             case NOTIFICATIONS -> NotificationsSection.build(this, rows, list);
             case GENERAL -> general(s, rows, list);
             case ABOUT -> about(rows, list);

@@ -137,6 +137,18 @@ public final class Config {
     /** What an incoming call does: "ring" (card and ring), "card" (card only) or "none". A missed-call row still appears in the chat. */
     String callNotice = "ring";
 
+    /**
+     * AI replies (the pane at the right of a chat): who drafts ("groq", "openai", "gemini", "anthropic", "other"), the model per
+     * provider (absent: the provider's default), the address of "other", what every draft should keep to, and how many of the last
+     * messages go along. The keys are never here (core.ai.AiKeys). {@code aiAgreed}: whom the person has said yes to sending messages to.
+     */
+    String aiProvider = "groq";
+    java.util.Map<String, String> aiModels = new java.util.LinkedHashMap<>();
+    String aiAddress = "";
+    String aiInstruction = "";
+    int aiMessages = 20;
+    List<String> aiAgreed = new ArrayList<>();
+
     public static Config load() {
         var f = Paths2.configFile();
         try {
@@ -261,6 +273,30 @@ public final class Config {
     public synchronized void showKeys(boolean v) { showKeys = v; save(); }
     public boolean showMemory() { return showMemory; }
     public synchronized void showMemory(boolean v) { showMemory = v; save(); }
+
+    public String aiProvider() { return aiProvider == null ? "" : aiProvider.strip(); }
+    public synchronized void aiProvider(String id) { aiProvider = id; save(); }
+    /** The model chosen for this provider; blank is its default. */
+    public synchronized String aiModel(String provider) { return aiModels == null ? "" : aiModels.getOrDefault(provider, "").strip(); }
+    public synchronized void aiModel(String provider, String model) {
+        if (aiModels == null) aiModels = new java.util.LinkedHashMap<>();
+        if (model == null || model.isBlank()) aiModels.remove(provider); else aiModels.put(provider, model.strip());
+        save();
+    }
+    public String aiAddress() { return aiAddress == null ? "" : aiAddress.strip(); }
+    public synchronized void aiAddress(String v) { aiAddress = v == null ? "" : v.strip(); save(); }
+    public String aiInstruction() { return aiInstruction == null ? "" : aiInstruction.strip(); }
+    public synchronized void aiInstruction(String v) { aiInstruction = v == null ? "" : v.strip(); save(); }
+    /** 5 to 50. */
+    public int aiMessages() { return Math.clamp(aiMessages, 5, 50); }
+    public synchronized void aiMessages(int n) { aiMessages = Math.clamp(n, 5, 50); save(); }
+    public synchronized boolean aiAgreed(String to) { return aiAgreed != null && aiAgreed.contains(to); }
+    public synchronized void aiAgreed(String to, boolean yes) {
+        if (aiAgreed == null) aiAgreed = new ArrayList<>();
+        aiAgreed.remove(to);
+        if (yes) aiAgreed.add(to);
+        save();
+    }
 
     /** The parts of a notice: "cards", "balloons", "sounds". */
     public static final java.util.List<String> NOTIFY_PARTS = java.util.List.of("cards", "balloons", "sounds");
