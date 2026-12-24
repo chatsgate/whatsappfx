@@ -56,6 +56,8 @@ public final class Hub implements CallerGate.Env {
     public final Jobs jobs;
     /** WhatsApp lists and Business labels. */
     public final ChatLists lists;
+    /** Private notes on people, on this computer only. */
+    public final ContactNotes notes;
     public final MediaWorker media;
 
     /** Told about every call event after it is recorded; the tray sets it to raise a notification. */
@@ -126,6 +128,7 @@ public final class Hub implements CallerGate.Env {
         this.health = new ConnectorHealth(connector, this::healthChanged, () -> connectedAt = 0, ConnectorHealth.ANSWER_S, ConnectorHealth.STALL_S);
         this.jobs = new Jobs(index.db(), account);
         this.lists = new ChatLists(chatsgate.whatsappfx.wire.Paths2.account(account).resolve("lists.json"));
+        this.notes = new ContactNotes(chatsgate.whatsappfx.wire.Paths2.account(account).resolve("contact-notes.json"));
         this.media = new MediaWorker(this);
     }
 

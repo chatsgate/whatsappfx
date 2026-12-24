@@ -39,7 +39,7 @@ func (m msgRef) jids() (chat, sender types.JID, err error) {
 var needsLogin = map[string]bool{
 	"groups": true, "contacts": true, "history.request": true, "media.download": true,
 	"media.retry": true, "react": true, "chat.pin": true, "chat.mark": true, "appstate.resync": true, "list.set": true, "star": true, "send.text": true, "send.media": true, "reply": true,
-	"resolve": true, "contact.info": true, "group.info": true, "group.members": true, "profile.picture": true, "call.reject": true, "edit": true, "delete": true, "forward": true,
+	"resolve": true, "contact.info": true, "contact.save": true, "group.info": true, "group.members": true, "profile.picture": true, "call.reject": true, "edit": true, "delete": true, "forward": true,
 	"call.accept": true, "call.place": true, "call.hangup": true, "call.mute": true,
 }
 
@@ -78,6 +78,8 @@ func (s *session) handle(r request) {
 		err = s.groupMembers(r)
 	case "contact.info":
 		err = s.contactInfo(r)
+	case "contact.save":
+		err = s.contactSave(r)
 	case "profile.picture":
 		err = s.profilePicture(r)
 	case "contacts":

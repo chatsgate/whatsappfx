@@ -1,24 +1,30 @@
 package chatsgate.whatsappfx.ui.chat;
 
 import chatsgate.whatsappfx.core.Log;
+import chatsgate.whatsappfx.daemon.Contacts;
 import chatsgate.whatsappfx.ui.theme.Theme;
 import com.google.gson.JsonObject;
+import javafx.animation.PauseTransition;
 import javafx.application.Platform;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
+import javafx.scene.control.TextArea;
+import javafx.scene.control.TextField;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.layout.*;
 import javafx.stage.Stage;
+import javafx.util.Duration;
 
 import module java.base;
 
 /**
- * One person's card: picture, number, the names known and the about line, with copy and "message". It only shows what is
- * known: nothing is saved to any address book and nothing is sent. F2 copies the number, F3 everything, F4 opens the chat, Esc closes.
+ * One person's card: picture, number, the names known and the about line, with copy, "message", saving or renaming on the phone and
+ * a private note kept on this computer. F2 copies the number, F3 everything, F4 opens the chat, F5 saves or renames, F6 goes to the
+ * note, Esc closes (or leaves the name).
  */
 final class ContactCard {
 
@@ -27,6 +33,13 @@ final class ContactCard {
     final String jid, name, phone;
     final GridPane grid = new GridPane();
     final Label note = new Label("Asking WhatsApp …");
+    final Label title = new Label();
+    final TextField newName = new TextField();
+    final HBox naming = new HBox(8, newName, button("Save on the phone  Enter", this::save), button("Cancel  Esc", this::stopNaming));
+    final Button save = button("", this::startNaming);
+    final TextArea notes = new TextArea();
+    final PauseTransition typed = new PauseTransition(Duration.millis(800));
+    String kept = "";
     Map<String, String> facts;
 
     /** FX thread. {@code jid} is the person (never a group); {@code shownName} may be null. */
@@ -39,7 +52,7 @@ final class ContactCard {
         return jid.replaceFirst(":[0-9]+@", "@");
     }
 
-    private ContactCard(ChatWindow w, String of, String shownName) {
+    ContactCard(ChatWindow w, String of, String shownName) {
         window = w;
         jid = person(of);
         phone = jid.endsWith("@s.whatsapp.net") ? ChatData.digits(jid) : null;
@@ -47,7 +60,7 @@ final class ContactCard {
         name = known != null ? known : phone != null ? "+" + phone : "Unknown person";
         var avatar = new Avatar(96, w.data.pictures);
         avatar.set(name, jid, false);
-        var title = new Label(name);
+        title.setText(name);
         title.setStyle("-fx-font-size: 20px; -fx-font-weight: bold;");
         title.setWrapText(true);
         grid.setHgap(14);
@@ -55,19 +68,40 @@ final class ContactCard {
         note.setWrapText(true);
         facts = ContactFacts.of(phone, People.addressBook(jid), null);
         fill();
-        var buttons = new HBox(8, button("Copy number  F2", this::copyNumber), button("Copy all  F3", this::copyAll),
+        newName.setPromptText("First and last name");
+        newName.setOnAction(e -> save());
+        HBox.setHgrow(newName, Priority.ALWAYS);
+        stopNaming();
+        kept = w.hub.notes.of(addresses());
+        notes.setText(kept);
+        notes.setPromptText("Your own notes on this person. Nobody else sees them.");
+        notes.setWrapText(true);
+        notes.setPrefRowCount(4);
+        typed.setOnFinished(e -> keepNotes());
+        notes.textProperty().addListener((o, was, now) -> typed.playFromStart());
+        var notesTitle = new Label("Notes, only on this computer  F6");
+        notesTitle.setStyle("-fx-opacity: 0.7;");
+        var notesBox = new VBox(6, notesTitle, notes);
+        var buttons = new FlowPane(8, 8, save, button("Copy number  F2", this::copyNumber), button("Copy all  F3", this::copyAll),
                 button("Message  F4", this::message), button("Close  Esc", stage::close));
-        var root = new VBox(14, avatar, title, grid, note, buttons);
+        buttons.setAlignment(Pos.CENTER);
+        var root = new VBox(14, avatar, title, naming, grid, notesBox, note, buttons);
         root.setAlignment(Pos.TOP_CENTER);
+        root.setFocusTraversable(true);
+        stage.setOnShown(e -> root.requestFocus()); // not the note: a key pressed by habit would be written into it
         root.setPadding(new Insets(20));
         root.setStyle(Theme.css(w.hub.colour()));
-        var scene = new Scene(root, 480, 440);
+        var scene = new Scene(root, 520, 620);
         scene.addEventFilter(KeyEvent.KEY_PRESSED, this::key);
         stage.initOwner(w.stage);
         stage.setTitle("Contact info");
         stage.setScene(scene);
         chatsgate.whatsappfx.ui.Popups.closeWith(stage);
-        stage.setOnHidden(e -> stage.setScene(null));
+        stage.setOnHidden(e -> {
+            typed.stop();
+            keepNotes();
+            stage.setScene(null);
+        });
         ask();
     }
 
@@ -80,15 +114,88 @@ final class ContactCard {
     }
 
     private void key(KeyEvent e) {
-        if (e.getCode() == KeyCode.ESCAPE) stage.close();
+        if (e.getCode() == KeyCode.ESCAPE && naming.isVisible()) stopNaming();
+        else if (e.getCode() == KeyCode.ESCAPE) stage.close();
         else if (e.getCode() == KeyCode.F2) copyNumber();
         else if (e.getCode() == KeyCode.F3) copyAll();
         else if (e.getCode() == KeyCode.F4) message();
+        else if (e.getCode() == KeyCode.F5) startNaming();
+        else if (e.getCode() == KeyCode.F6) notes.requestFocus();
         else return;
         e.consume();
     }
 
+    /** Every address known for the person, the phone number first. */
+    private String[] addresses() {
+        var number = facts == null ? null : facts.get("Phone");
+        return new String[]{number != null && number.startsWith("+") ? number.substring(1) + "@s.whatsapp.net" : null, jid};
+    }
+
+    private void startNaming() {
+        if (window.hub.archive()) { note.setText("An imported archive is not linked to WhatsApp: nothing can be saved to a phone."); return; }
+        if (!facts.get("Phone").startsWith("+")) { note.setText("This person's number is not known, and WhatsApp saves contacts by number."); return; }
+        var now = facts.get(ContactFacts.SAVED);
+        newName.setText(now != null ? now : Objects.requireNonNullElse(facts.get(ContactFacts.OWN), ""));
+        naming.setVisible(true);
+        naming.setManaged(true);
+        newName.requestFocus();
+        newName.selectAll();
+    }
+
+    private void stopNaming() {
+        naming.setVisible(false);
+        naming.setManaged(false);
+    }
+
+    private void save() {
+        String clean;
+        try {
+            clean = Contacts.clean(newName.getText());
+        } catch (IllegalArgumentException e) {
+            note.setText(e.getMessage());
+            return;
+        }
+        note.setText("Saving on the phone …");
+        naming.setDisable(true);
+        var to = addresses();
+        window.data.io.submit(() -> {
+            String failed = null;
+            try {
+                Contacts.save(window.hub, to[0], clean);
+            } catch (Exception e) {
+                failed = e.getMessage();
+                Log.warn("contact not saved: " + failed);
+            }
+            var why = failed;
+            Platform.runLater(() -> {
+                naming.setDisable(false);
+                if (why != null) { note.setText("Not saved: " + why); return; }
+                People.saved(clean, to);
+                facts.put(ContactFacts.SAVED, clean);
+                fill();
+                stopNaming();
+                var google = People.addressBook(to[0], jid);
+                title.setText(google != null ? google : clean);
+                note.setText(google != null && !google.equals(clean) ? "Saved on the phone. Shown here is still the name in your Google contacts, which goes first."
+                        : "Saved. The phone and your other linked devices get the name too.");
+            });
+        });
+    }
+
+    private void keepNotes() {
+        var now = notes.getText() == null ? "" : notes.getText().strip();
+        if (now.equals(kept)) return;
+        try {
+            window.hub.notes.set(now, addresses());
+            kept = now;
+        } catch (IOException e) {
+            Log.warn("note on a contact not kept: " + e.getMessage());
+            note.setText("The note could not be kept: " + e.getMessage());
+        }
+    }
+
     private void fill() {
+        save.setText((facts.get(ContactFacts.SAVED) == null ? "Save contact" : "Rename") + "  F5");
         grid.getChildren().clear();
         var row = 0;
         for (var f : facts.entrySet()) {
@@ -118,6 +225,12 @@ final class ContactCard {
             Platform.runLater(() -> {
                 facts = ContactFacts.of(phone, People.addressBook(jid, got == null ? null : chatsgate.whatsappfx.core.Json.str(got, "phone")), got);
                 fill();
+                var there = window.hub.notes.of(addresses()); // now that the number is known, a note filed under it
+                if (!there.isEmpty() && !there.equals(kept)) {
+                    var typing = notes.getText().strip();
+                    kept = there;
+                    notes.setText(typing.isEmpty() ? there : there + "\n" + typing);
+                }
                 note.setText(why == null ? "" : "WhatsApp could not be asked (" + why + "). Shown is what is already known here.");
             });
         });

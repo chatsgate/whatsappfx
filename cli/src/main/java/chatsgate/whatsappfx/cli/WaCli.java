@@ -113,6 +113,7 @@ import static chatsgate.whatsappfx.cli.Out.emit;
                 "  call-place  --chat <jid>                        voice-calls a one-to-one chat (a send)",
                 "  call-mute   --chat <jid> --id <callId> [--off]  call-hangup --chat <jid> --id <callId>",
                 "  call-audio list | delete ...                    the recordings (transcripts are kept)",
+                "  contact-save --chat <jid> --name <name>         save or rename a person on the phone (a write)",
                 "  group-info --chat <jid>                         the members of a group and who is an admin",
                 "  group-add --chat <jid> <number>...              add people (a write: SEND approval, a notice)",
                 "  group-remove --chat <jid> <memberjid>...        remove people (a write: SEND approval, a notice)",
@@ -727,6 +728,13 @@ public final class WaCli {
     @Command(name = "group-info", description = "Who is in a group: its name, its members (name, number, admin or not) and whether this number is an admin. Reading it needs the READ approval of that group.")
     int groupInfo(@Option(names = "--chat", required = true, paramLabel = "<jid>", description = "the group's JID (ends in @g.us)") String chat) throws Exception {
         emit(call("group.info", args("chat", chat)), true);
+        return 0;
+    }
+
+    @Command(name = "contact-save", description = "Save a person as a contact, or give them another name: written to the phone and its address book, as WhatsApp's own apps do. Needs the SEND approval for that chat; raises a notice.")
+    int contactSave(@Option(names = "--chat", required = true, paramLabel = "<jid>", description = "the person's JID") String chat,
+                    @Option(names = "--name", required = true, paramLabel = "<name>", description = "the name to save") String name) throws Exception {
+        emit(call("contact.save", args("chat", chat, "name", name)), true);
         return 0;
     }
 

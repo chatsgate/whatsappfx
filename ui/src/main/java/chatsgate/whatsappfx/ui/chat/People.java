@@ -69,6 +69,11 @@ final class People {
         return null;
     }
 
+    /** Saved or renamed here: known at once, under every address of the person. */
+    static void saved(String name, String... jids) {
+        for (var j : jids) if (j != null) names.put(digits(j), name);
+    }
+
     /** A group's subject if it has been asked for; null before that. */
     static String group(String jid) {
         var n = groups.get(jid);

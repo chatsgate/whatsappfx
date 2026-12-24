@@ -189,6 +189,9 @@ public final class Verbs {
             args.put("numbers", strings(b, "numbers"));
             return connector(hub, "group.members", args);
         });
+        // Written to the phone's address book: a change like the others, said in a notice.
+        gated(app, "contact.save", (hub, b) -> Need.change(require(b, "chat"), true),
+                (hub, b) -> Map.of("saved", Contacts.save(hub, require(b, "chat"), require(b, "name"))));
         gated(app, "draft", (hub, b) -> {
             var own = hub.ownChat();
             if (own == null) throw new IllegalStateException("this PC is not linked to a number yet");
@@ -376,6 +379,7 @@ public final class Verbs {
             case "call.place" -> "placed a call to";
             case "call.accept" -> "answered a call from";
             case "group.members" -> "add".equals(Json.str(body, "action")) ? "added people to the group" : "removed people from the group";
+            case "contact.save" -> "saved as a contact:";
             case "forward" -> "forwarded " + ids(body).size() + (ids(body).size() == 1 ? " message to" : " messages to");
             default -> "sent a message to";
         };

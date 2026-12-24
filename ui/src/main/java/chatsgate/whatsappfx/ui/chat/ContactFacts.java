@@ -8,6 +8,8 @@ import module java.base;
 /** The lines of a contact card: a label and a value for everything known, and nothing for what is not. */
 final class ContactFacts {
 
+    static final String SAVED = "Saved in WhatsApp as", OWN = "Their own name";
+
     private ContactFacts() {}
 
     static Map<String, String> of(String phone, String addressBook, JsonObject info) {
@@ -15,8 +17,8 @@ final class ContactFacts {
         var number = phone != null ? phone : Json.str(info, "phone");
         out.put("Phone", number == null ? "not shared with you" : "+" + number);
         put(out, "In your Google contacts", addressBook);
-        put(out, "Saved in WhatsApp as", Json.str(info, "fullName"));
-        put(out, "Their own name", Json.str(info, "pushName"));
+        put(out, SAVED, Json.str(info, "fullName"));
+        put(out, OWN, Json.str(info, "pushName"));
         var business = Json.str(info, "verifiedName");
         put(out, "Business", business == null || business.isBlank() ? Json.str(info, "businessName") : business);
         put(out, "About", Json.str(info, "about"));
