@@ -449,7 +449,7 @@ public final class ChatWindow {
         else if ((c == KeyCode.UP || c == KeyCode.DOWN) && search.isFocused()) list.move(c == KeyCode.UP ? -1 : 1);
         else if (c == KeyCode.RIGHT && search.isFocused() && search.getText().isEmpty()) ChatActions.menuOfSelected(this);
         else if (c == KeyCode.LEFT && search.isFocused() && search.getText().isEmpty()) FilterMenu.show(this, frame.root.lookup("#more-filters"));
-        else if (c == KeyCode.PAGE_UP || c == KeyCode.PAGE_DOWN) Flows.page(pane.view, c == KeyCode.PAGE_UP ? -1 : 1);
+        else if (c == KeyCode.PAGE_UP || c == KeyCode.PAGE_DOWN) { pane.end.look(); Flows.page(pane.view, c == KeyCode.PAGE_UP ? -1 : 1); }
         else return;
         e.consume();
     }

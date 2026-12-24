@@ -73,11 +73,8 @@ final class AiPane {
         if (open()) close();
         else if (chat.jid == null) w.status.setText("Open a chat first.");
         else {
-            var atEnd = Flows.lastVisible(chat.view) >= chat.items.size() - 1;
             v.node.setVisible(true);
             refresh();
-            // the chat is narrower now and its messages taller: the last one stays in view
-            if (atEnd && !chat.items.isEmpty()) Platform.runLater(() -> chat.view.scrollTo(chat.items.size() - 1));
             (v.setupBox.isVisible() ? v.settings : v.write.isSelected() ? v.prompt : v.go).requestFocus();
         }
     }

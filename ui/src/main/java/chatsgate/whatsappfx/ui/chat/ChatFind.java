@@ -196,6 +196,7 @@ final class ChatFind {
 
     private void show(String id, int row) {
         current = id;
+        pane.end.look();
         pane.view.scrollTo(Math.max(0, row - 2));
         Platform.runLater(() -> pane.view.scrollTo(Math.max(0, row - 2)));
         pane.view.refresh();

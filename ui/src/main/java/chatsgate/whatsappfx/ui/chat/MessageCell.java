@@ -157,7 +157,7 @@ final class MessageCell extends ListCell<Msg> {
         var m = getItem();
         if (m == null || m.quoteId() == null) return;
         var i = Albums.rowOf(pane.items, m.quoteId());
-        if (i >= 0) pane.view.scrollTo(Math.max(0, i - 1));
+        if (i >= 0) { pane.end.look(); pane.view.scrollTo(Math.max(0, i - 1)); }
     }
 
     static void show(javafx.scene.Node n, boolean on) {

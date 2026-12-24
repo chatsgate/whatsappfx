@@ -79,6 +79,7 @@ final class MsgKeys {
         if (pane.items.isEmpty()) return;
         var at = Math.clamp(i, 0, pane.items.size() - 1);
         pane.view.getSelectionModel().select(at);
+        pane.end.look();
         Flows.reveal(pane.view, at);
     }
 

@@ -55,7 +55,7 @@ final class AiAnswer {
             case 401 -> wrongKey;
             case 403 -> who + " does not allow this with your key. Check the key and the model in Settings, AI replies.";
             case 402, 429 -> noQuota;
-            case 400 -> b.contains("api_key_invalid") || b.contains("api key not valid") ? wrongKey : b.contains("credit balance") || b.contains("quota") ? noQuota
+            case 400 -> b.contains("api_key_invalid") || b.contains("api key not valid") || b.contains("valid api key") ? wrongKey : b.contains("credit balance") || b.contains("quota") ? noQuota
                     : who + " did not accept the request. Check the model (" + t.model() + ") in Settings, AI replies.";
             case 404 -> who + " does not know the model " + t.model() + ". Check it in Settings, AI replies" + (t.provider() == AiProvider.OTHER ? ", and the address." : ".");
             case 413 -> "The messages are too long for " + who + ". Send fewer of them.";

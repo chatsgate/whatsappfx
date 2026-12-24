@@ -150,7 +150,7 @@ final class ShowPictures {
             var atEnd = Flows.lastVisible(pane.view) >= items.size() - 1;
             members.set(k, m.copy().pic(p));
             items.set(i, row.album().isEmpty() ? members.getFirst() : row.copy().album(members).pic(members.getFirst().pic()));
-            if (atEnd) pane.view.scrollTo(items.size() - 1);
+            if (atEnd) pane.end.hold();
             return;
         }
     }

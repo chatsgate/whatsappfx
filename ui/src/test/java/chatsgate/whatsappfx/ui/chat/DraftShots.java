@@ -30,8 +30,23 @@ public final class DraftShots {
         for (var i = 0; i < 3; i++) ChatShots.settle(h);
         var last = fx(() -> Flows.lastVisible(w(h).pane.view) + " of " + (w(h).pane.items.size() - 1) + ", cut by " + Math.round(cut(w(h).pane.view)));
         check(failed, "the newest message is still in view while writing: " + last, fx(() -> Flows.lastVisible(w(h).pane.view) == w(h).pane.items.size() - 1 && cut(w(h).pane.view) < 2));
+        // whatever takes room or makes messages taller, the newest one stays whole in view
+        fx(() -> { w(h).pane.compose.clear(); w(h).pane.showContext("Replying to somebody"); return null; });
+        end(h, failed, "a bar came");
+        fx(() -> { w(h).ai.toggle(); return null; });
+        end(h, failed, "the AI pane opened");
+        fx(() -> { w(h).stage.setHeight(480); w(h).pane.view.setStyle("-fx-font-size: 22px;"); return null; });
+        end(h, failed, "the window got lower and the messages taller");
+        // but not for somebody who scrolled up
+        fx(() -> { w(h).pane.end.look(); w(h).pane.view.scrollTo(40); return null; });
+        ChatShots.settle(h);
+        fx(() -> { w(h).pane.showContext(null); return null; });
+        for (var i = 0; i < 3; i++) ChatShots.settle(h);
+        check(failed, "somebody reading further up is left there: row " + fx(() -> Flows.firstVisible(w(h).pane.view)), fx(() -> Flows.firstVisible(w(h).pane.view)) == 40);
+        fx(() -> { w(h).ai.close(); w(h).stage.setHeight(640); w(h).pane.view.setStyle(""); return null; });
+        ChatShots.settle(h);
         // scrolling up near the top brings the page before, and what was on screen stays
-        fx(() -> { w(h).pane.compose.clear(); w(h).pane.view.scrollTo(2); return null; });
+        fx(() -> { w(h).pane.end.look(); w(h).pane.view.scrollTo(2); return null; });
         ChatShots.settle(h);
         var before = fx(() -> w(h).pane.items.size());
         var top = fx(() -> w(h).pane.items.get(Flows.firstVisible(w(h).pane.view)).id());
@@ -65,6 +80,12 @@ public final class DraftShots {
         check(failed, "both messages in the open chat: " + texts, texts.contains("Hello") && texts.contains("And hello from the hidden address"));
         check(failed, "what was being written is untouched: " + fx(() -> w(h).pane.compose.outgoing()), "writing to Ben".equals(fx(() -> w(h).pane.compose.outgoing())));
         fx(() -> { w(h).pane.compose.clear(); return null; });
+    }
+
+    static void end(Hub h, List<String> failed, String when) throws Exception {
+        for (var i = 0; i < 4; i++) ChatShots.settle(h);
+        var cut = fx(() -> Flows.lastVisible(w(h).pane.view) == w(h).pane.items.size() - 1 ? cut(w(h).pane.view) : 999.0);
+        check(failed, "the newest message is whole in view when " + when + ": cut by " + Math.round(cut), cut < 2);
     }
 
     /** How much of the last row is under the lower edge. */

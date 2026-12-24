@@ -21,6 +21,8 @@ final class MessagePane {
     final ChatData data;
     final ObservableList<Msg> items = FXCollections.observableArrayList();
     final ListView<Msg> view = new ListView<>(items);
+    /** Keeps the newest message in view until the person scrolls away. */
+    final EndHold end = new EndHold(view);
     /** Behind the messages and the write box: the wallpaper (drawn in code, no CSS on it, so the background set here holds). */
     final VBox wall = new VBox();
     /** The messages from the keyboard, and ticking them to forward (PRP 001A); its bar takes the write box's place. */
@@ -224,8 +226,7 @@ final class MessagePane {
             Platform.runLater(() -> {
                 if (!shows(forJid)) return;
                 items.setAll(Times.layout(page));
-                // again once the cells have their real heights (a picture is taller than the first guess)
-                if (!items.isEmpty()) { view.scrollTo(items.size() - 1); Platform.runLater(() -> view.scrollTo(items.size() - 1)); }
+                end.hold();
             });
         });
     }
@@ -256,7 +257,7 @@ final class MessagePane {
                 if (laid.equals(items)) return;
                 var atEnd = Flows.lastVisible(view) >= items.size() - 1;
                 Sync.to(items, laid, Msg::equals);
-                if (atEnd) view.scrollTo(items.size() - 1);
+                if (atEnd) end.hold();
             });
         });
     }
@@ -296,6 +297,7 @@ final class MessagePane {
                 var kept = stay && top < items.size() ? items.get(top).id() : oldestId;
                 var above = stay ? Flows.firstOffset(view) : 0;
                 items.setAll(Times.layout(all));
+                end.look();
                 view.scrollTo(Math.max(0, Albums.rowOf(items, kept)));
                 if (above != 0) Platform.runLater(() -> Flows.pixels(view, -above));
                 say.accept(page.size() + " older messages");
@@ -309,7 +311,7 @@ final class MessagePane {
         var last = items.isEmpty() ? null : items.get(items.size() - 1);
         var day = last == null || !Times.date(last.ts()).equals(Times.date(now)) ? Times.day(now) : null;
         items.add(new Msg().fromMe(true).ts(now).text(text).day(day).first(day != null || last == null || !last.fromMe()));
-        view.scrollTo(items.size() - 1);
+        end.hold();
     }
 
     /** null hides it. */
