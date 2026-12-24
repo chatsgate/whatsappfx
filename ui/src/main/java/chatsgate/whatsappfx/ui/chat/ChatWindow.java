@@ -44,6 +44,8 @@ public final class ChatWindow {
     final MessagePane pane;
     /** The microphone of the pill: WhatsApp's voice message (PRP 0017). */
     final VoiceMessage voice;
+    /** The AI's drafts at the right of the chat, closed until asked for (PRP 002K). */
+    final AiPane ai;
     final TextField search = new TextField();
     final Label status = new Label();
     final BottomBar bottom;
@@ -114,6 +116,7 @@ public final class ChatWindow {
         list = new ChatList(data);
         pane = new MessagePane(data);
         voice = new VoiceMessage(this);
+        ai = new AiPane(this);
         search.setPromptText("Search or start a new chat");
         search.textProperty().addListener((o, was, now) -> list.filter(now));
         list.view.getSelectionModel().selectedItemProperty().addListener((o, was, now) -> {
@@ -166,7 +169,9 @@ public final class ChatWindow {
         pane.node.setOnDragDropped(e -> { var got = pane.jid == null ? java.util.List.<java.nio.file.Path>of() : Attach.from(e.getDragboard()); attach(got); e.setDropCompleted(!got.isEmpty()); e.consume(); });
         var more = Icons.button("more", 22, "ink-muted", "Menu");
         more.setOnMouseClicked(e -> chatMenu(more));
-        pane.tools.getChildren().add(more);
+        var draft = Icons.button("draft", 22, "ink-muted", "AI reply: a draft with your own key, which you read and send");
+        draft.setOnMouseClicked(e -> ai.toggle());
+        pane.tools.getChildren().addAll(draft, more);
         status.getStyleClass().add("status-line");
         status.visibleProperty().bind(status.textProperty().isNotEmpty());
         status.managedProperty().bind(status.visibleProperty());
@@ -176,7 +181,7 @@ public final class ChatWindow {
                 + (pane.compose.dictates() ? " In the write box F3 dictates (again: pause, resume), Esc stops it, Shift+F7 checks spelling; Ctrl+B, Ctrl+I mark bold and italic." : "")));
         bottom = new BottomBar(keys.bar, status);
         bottom.show(hub.config.showKeys(), hub.config.showMemory());
-        frame = new ChatFrame(stage, icon(), title(), side, pane.node, bottom, settingsIcon);
+        frame = new ChatFrame(stage, icon(), title(), side, ai.dock, bottom, settingsIcon);
         frame.thickness(Theme.frameThickness());
 
         var scene = new Scene(frame.root, 1100, 740);
@@ -205,6 +210,7 @@ public final class ChatWindow {
         if (pane.compose.busy()) pane.compose.stop();
         if (editing != null) pane.compose.clear();
         cancelContext();
+        ai.leave();
         Drafts.keep(hub.account, pane.jid, pane.compose.outgoing().isEmpty() ? null : pane.compose.draft(), pane.attach.files);
         pane.compose.clear();
         pane.attach.clear();
@@ -214,6 +220,7 @@ public final class ChatWindow {
     String offered, offeredTo;
 
     void unstash() {
+        ai.enter();
         var d = Drafts.take(hub.account, pane.jids);
         if (offered != null && pane.shows(offeredTo)) {
             pane.compose.set(offered);
@@ -337,7 +344,10 @@ public final class ChatWindow {
         var info = new MenuItem(pane.group ? "Group info" : "Contact info");
         info.setOnAction(e -> contactInfo());
         info.setDisable(pane.jid == null);
-        m.getItems().addAll(info, older, refresh, official, pictures, always);
+        var reply = new MenuItem(ai.open() ? "Close the AI reply" : "AI reply…");
+        reply.setOnAction(e -> ai.toggle());
+        reply.setDisable(pane.jid == null);
+        m.getItems().addAll(info, reply, older, refresh, official, pictures, always);
         var row = list.selected();
         if (row != null && row.is(pane.jid)) m.getItems().addAll(0, ChatActions.items(this, row));
         var b = at.localToScreen(at.getBoundsInLocal());
@@ -413,6 +423,7 @@ public final class ChatWindow {
 
     void keys(KeyEvent e) {
         var c = e.getCode();
+        if (ai.focused()) return; // the AI pane's own keys: Tab, Enter, typing
         // Ctrl+V (Cmd+V on a Mac) or Shift+Insert with files or a picture on the clipboard: they become an attachment, not text
         if (pane.jid != null && ((c == KeyCode.V && e.isShortcutDown()) || (c == KeyCode.INSERT && e.isShiftDown()))) {
             var got = Attach.from(javafx.scene.input.Clipboard.getSystemClipboard());
@@ -541,17 +552,21 @@ public final class ChatWindow {
             write("editing", () -> data.edit(jid, id, text), () -> pane.load(jid));
             return;
         }
+        pane.compose.clear();
+        sendText(jid, text, () -> giveBack(jid, draft));
+    }
+
+    /** The text to the chat, as a reply when one is under way; {@code back} gives it back to where it was written when it did not go. */
+    void sendText(String jid, String text, Runnable back) {
         if (replyTo != null) {
             var id = replyTo.id();
             cancelContext();
-            pane.compose.clear();
             pane.pending(text);
-            write("replying", () -> { try { data.reply(jid, id, text); } catch (Exception e) { Platform.runLater(() -> giveBack(jid, draft)); throw e; } }, null);
+            write("replying", () -> { try { data.reply(jid, id, text); } catch (Exception e) { Platform.runLater(back); throw e; } }, null);
             CompletableFuture.delayedExecutor(1500, TimeUnit.MILLISECONDS)
                     .execute(() -> Platform.runLater(() -> { if (OPEN.get(hub) == this) pane.newer(); }));
             return;
         }
-        pane.compose.clear();
         pane.pending(text);
         status.setText("sending…");
         data.io.submit(() -> {
@@ -566,7 +581,7 @@ public final class ChatWindow {
             var err = result;
             Platform.runLater(() -> {
                 status.setText(err == null ? "sent" : "NOT sent (" + err + "): the text is back in the box");
-                if (err != null) giveBack(jid, draft);
+                if (err != null) back.run();
             });
             // the connector echoes the sent message into the index a moment later
             CompletableFuture.delayedExecutor(1500, TimeUnit.MILLISECONDS)
@@ -665,6 +680,8 @@ public final class ChatWindow {
     }
 
     void escape() {
+        if (ai.escape()) return;
+
         if (voice.active()) { voice.cancel(); return; }
         if (pane.emoji.isOpen()) { pane.toggleEmoji(); return; }
         if (pane.find.open()) { pane.find.close(); return; }

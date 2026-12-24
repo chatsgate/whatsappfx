@@ -256,3 +256,26 @@
 .find .fb { -fx-padding: 4 10 4 10; -fx-min-height: 30; -fx-cursor: hand; }
 .find .find-count { -fx-font-size: 12.5px; }
 .bubble.found { -fx-border-color: -wa-accent; -fx-border-width: 2; -fx-border-radius: 8; }
+
+/* the AI pane at the right of a chat (PRP 002K) */
+.ai-pane, .ai-pane > .viewport { -fx-background-color: -wa-chat-top; -fx-background-insets: 0; -fx-padding: 0; }
+.ai-pane { -fx-border-color: transparent transparent transparent -wa-line; -fx-border-width: 0 0 0 1; }
+.ai-pane .scroll-bar .thumb { -fx-background-color: -wa-scroll; -fx-background-radius: 4; }
+.ai-pane .scroll-bar, .ai-pane .scroll-bar .track { -fx-background-color: transparent; }
+.ai-inside { -fx-padding: 12 16 14 16; }
+.ai-title { -fx-font-size: 16px; -fx-font-weight: bold; }
+.ai-hint { -fx-text-fill: -wa-muted; -fx-font-size: 12.5px; }
+.ai-said, .ai-ask { -fx-text-fill: -wa-text; -fx-font-size: 13.5px; }
+.ai-box { -fx-background-color: -wa-hover; -fx-background-radius: 10; -fx-border-color: -wa-accent; -fx-border-radius: 10; -fx-padding: 12; }
+.ai-text { -fx-background-color: -wa-line, -wa-input; -fx-background-insets: 0, 1; -fx-background-radius: 8, 7; }
+.ai-text .content { -fx-background-color: transparent; }
+.ai-text:focused { -fx-border-width: 0; -fx-background-color: -wa-accent, -wa-input; -fx-background-insets: 0, 2; }
+.ai-mode, .ai-main, .ai-plain, .ai-quiet { -fx-font-size: 13px; -fx-cursor: hand; -fx-background-radius: 15; -fx-padding: 6 14 6 14; -fx-text-fill: -wa-text; -fx-border-color: transparent; -fx-border-radius: 15; -fx-border-width: 2; -fx-background-insets: 0; }
+.ai-mode, .ai-plain { -fx-background-color: -wa-chip; }
+.ai-mode:selected { -fx-background-color: -wa-chip-on; -fx-text-fill: -wa-chip-on-text; -fx-font-weight: bold; }
+.ai-main { -fx-background-color: linear-gradient(to bottom, -wa-accent-top, -wa-accent); -fx-text-fill: -wa-on-accent; -fx-font-weight: bold; }
+.ai-quiet { -fx-background-color: transparent; -fx-padding: 3 9 3 9; -fx-font-size: 15px; }
+.ai-plain:hover, .ai-quiet:hover { -fx-background-color: -wa-hover; }
+.ai-mode:focused, .ai-plain:focused, .ai-quiet:focused { -fx-border-color: -wa-accent; }
+.ai-main:focused { -fx-border-color: -wa-text; }
+.ai-main:disabled, .ai-plain:disabled { -fx-opacity: 0.45; }
