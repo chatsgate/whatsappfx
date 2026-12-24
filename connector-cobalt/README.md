@@ -1,0 +1,7 @@
+# A connector in Java, on Cobalt (experiment, not used by the app)
+
+It reads the same commands and writes the same lines as the Go connector in `connector/`, so that one can take the other's place. Nothing starts it and no release carries it. It needs a patched build of Cobalt that is not published.
+
+- `src/main/resources/.../messages.desc`: WhatsApp's description of its messages, taken from the generated code of whatsmeow (MPL-2.0). With it `message.body` is the same JSON as the Go connector's.
+- Tests (`TryBoth`, `TryRestart`) run both connectors against a small invented WhatsApp on this PC, with invented people, and compare their lines.
+- Done: linking by code, messages (private, group), text, reply, reaction, edit, delete, receipts, groups and members, contacts, pins, read marks, stars, lists, contact names. Missing: media, forward, history, linking by phone number, profile pictures, logout, calls.
