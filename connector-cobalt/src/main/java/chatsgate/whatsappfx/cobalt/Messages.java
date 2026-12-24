@@ -53,6 +53,7 @@ final class Messages {
         return "";
     }
 
+    /** The kind of its attachment, or null. */
     static String kindOf(JsonObject message) {
         return MEDIA.stream().filter(kind -> child(message, kind + "Message") != null).findFirst().orElse(null);
     }

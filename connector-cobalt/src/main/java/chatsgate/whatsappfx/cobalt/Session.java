@@ -25,6 +25,8 @@ final class Session {
     record Wishes(String name, boolean allHistory, int days, int quotaMb) {}
 
     private final Wishes wishes;
+    final Path spool;
+    final Media media;
 
     final LinkedWhatsAppStoreFactory stores;
     final Path idFile;
@@ -40,8 +42,10 @@ final class Session {
     private volatile Ending ending;
     private volatile CompletableFuture<String> code;
 
-    Session(Path folder, byte[] key, Wishes wishes) throws IOException {
+    Session(Path folder, Path spool, byte[] key, Wishes wishes) throws IOException {
         this.wishes = wishes;
+        this.spool = spool;
+        this.media = new Media(this, spool);
         Files.createDirectories(folder);
         stores = key == null ? LinkedWhatsAppStoreFactory.persistent(folder) : LinkedWhatsAppStoreFactory.persistent(folder, key);
         idFile = folder.resolve("account-id.txt");
@@ -358,6 +362,7 @@ final class Session {
     private void stanza(Settings settings, Stanza stanza) {
         if (stanza.hasDescription("failure") || stanza.hasDescription("stream:error")) ending = Ending.of(stanza);
         if (stanza.hasDescription("receipt")) settings.readElsewhere(stanza);
+        if (stanza.hasDescription("notification") && stanza.getAttributeAsString("type", "").equals("mediaretry")) media.answered(stanza);
         if (stanza.hasDescription("ack") && "message".equals(stanza.getAttributeAsString("class", ""))) {
             sentAt.computeIfAbsent(stanza.getAttributeAsString("id", ""), _ -> new CompletableFuture<>()).complete(stanza.getAttributeAsLong("t", 0L));
         } else if (stanza.hasDescription("ib")) {

@@ -4,23 +4,25 @@ import com.github.auties00.cobalt.wire.core.jid.Jid;
 import com.github.auties00.cobalt.wire.linked.message.LinkedMessageContainerSpec;
 import com.google.gson.*;
 
-import java.util.Set;
+import java.util.*;
 
-import static chatsgate.whatsappfx.cobalt.Messages.yes;
+import static chatsgate.whatsappfx.cobalt.Messages.*;
 
 /** The commands of the contract (commands.go), as far as they are done. */
 final class Commands {
     private static final Set<String> NEEDS_LOGIN = Set.of("send.text", "reply", "edit", "delete", "react", "groups", "group.info", "group.members", "contacts", "resolve", "contact.info",
-            "chat.pin", "chat.mark", "star", "list.set", "contact.save", "appstate.resync", "history.request");
+            "chat.pin", "chat.mark", "star", "list.set", "contact.save", "appstate.resync", "history.request", "media.download", "media.retry", "send.media", "forward", "profile.picture");
 
     private final Session session;
     private final People people;
     private final Settings settings;
+    private final Pictures pictures;
 
     Commands(Session session) {
         this.session = session;
         this.people = new People(session);
         this.settings = new Settings(session);
+        this.pictures = new Pictures(session, session.spool);
     }
 
     void handle(String id, String cmd, JsonObject args) {
@@ -64,6 +66,30 @@ final class Commands {
             case "appstate.resync" -> settings.resync();
             case "contact.save" -> settings.contact(args);
             case "history.request" -> new History(session).request(args);
+            case "media.download" -> session.media.download(args);
+            case "media.retry" -> session.media.again(args);
+            case "profile.picture" -> pictures.get(args);
+            case "send.media" -> {
+                var file = new Attachment(args, text(args, "quoteId").isEmpty() ? null : quote(args));
+                session.media.upload(file.message, file.holder(), file.file);
+                var answer = sent(args, "media", file.message, file.file.toString());
+                answer.addProperty("kind", file.kind);
+                answer.addProperty("mimetype", file.mimetype);
+                if (!text(args, "quoteId").isEmpty()) answer.addProperty("quoted", text(args, "quoteId"));
+                yield answer;
+            }
+            case "forward" -> {
+                var on = new Forward(Objects.requireNonNull(child(args, "body"), "body is required"), yes(args, "fromMe"));
+                var file = text(args, "path");
+                if (!file.isEmpty()) {
+                    on.anew();
+                    session.media.upload(on.message, on.kind, java.nio.file.Path.of(file));
+                }
+                var answer = sent(args, Messages.kindOf(on.message) == null ? "text" : "media", on.message, file.isEmpty() ? text(args, "local") : file);
+                answer.addProperty("kind", on.kind);
+                answer.addProperty("uploaded", !file.isEmpty());
+                yield answer;
+            }
             default -> throw new IllegalArgumentException("unknown command: " + cmd);
         };
     }
@@ -88,8 +114,13 @@ final class Commands {
     static JsonObject quote(JsonObject args) {
         var quote = Out.of("stanzaID", need(args, "quoteId"));
         if (!Messages.text(args, "quoteSender").isEmpty()) quote.addProperty("participant", Jid.of(args.get("quoteSender").getAsString()).toUserJid().toString());
-        var body = Messages.child(args, "quoteBody");
-        if (body != null) quote.add("quotedMessage", body);
+        var body = child(args, "quoteBody");
+        if (body != null) try {
+            Body.write(body);
+            quote.add("quotedMessage", body);
+        } catch (RuntimeException unusable) {
+            Out.log("quote: quoted body unusable, sending without it: " + unusable.getMessage());
+        }
         return quote;
     }
 
@@ -101,7 +132,9 @@ final class Commands {
     }
 
     /** Sends a message and reports it as the app would hear of one sent on the phone: WhatsApp tells our other devices, never us. */
-    private JsonObject sent(JsonObject args, String type, JsonObject body) throws Exception {
+    private JsonObject sent(JsonObject args, String type, JsonObject body) throws Exception { return sent(args, type, body, ""); }
+
+    private JsonObject sent(JsonObject args, String type, JsonObject body, String file) throws Exception {
         var chat = Jid.of(need(args, "chat"));
         var client = session.linked();
         var store = session.store();
@@ -110,6 +143,7 @@ final class Commands {
         var ts = session.sentAt(id);
         var payload = Messages.payload("sent", chat, store.accountStore().jid().orElseThrow(), true, id, ts, store.accountStore().name().orElse(""), type, body);
         Messages.pns(store, payload, chat, null);
+        if (!file.isEmpty() && child(payload, "media") != null) child(payload, "media").addProperty("sentFrom", file);
         Out.event("message", payload);
         return Out.of("id", id, "ts", ts);
     }
