@@ -20,7 +20,7 @@ Many numbers, each in its own colour and its own window. A fraction of the memor
 - **The line of F-keys at the bottom is gone unless you want it.** The keys work as before. Settings, General: **F2** shows them, **F3** shows how much memory the app uses, with a click on it to free some. Both are also in the menu over the chat list.
 - **One person is one chat.** WhatsApp knows people by a phone number and by a hidden id, and a person could appear twice, with the history in one place and the reply in the other. Both are now one chat with one name; the saved name also shows in the call window and on recordings. Nothing stored is changed.
 - **Calls you place are in the chat** of the person called, answered or not, and you hear it ringing.
-- **Calls on a poor connection**: a lost bit of sound no longer holds up what follows, and speech that arrives late in a bunch is played instead of dropped. The log says where sound was lost.
+- **Calls on a poor connection**: a lost bit of sound no longer holds up what follows, and speech that arrives late in a bunch is played instead of dropped. On a busy computer the app no longer skips bits of what you say. The log says where sound was lost.
 - **What you were writing stays with its chat** when you open another one, files too.
 - **A received program never starts by a click.** Documents, pictures, sound and video open as before; anything else is shown in its folder.
 - **Scrolling**: a new message no longer redraws the whole list, and scrolling up brings the older messages by itself.

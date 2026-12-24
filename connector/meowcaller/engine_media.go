@@ -596,15 +596,9 @@ func (e *engine) runMedia(ctx context.Context, callID string, call *Call, callKe
 	frameInterval := time.Duration(FrameSamples) * time.Second / SampleRate
 	go func() {
 		silence := make([]float32, FrameSamples)
-		ticker := time.NewTicker(frameInterval)
-		defer ticker.Stop()
+		pace := newSendPace(frameInterval)
 		var txCount uint64
-		for {
-			select {
-			case <-ctx.Done():
-				return
-			case <-ticker.C:
-			}
+		for pace.wait(ctx) {
 			frame := silence
 			if player, _ := callPlayerSink(call); player != nil {
 				if f := player.nextFrame(); f != nil {
