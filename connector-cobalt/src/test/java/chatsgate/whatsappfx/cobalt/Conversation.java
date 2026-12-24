@@ -29,7 +29,7 @@ final class Conversation {
             var from = b.connector.size();
             b.talk(b.connector.ok("call.accept", "{callId:'" + id + "'}").getAsJsonObject());
             b.connector.await(from, "peerMuted", line -> line.toString().contains("\"peerMuted\":true"));
-            Thread.sleep(500);
+            Thread.sleep(Integer.getInteger("ring", 500));
             a.connector.ok("call.hangup", "{callId:'" + id + "'}");
         });
         return told;
