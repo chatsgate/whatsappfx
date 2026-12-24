@@ -116,15 +116,19 @@ public final class TryBoth {
             var args = request.substring(cmd.length() + 1, request.lastIndexOf(' ')).formatted(ANNA);
             var heard = new JsonObject[2];
             var answers = new JsonObject[2];
+            var own = new JsonObject[2];
             var i = 0;
             for (var pair : List.of(List.of(java, go), List.of(go, java))) { // first Java acts and Go hears
                 var from = pair.get(1).size();
+                var mine = pair.get(0).size();
                 answers[i] = pair.get(0).ask(cmd, args);
                 answers[i].remove("id");
+                own[i] = pair.get(0).event(mine, event);
                 heard[i++] = pair.get(1).event(from, event);
             }
             compare(request + ", answer", answers[1], answers[0]);
             compare(request + ", heard by the other", heard[0], heard[1]);
+            compare(request + ", heard by itself", own[1], own[0]);
         }
     }
 

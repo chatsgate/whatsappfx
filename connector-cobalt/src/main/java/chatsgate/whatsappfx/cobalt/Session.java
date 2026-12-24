@@ -48,7 +48,7 @@ final class Session {
         this.media = new Media(this, spool);
         Files.createDirectories(folder);
         stores = key == null ? LinkedWhatsAppStoreFactory.persistent(folder) : LinkedWhatsAppStoreFactory.persistent(folder, key);
-        idFile = folder.resolve("account-id.txt");
+        idFile = idFile(folder);
         if (Files.exists(idFile)) {
             var options = LinkedWhatsAppClient.builder().webClient(stores).loadConnection(UUID.fromString(Files.readString(idFile).strip()))
                     .orElseThrow(() -> new IOException("the session named in " + idFile + " is not there"));
@@ -57,6 +57,11 @@ final class Session {
             lastJid = store().accountStore().jid().map(Jid::toString).orElse("");
         }
     }
+
+    /** The Go connector's store is a file; Cobalt's is a folder beside it, which names the session in use. */
+    static Path folder(String store) { return Path.of(store + ".cobalt"); }
+
+    static Path idFile(Path folder) { return folder.resolve("account-id.txt"); }
 
     private LinkedWhatsAppClientBuilder.Options.Web ready(LinkedWhatsAppClientBuilder.Options.Web options) {
         options.plain();

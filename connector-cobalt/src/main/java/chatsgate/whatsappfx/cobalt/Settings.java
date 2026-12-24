@@ -99,7 +99,8 @@ final class Settings {
     private void tell(SyncPatchType collection, int version, JsonObject value, String... index) {
         var now = Instant.now();
         value.addProperty("timestamp", String.valueOf(now.toEpochMilli()));
-        var entry = new DecryptedMutation.Trusted(new Gson().toJson(index), SyncActionValueSpec.decode(Body.writeSetting(value)), SyncdOperation.SET, now, version);
+        var name = new Gson().toJson(index);
+        var entry = new DecryptedMutation.Trusted(name, SyncActionValueSpec.decode(Body.writeSetting(value)), SyncdOperation.SET, now, version);
         var change = new SyncPendingMutation(entry, 0);
         session.linked().pushWebAppState(collection, List.of(change));
         // Cobalt only logs a refusal; an accepted change leaves the waiting list
@@ -117,6 +118,7 @@ final class Settings {
                 throw new IllegalStateException("stopped while waiting for WhatsApp");
             }
         }
+        changed(name, SyncActionValueSpec.decode(Body.writeSetting(value)), now); // Cobalt tells only what others changed; Go tells its own too
     }
 
     /** The chat settings again. Cobalt reports also those of a first read, so nothing is missing that would have to be told once more. */
@@ -171,6 +173,10 @@ final class Settings {
         var lid = asked.hasLidServer() ? asked.toString() : other(phone);
         if (!lid.isEmpty()) action.addProperty("lidJID", lid);
         tell(SyncPatchType.CRITICAL_UNBLOCK_LOW, 2, Out.of("contactAction", action), "contact", phone);
+        var contacts = session.store().contactStore();
+        var who = contacts.findContactByJid(Jid.of(phone)).orElseGet(() -> contacts.addNewContact(Jid.of(phone)));
+        who.setFullName(full);
+        who.setShortName(first);
         return Out.of("jid", phone, "fullName", full, "firstName", first);
     }
 }
