@@ -11,7 +11,7 @@ import static chatsgate.whatsappfx.cobalt.Messages.*;
 /** The commands of the contract (commands.go), as far as they are done. */
 final class Commands {
     private static final Set<String> NEEDS_LOGIN = Set.of("send.text", "reply", "edit", "delete", "react", "groups", "group.info", "group.members", "contacts", "resolve", "contact.info",
-            "chat.pin", "chat.mark", "star", "list.set", "contact.save", "appstate.resync", "history.request", "media.download", "media.retry", "send.media", "forward", "profile.picture");
+            "chat.pin", "chat.mark", "star", "list.set", "contact.save", "appstate.resync", "history.request", "media.download", "media.retry", "send.media", "forward", "profile.picture", "call.reject");
 
     private final Session session;
     private final People people;
@@ -68,6 +68,7 @@ final class Commands {
             case "history.request" -> new History(session).request(args);
             case "media.download" -> session.media.download(args);
             case "media.retry" -> session.media.again(args);
+            case "call.reject" -> session.calls.reject(args);
             case "profile.picture" -> pictures.get(args);
             case "send.media" -> {
                 var file = new Attachment(args, text(args, "quoteId").isEmpty() ? null : quote(args));

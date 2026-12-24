@@ -27,6 +27,7 @@ final class Session {
     private final Wishes wishes;
     final Path spool;
     final Media media;
+    final Calls calls = new Calls(this);
 
     final LinkedWhatsAppStoreFactory stores;
     final Path idFile;
@@ -366,6 +367,7 @@ final class Session {
 
     private void stanza(Settings settings, Stanza stanza) {
         if (stanza.hasDescription("failure") || stanza.hasDescription("stream:error")) ending = Ending.of(stanza);
+        if (stanza.hasDescription("call")) calls.heard(stanza);
         if (stanza.hasDescription("receipt")) settings.readElsewhere(stanza);
         if (stanza.hasDescription("notification") && stanza.getAttributeAsString("type", "").equals("mediaretry")) media.answered(stanza);
         if (stanza.hasDescription("ack") && "message".equals(stanza.getAttributeAsString("class", ""))) {
