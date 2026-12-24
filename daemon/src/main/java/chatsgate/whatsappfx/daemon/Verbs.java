@@ -65,11 +65,7 @@ public final class Verbs {
                 Map.of("phone", require(b, "phone"), "notify", true)));
         control(app, "connect", (hub, b) -> connector(hub, "connect", Map.of()));
         control(app, "disconnect", (hub, b) -> connector(hub, "disconnect", Map.of()));
-        readChat(app, "history.more", (hub, b) -> connector(hub, "history.request", Map.of(
-                "chat", Json.str(b, "id") == null ? require(b, "chat") : Pairs.home(hub.index.db(), hub.account, require(b, "chat"), Json.str(b, "id")), "id", Json.str(b, "id"), "sender", Json.str(b, "sender"),
-                "fromMe", Boolean.TRUE.equals(Json.bool(b, "fromMe")),
-                "ts", Json.num(b, "ts") == null ? 0 : Json.num(b, "ts"),
-                "count", Json.num(b, "count") == null ? 50 : Json.num(b, "count"))));
+        readChat(app, "history.more", (hub, b) -> connector(hub, "history.request", OlderHistory.request(hub, require(b, "chat"), b)));
 
         list(app, "who", (hub, b) -> {
             var ids = new java.util.ArrayList<String>();
