@@ -23,12 +23,17 @@ public final class Main {
         var key = System.getenv("WHATSAPPFX_DB_KEY");
         var wishes = new Session.Wishes(options.getOrDefault("device-name", "whatsappfx"), !"false".equals(options.get("full-sync")),
                 Integer.parseInt(options.getOrDefault("sync-days", "3650")), Integer.parseInt(options.getOrDefault("quota-mb", "10240")));
-        var session = new Session(Session.folder(options.getOrDefault("store", "whatsmeow.db")), Path.of(options.getOrDefault("spool", "spool")), key == null || key.isEmpty() ? null : HexFormat.of().parseHex(key), wishes);
+        var session = new Session(Session.folder(options.getOrDefault("store", "whatsmeow.db")), Path.of(options.getOrDefault("spool", "spool")), key == null || key.isEmpty() ? null : HexFormat.of().parseHex(key), wishes, live(options.get("calls")));
         Out.event("ready", session.status());
         if (session.loggedIn() && !"false".equals(options.get("connect"))) Thread.startVirtualThread(session::connectUntilUp);
         pump(new Commands(session));
         session.stayOffline();
         System.exit(0);
+    }
+
+    private static boolean live(String asked) {
+        var calls = asked == null ? System.getenv("WHATSAPPFX_CALLS") : asked;
+        return calls != null && calls.strip().equalsIgnoreCase("live");
     }
 
     private static void pump(Commands commands) throws Exception {

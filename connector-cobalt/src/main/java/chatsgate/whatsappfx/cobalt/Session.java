@@ -28,6 +28,7 @@ final class Session {
     final Path spool;
     final Media media;
     final Calls calls = new Calls(this);
+    final boolean callsLive;
 
     final LinkedWhatsAppStoreFactory stores;
     final Path idFile;
@@ -43,8 +44,9 @@ final class Session {
     private volatile Ending ending;
     private volatile CompletableFuture<String> code;
 
-    Session(Path folder, Path spool, byte[] key, Wishes wishes) throws IOException {
+    Session(Path folder, Path spool, byte[] key, Wishes wishes, boolean callsLive) throws IOException {
         this.wishes = wishes;
+        this.callsLive = callsLive;
         this.spool = spool;
         this.media = new Media(this, spool);
         Files.createDirectories(folder);
@@ -99,6 +101,7 @@ final class Session {
         } else if (!lastJid.isEmpty()) {
             status.addProperty("lastJid", lastJid);
         }
+        if (callsLive) status.addProperty("calls", "live");
         if (!logoutReason.isEmpty()) {
             status.addProperty("logoutReason", logoutReason);
             status.addProperty("logoutAt", logoutAt);
@@ -224,6 +227,7 @@ final class Session {
         var settings = new Settings(this);
         made.addNodeReceivedListener((_, stanza) -> stanza(settings, stanza));
         made.store().addListener((LinkedSettingListener) settings::changed);
+        calls.talks.listen(made);
         made.store().addListener((LinkedMessageStoreListener) (stanza, _, plaintext) -> {
             var message = Messages.received(made.store(), stanza, plaintext);
             name(message);
@@ -292,6 +296,7 @@ final class Session {
     }
 
     private synchronized JsonObject rearm(String reason) {
+        calls.talks.none("the link to WhatsApp was reset");
         client = null;
         paired = up = false;
         try {
