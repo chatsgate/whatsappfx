@@ -681,7 +681,6 @@ public final class ChatWindow {
 
     void escape() {
         if (ai.escape()) return;
-
         if (voice.active()) { voice.cancel(); return; }
         if (pane.emoji.isOpen()) { pane.toggleEmoji(); return; }
         if (pane.find.open()) { pane.find.close(); return; }

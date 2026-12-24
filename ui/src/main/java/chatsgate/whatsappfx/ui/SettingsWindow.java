@@ -104,8 +104,7 @@ public final class SettingsWindow {
         OPEN.get(hub).choose(Section.AI);
     }
 
-    /** The one line that says how things stand,
- on top of the tray menu and in the chats window. */
+    /** The one line that says how things stand, on top of the tray menu and in the chats window. */
     static String headline(Hub hub) {
         var s = hub.status();
         if (hub.archive()) return "An imported archive: history read from a backup, not linked to WhatsApp";

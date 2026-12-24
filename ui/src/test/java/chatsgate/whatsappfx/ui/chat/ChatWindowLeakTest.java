@@ -80,8 +80,7 @@ class ChatWindowLeakTest {
 
     @Test void aiPaneOpen() throws Exception { closed(w -> { w.ai.toggle(); w.ai.v.draft.setText("A draft not sent"); w.ai.v.draft.requestFocus(); }); }
 
-    @Test void messageArrives()
- throws Exception { closed(w -> w.live(PreviewChats.TRIP)); }
+    @Test void messageArrives() throws Exception { closed(w -> w.live(PreviewChats.TRIP)); }
 
     /** Closed while the tooltip under the pointer is shown. */
     @Test void tooltip() throws Exception {

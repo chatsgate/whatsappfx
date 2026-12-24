@@ -5,7 +5,7 @@
 .settings-sidebox { -fx-background-color: -wa-side; -fx-border-color: transparent -wa-line transparent transparent; }
 .settings-title { -fx-text-fill: -wa-text; -fx-font-size: 22px; -fx-font-weight: bold; -fx-padding: 22 24 14 24; }
 .settings-side { -fx-padding: 0 8 0 8; -fx-spacing: 2; }
-.side-item { -fx-padding: 12 16 12 16; -fx-background-radius: 10; -fx-cursor: hand; }
+.side-item { -fx-padding: 8 16 8 16; -fx-background-radius: 10; -fx-cursor: hand; }
 .side-item:hover { -fx-background-color: -wa-hover; }
 .side-item.selected { -fx-background-color: -wa-accent, -wa-select; -fx-background-insets: 0, 0 0 0 3; -fx-background-radius: 10; }
 .side-title { -fx-text-fill: -wa-text; -fx-font-size: 16px; }

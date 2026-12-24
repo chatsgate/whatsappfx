@@ -299,7 +299,6 @@ public final class Config {
     }
 
     /** The parts of a notice: "cards", "balloons", "sounds". */
-
     public static final java.util.List<String> NOTIFY_PARTS = java.util.List.of("cards", "balloons", "sounds");
 
     public boolean notifications() { return notifications; }

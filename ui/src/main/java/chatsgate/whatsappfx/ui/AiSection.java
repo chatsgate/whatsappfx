@@ -29,7 +29,7 @@ final class AiSection {
         var unsafe = AiKeys.unsafe();
         var has = AiKeys.has(p);
         if (unsafe != null) rows.add(row("Not possible on this system", unsafe, null, true));
-        else rows.add(row(has ? "On" : "Off until you enter a key", "In a chat, the star button at the top (or its menu, AI reply) opens a pane where a draft is written for you. "
+        else rows.add(row(has ? "On" : "Off until you enter a key", "In a chat, the button with the stars at the top (or its menu, AI reply) opens a pane where a draft is written for you. "
                 + "You read it, change it and press Send; nothing is ever sent by itself.", null, false));
         rows.add(clickable(row("Provider: " + p.label, "Who writes the drafts. Each keeps its own key and model.", null, false), () -> provider(w)));
         if (p == AiProvider.OTHER) {
