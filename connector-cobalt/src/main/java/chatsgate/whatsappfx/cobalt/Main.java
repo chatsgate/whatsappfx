@@ -22,17 +22,13 @@ public final class Main {
         }
         var key = System.getenv("WHATSAPPFX_DB_KEY");
         // the Go connector's store is a file; Cobalt's is a folder beside it
-        var session = new Session(Path.of(options.getOrDefault("store", "whatsmeow.db") + ".cobalt"), key == null || key.isEmpty() ? null : HexFormat.of().parseHex(key));
+        var wishes = new Session.Wishes(options.getOrDefault("device-name", "whatsappfx"), !"false".equals(options.get("full-sync")),
+                Integer.parseInt(options.getOrDefault("sync-days", "3650")), Integer.parseInt(options.getOrDefault("quota-mb", "10240")));
+        var session = new Session(Path.of(options.getOrDefault("store", "whatsmeow.db") + ".cobalt"), key == null || key.isEmpty() ? null : HexFormat.of().parseHex(key), wishes);
         Out.event("ready", session.status());
-        if (session.loggedIn() && !"false".equals(options.get("connect"))) Thread.startVirtualThread(() -> {
-            try {
-                session.connect();
-            } catch (RuntimeException error) {
-                Out.log("connect failed: " + error);
-            }
-        });
+        if (session.loggedIn() && !"false".equals(options.get("connect"))) Thread.startVirtualThread(session::connectUntilUp);
         pump(new Commands(session));
-        session.disconnect();
+        session.stayOffline();
         System.exit(0);
     }
 

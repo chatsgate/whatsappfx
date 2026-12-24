@@ -6,10 +6,12 @@ import com.google.gson.*;
 
 import java.util.Set;
 
+import static chatsgate.whatsappfx.cobalt.Messages.yes;
+
 /** The commands of the contract (commands.go), as far as they are done. */
 final class Commands {
     private static final Set<String> NEEDS_LOGIN = Set.of("send.text", "reply", "edit", "delete", "react", "groups", "group.info", "group.members", "contacts", "resolve", "contact.info",
-            "chat.pin", "chat.mark", "star", "list.set", "contact.save", "appstate.resync");
+            "chat.pin", "chat.mark", "star", "list.set", "contact.save", "appstate.resync", "history.request");
 
     private final Session session;
     private final People people;
@@ -34,7 +36,9 @@ final class Commands {
         return switch (cmd) {
             case "status" -> session.status();
             case "connect" -> { session.connect(); yield session.status(); }
-            case "disconnect" -> { session.disconnect(); yield session.status(); }
+            case "disconnect" -> { session.stayOffline(); yield session.status(); }
+            case "logout" -> session.forget(yes(args, "local"));
+            case "pair.code" -> session.pairByNumber(Messages.text(args, "phone"));
             case "pair.qr" -> { session.pairByCode(); yield Out.of("started", true, "method", "qr"); }
             case "send.text" -> sent(args, "text", Out.of("conversation", need(args, "text")));
             case "reply" -> {
@@ -59,6 +63,7 @@ final class Commands {
             case "list.set" -> settings.list(args);
             case "appstate.resync" -> settings.resync();
             case "contact.save" -> settings.contact(args);
+            case "history.request" -> new History(session).request(args);
             default -> throw new IllegalArgumentException("unknown command: " + cmd);
         };
     }

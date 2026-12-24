@@ -5,6 +5,8 @@ import com.google.protobuf.*;
 import com.google.protobuf.DescriptorProtos.FileDescriptorSet;
 import com.google.protobuf.Descriptors.*;
 
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
 import java.util.*;
 
 /**
@@ -13,7 +15,12 @@ import java.util.*;
  */
 final class Body {
     private static final Map<String, Descriptor> TYPES = types();
-    private static final Descriptor MESSAGE = TYPES.get("WAWebProtobufsE2E.Message"), SETTING = TYPES.get("WAWebProtobufSyncAction.SyncActionValue");
+    private static final Descriptor MESSAGE = TYPES.get("WAWebProtobufsE2E.Message"), SETTING = TYPES.get("WAWebProtobufSyncAction.SyncActionValue"),
+            HISTORY = TYPES.get("WAWebProtobufsHistorySync.HistorySync"), CHAT = TYPES.get("WAWebProtobufsHistorySync.Conversation");
+    private static final int CHATS = HISTORY.findFieldByName("conversations").getNumber() << 3 | WireFormat.WIRETYPE_LENGTH_DELIMITED;
+
+    /** A part of the history: its chats still as they came, and all the rest. */
+    record Part(JsonObject about, List<ByteString> chats) {}
 
     private Body() {}
 
@@ -36,6 +43,22 @@ final class Body {
     static JsonObject read(byte[] message) throws InvalidProtocolBufferException {
         return json(DynamicMessage.parseFrom(MESSAGE, message));
     }
+
+    static Part readHistory(byte[] history) throws IOException {
+        var in = CodedInputStream.newInstance(history);
+        in.enableAliasing(true); // the chats stay where they are, no second copy
+        var chats = new ArrayList<ByteString>();
+        var rest = new ByteArrayOutputStream();
+        var out = CodedOutputStream.newInstance(rest);
+        for (int tag; (tag = in.readTag()) != 0; ) {
+            if (tag == CHATS) chats.add(in.readBytes());
+            else in.skipField(tag, out);
+        }
+        out.flush();
+        return new Part(json(DynamicMessage.parseFrom(HISTORY, rest.toByteArray())), chats);
+    }
+
+    static JsonObject readChat(ByteString chat) throws InvalidProtocolBufferException { return json(DynamicMessage.parseFrom(CHAT, chat)); }
 
     static JsonObject readSetting(byte[] value) throws InvalidProtocolBufferException { return json(DynamicMessage.parseFrom(SETTING, value)); }
 

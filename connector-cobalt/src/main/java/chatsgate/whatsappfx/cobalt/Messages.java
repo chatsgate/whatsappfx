@@ -36,7 +36,12 @@ final class Messages {
         return message;
     }
 
+    static boolean yes(JsonObject from, String name) { return from != null && from.has(name) && from.get(name).getAsBoolean(); }
+
+    static long number(JsonObject from, String name) { return text(from, name).isEmpty() ? 0 : Long.parseUnsignedLong(text(from, name)); }
+
     static String textOf(JsonObject message) {
+        if (message == null) return "";
         if (message.has("conversation")) return text(message, "conversation");
         for (var each : new String[][]{{"extendedTextMessage", "text"}, {"imageMessage", "caption"}, {"videoMessage", "caption"}, {"documentMessage", "caption", "title"},
                 {"reactionMessage", "text"}, {"pollCreationMessage", "name"}, {"buttonsResponseMessage", "selectedDisplayText"}, {"listResponseMessage", "title"}}) {
@@ -53,7 +58,7 @@ final class Messages {
     }
 
     private static JsonObject mediaOf(JsonObject message) {
-        var kind = kindOf(message);
+        var kind = message == null ? null : kindOf(message);
         if (kind == null) return null;
         var part = child(message, kind + "Message");
         var size = text(part, "fileLength");

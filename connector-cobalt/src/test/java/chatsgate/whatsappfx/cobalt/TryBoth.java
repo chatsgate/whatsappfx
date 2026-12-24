@@ -196,8 +196,7 @@ public final class TryBoth {
             same++;
             return;
         }
-        different++;
-        System.out.println("DIFFERENT " + what + "\n  go   " + Lines.cut(a.toString()) + "\n  java " + Lines.cut(b.toString()));
+        if (++different <= 15) System.out.println("DIFFERENT " + what + "\n  go   " + Lines.cut(a.toString()) + "\n  java " + Lines.cut(b.toString()));
     }
 
     /** Without what must differ between two devices: ids, times, the device number, the padding of a phone's own line. */

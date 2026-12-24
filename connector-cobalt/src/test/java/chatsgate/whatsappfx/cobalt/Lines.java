@@ -132,5 +132,6 @@ final class Lines implements AutoCloseable {
     public void close() throws Exception {
         in.close();
         if (!process.waitFor(3, TimeUnit.SECONDS)) process.destroyForcibly().waitFor();
+        java.nio.file.Files.writeString(java.nio.file.Path.of("log-" + name + ".txt"), log);
     }
 }

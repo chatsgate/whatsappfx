@@ -19,6 +19,8 @@ public final class MainAtStandIn {
         var root = Class.forName("com.github.auties00.cobalt.socket.WhatsAppSocketClient").getDeclaredField("NOISE_ROOT_CA_PUBLIC_KEY");
         root.setAccessible(true);
         System.arraycopy(HexFormat.of().parseHex(address[1]), 0, (byte[]) root.get(null), 0, 32);
+        System.setProperty("https.proxyHost", "127.0.0.1"); // the page with the version number, too
+        System.setProperty("https.proxyPort", address[0]);
         Session.prepare = options -> options.proxy(WhatsAppClientProxy.ofHttp("127.0.0.1", Integer.parseInt(address[0]))).clientVersion(ClientAppVersion.of("2.3000.1"));
         Main.main(args);
     }

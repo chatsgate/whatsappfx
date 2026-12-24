@@ -93,9 +93,6 @@ final class Settings {
         return jid.hasLidServer() ? pn(session.store(), jid) : jid.hasUserServer() ? session.store().contactStore().findLidByPhone(jid).map(Jid::toString).orElse("") : "";
     }
 
-    private static boolean yes(JsonObject from, String name) { return from != null && from.has(name) && from.get(name).getAsBoolean(); }
-
-    private static long number(JsonObject from, String name) { return text(from, name).isEmpty() ? 0 : Long.parseLong(text(from, name)); }
 
     // ---- told to the other devices
 

@@ -21,16 +21,27 @@ final class Session {
     static UnaryOperator<LinkedWhatsAppClientBuilder.Options.Web> prepare = options -> options;
     private static final long ACK_S = 5;
 
+    /** What a new device tells the phone about itself while linking; it cannot be changed later without linking again. */
+    record Wishes(String name, boolean allHistory, int days, int quotaMb) {}
+
+    private final Wishes wishes;
+
     final LinkedWhatsAppStoreFactory stores;
     final Path idFile;
     final ConcurrentMap<String, CompletableFuture<Long>> sentAt = new ConcurrentHashMap<>();
     private final Map<String, String> names = new ConcurrentHashMap<>();
     volatile LinkedWhatsAppClient client;
-    private volatile boolean paired;
-    private volatile String lastJid = "", logoutReason = "";
-    private volatile long logoutAt;
+    private static final long CODE_S = 40, RETRY_MS = Long.getLong("wfx.retry", 60_000), RESET_MS = 1000;
+    private static final long[] DIAL_MS = {1000, 3000};
 
-    Session(Path folder, byte[] key) throws IOException {
+    private volatile boolean paired, up, stayOffline, leaving;
+    private volatile String lastJid = "", logoutReason = "", banReason = "";
+    private volatile long logoutAt, banUntil;
+    private volatile Ending ending;
+    private volatile CompletableFuture<String> code;
+
+    Session(Path folder, byte[] key, Wishes wishes) throws IOException {
+        this.wishes = wishes;
         Files.createDirectories(folder);
         stores = key == null ? LinkedWhatsAppStoreFactory.persistent(folder) : LinkedWhatsAppStoreFactory.persistent(folder, key);
         idFile = folder.resolve("account-id.txt");
@@ -39,13 +50,17 @@ final class Session {
                     .orElseThrow(() -> new IOException("the session named in " + idFile + " is not there"));
             client = listen(ready((LinkedWhatsAppClientBuilder.Options.Web) options).registered().orElseThrow(() -> new IOException("the session is not linked")));
             paired = true;
+            lastJid = store().accountStore().jid().map(Jid::toString).orElse("");
         }
     }
 
     private LinkedWhatsAppClientBuilder.Options.Web ready(LinkedWhatsAppClientBuilder.Options.Web options) {
         options.plain();
+        options.device(LinkedWhatsAppClientDevice.web()); // the browser the Go connector says it is; Cobalt's own choice is the Windows app
         options.errorHandler((_, error) -> {
             Out.log("problem: " + error);
+            var waits = code;
+            if (waits != null) waits.completeExceptionally(error);
             return error.toErrorResult();
         });
         return prepare.apply(options);
@@ -78,6 +93,10 @@ final class Session {
             status.addProperty("logoutReason", logoutReason);
             status.addProperty("logoutAt", logoutAt);
         }
+        if (!banReason.isEmpty()) {
+            status.addProperty("banReason", banReason);
+            status.addProperty("banUntil", banUntil);
+        }
         return status;
     }
 
@@ -88,31 +107,110 @@ final class Session {
     }
 
     void connect() {
-        if (client == null) throw new IllegalStateException("not paired: run pair first");
-        if (!client.isConnected()) client.connect();
+        stayOffline = false;
+        dial();
     }
 
-    void disconnect() {
+    private void dial() {
+        var made = client;
+        if (made == null) throw new IllegalStateException("not paired: run pair first");
+        for (var i = 0; !made.isConnected(); i++) {
+            ending = null;
+            made.connect(); // a failed dial is only told to the error handler
+            if (made.isConnected() || ending != null) return;
+            if (i == DIAL_MS.length) throw new IllegalStateException("could not connect to WhatsApp");
+            pause(DIAL_MS[i]);
+        }
+    }
+
+    /** Cobalt replaces a connection it once had; a first one that fails (the computer just woke, no network yet) is tried again here. */
+    void connectUntilUp() {
+        while (!stayOffline && paired && !client.isConnected()) {
+            try {
+                dial();
+                return;
+            } catch (RuntimeException error) {
+                Out.log("connect failed, trying again in " + RETRY_MS / 1000 + " s: " + error.getMessage());
+            }
+            pause(RETRY_MS);
+        }
+    }
+
+    private static void pause(long ms) {
+        try {
+            Thread.sleep(ms);
+        } catch (InterruptedException stopped) {
+            Thread.currentThread().interrupt();
+        }
+    }
+
+    void stayOffline() {
+        stayOffline = true;
+        up = false; // asked for, so nobody has to be told
         if (client != null && client.isConnected()) client.disconnect();
     }
 
-    void pairByCode() throws IOException {
+    private LinkedWhatsAppClientBuilder.Options.Web unpaired() throws IOException {
         if (loggedIn()) throw new IllegalStateException("already paired as " + status().get("jid").getAsString() + " — run 'whatsappcli logout' first");
-        disconnect();
-        var options = ready(LinkedWhatsAppClient.builder().webClient(stores).createConnection());
-        client = listen(options.unregistered(new LinkedWhatsAppClientVerificationHandler.Web.QrCode() {
+        var old = client;
+        client = null;
+        if (old != null) { // an attempt that led to nothing
+            old.disconnect();
+            old.store().delete();
+        }
+        return ready(LinkedWhatsAppClient.builder().webClient(stores).createConnection());
+    }
+
+    private void pair(LinkedWhatsAppClient made) {
+        client = made;
+        made.store().syncStore().setLinkedDeviceName(wishes.name()).setFullHistorySyncRequired(wishes.allHistory())
+                .setHistoryFullSyncDays(wishes.days() > 0 ? wishes.days() : null).setHistoryStorageQuotaMb(wishes.quotaMb()).setHistoryThumbnailSyncDays(60);
+        connect();
+    }
+
+    /** Links by a code that the person types into the phone. */
+    JsonObject pairByNumber(String phone) throws Exception {
+        if (phone.isEmpty()) throw new IllegalArgumentException("phone required, in full international form without + or spaces");
+        var options = unpaired();
+        var digits = phone.replaceAll("\\D", "");
+        if (digits.length() <= 6) throw new IllegalArgumentException("no code was given: phone number too short");
+        if (digits.startsWith("0")) throw new IllegalArgumentException("no code was given: international phone number required (must not start with 0)");
+        var waits = code = new CompletableFuture<>();
+        try {
+            pair(listen(options.unregistered(Long.parseLong(digits), new LinkedWhatsAppClientVerificationHandler.Web.PairingCode() {
+                @Override
+                public void handle(String value) { waits.complete(value.substring(0, 4) + "-" + value.substring(4)); }
+
+                @Override
+                public LinkedWhatsAppClientPasskeyAuthenticator passkeyAuthenticator() { return null; }
+            })));
+            var value = waits.get(CODE_S, TimeUnit.SECONDS);
+            Out.event("paircode", Out.of("code", value));
+            return Out.of("code", value, "method", "code");
+        } catch (ExecutionException refused) {
+            throw new IllegalStateException("no code was given: " + refused.getCause().getMessage());
+        } catch (TimeoutException silent) {
+            throw new IllegalStateException("no code was given: no answer from WhatsApp");
+        } finally {
+            code = null;
+        }
+    }
+
+    void pairByCode() throws IOException {
+        pair(listen(unpaired().unregistered(new LinkedWhatsAppClientVerificationHandler.Web.QrCode() {
             @Override
             public void handle(String code) { Out.event("qr", Out.of("code", code, "timeoutMs", 20000)); }
 
             @Override
             public LinkedWhatsAppClientPasskeyAuthenticator passkeyAuthenticator() { return null; }
-        }));
-        client.connect();
+        })));
     }
 
     private LinkedWhatsAppClient listen(LinkedWhatsAppClient made) {
         made.addLoggedInListener(_ -> online(made));
         made.addDisconnectedListener((_, reason) -> offline(made, reason));
+        made.store().syncStore().setHistoryDiscarded(true); // the app keeps the messages, not Cobalt a second time
+        made.store().addListener((LinkedHistoryListener) new History(this)::part);
         var settings = new Settings(this);
         made.addNodeReceivedListener((_, stanza) -> stanza(settings, stanza));
         made.store().addListener((LinkedSettingListener) settings::changed);
@@ -125,10 +223,12 @@ final class Session {
     }
 
     private synchronized void online(LinkedWhatsAppClient made) {
+        if (made != client) return;
         var account = made.store().accountStore();
+        up = true;
         if (!paired) {
             paired = true;
-            logoutReason = "";
+            logoutReason = banReason = "";
             try {
                 Files.writeString(idFile, account.uuid().toString());
             } catch (IOException error) {
@@ -141,27 +241,110 @@ final class Session {
     }
 
     private synchronized void offline(LinkedWhatsAppClient made, WhatsAppClientDisconnectReason reason) {
-        if (made != client || !paired) return;
-        if (reason != WhatsAppClientDisconnectReason.LOGGED_OUT) {
+        if (made != client || leaving) return;
+        var why = ending;
+        var was = up;
+        ending = null;
+        up = false;
+        if (why != null && why.onConnect() && why.code() == Ending.OUTDATED) {
+            Thread.startVirtualThread(() -> outdated(made));
+        } else if (!paired) {
+            if (why != null && why.onConnect()) Out.event("connectfailure", Out.of("reason", why.reason(), "message", why.message()));
+        } else if (reason == WhatsAppClientDisconnectReason.LOGGED_OUT) {
+            loggedOut(why == null ? new Ending(false, Ending.LOGGED_OUT, "", 0, 0, "") : why);
+        } else if (why != null && why.onConnect() && why.code() == Ending.BANNED) {
+            banReason = why.banReason();
+            banUntil = System.currentTimeMillis() / 1000 + why.expires();
+            state("banned", "code", banReason, "expiresInSec", why.expires());
+        } else if (why != null && why.onConnect() && reason != WhatsAppClientDisconnectReason.RECONNECTING) {
+            Out.event("connectfailure", Out.of("reason", why.reason(), "message", why.message()));
+        } else if (why != null && why.conflict().equals("replaced")) {
+            state("disconnected", "reason", "stream-replaced");
+        } else if (was) {
             state("disconnected", "connected", false);
-            return;
         }
+    }
+
+    /** WhatsApp ended the link; Cobalt has deleted the session by now. Ready to be linked again without being asked. */
+    private void loggedOut(Ending why) {
+        var text = why.reason();
+        var last = status(); // still with the number and the hidden id
+        Out.of("reason", text, "code", why.code(), "onConnect", why.onConnect(), "loggedIn", false, "connected", false, "needsPairing", true).entrySet()
+                .forEach(each -> last.add(each.getKey(), each.getValue()));
         paired = false;
-        logoutReason = "logged out";
-        logoutAt = System.currentTimeMillis() / 1000;
+        Out.event("loggedout", last);
+        Thread.startVirtualThread(() -> {
+            logoutReason = text;
+            logoutAt = System.currentTimeMillis() / 1000;
+            pause(RESET_MS);
+            rearm("logged out: " + text);
+        });
+    }
+
+    private synchronized JsonObject rearm(String reason) {
+        client = null;
+        paired = up = false;
         try {
             Files.deleteIfExists(idFile);
         } catch (IOException error) {
             Out.log("the old id could not be removed: " + error);
         }
-        state("loggedout", "reason", logoutReason, "loggedIn", false, "connected", false, "needsPairing", true);
+        var out = Out.of("rearmed", true, "reason", reason, "previousJid", lastJid, "state", "ready to pair");
+        state("session.reset", "rearmed", true, "reason", reason, "previousJid", lastJid, "state", "ready to pair");
+        return out;
+    }
+
+    /** Ends the link from here, on the phone too unless only this side is asked for; a server that refuses does not keep the session alive. */
+    JsonObject forget(boolean local) throws IOException {
+        var made = client;
+        var route = "local";
+        if (made != null && paired) {
+            leaving = true;
+            try {
+                if (!local) try {
+                    made.logout();
+                    route = "server";
+                } catch (RuntimeException error) {
+                    Out.log("logout: the server refused (" + error.getMessage() + "); forgetting the device locally");
+                }
+                made.disconnect();
+                made.store().delete();
+            } finally {
+                leaving = false;
+            }
+        }
+        logoutReason = "forgotten here (" + route + ")";
+        logoutAt = System.currentTimeMillis() / 1000;
+        var out = made != null && paired ? rearm("forget requested")
+                : Out.of("rearmed", false, "reason", "forget requested", "state", "already unpaired and ready to pair");
+        out.addProperty("route", route);
+        return out;
+    }
+
+    /** WhatsApp refuses the version number: only a newer one from its own page is taken, and only then. */
+    private void outdated(LinkedWhatsAppClient made) {
+        var account = made.store().accountStore();
+        var old = account.clientVersion();
+        try {
+            var newest = Version.newest();
+            if (newest.tertiary().orElse(0) <= old.tertiary().orElse(0)) throw new IllegalStateException("there is no newer one (its page says " + newest + ")");
+            account.setClientVersion(newest);
+            Out.log("version " + old + " refused by WhatsApp: connecting again as " + newest);
+        } catch (Exception error) {
+            Out.log("version " + old + " refused by WhatsApp, and " + error.getMessage());
+            Out.event("outdated", null);
+            return;
+        }
+        if (stayOffline || made != client) return;
+        if (paired) connectUntilUp();
+        else made.connect();
     }
 
     /** The name a person gives themselves comes with each message and is told when it is new. */
     private void name(JsonObject message) {
         var name = Messages.text(message, "pushName");
         var who = Jid.of(Messages.text(message, "sender")).toUserJid().toString();
-        if (name.isEmpty() || name.equals(names.put(who, name))) return;
+        if (name.isEmpty() || name.equals("-") || name.equals(names.put(who, name))) return;
         // Cobalt does not keep the name; whatsmeow keeps it under both addresses of the person
         for (var each : new String[]{who, Messages.text(message, "senderAlt")}) {
             if (each.isEmpty()) continue;
@@ -169,10 +352,11 @@ final class Session {
             var contacts = store().contactStore();
             contacts.findContactByJid(jid).orElseGet(() -> contacts.addNewContact(jid)).setChosenName(name);
         }
-        if (!message.get("fromMe").getAsBoolean()) Out.event("contact", Out.of("jid", who, "pushName", name));
+        Out.event("contact", Out.of("jid", who, "pushName", name));
     }
 
     private void stanza(Settings settings, Stanza stanza) {
+        if (stanza.hasDescription("failure") || stanza.hasDescription("stream:error")) ending = Ending.of(stanza);
         if (stanza.hasDescription("receipt")) settings.readElsewhere(stanza);
         if (stanza.hasDescription("ack") && "message".equals(stanza.getAttributeAsString("class", ""))) {
             sentAt.computeIfAbsent(stanza.getAttributeAsString("id", ""), _ -> new CompletableFuture<>()).complete(stanza.getAttributeAsLong("t", 0L));
