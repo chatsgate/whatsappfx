@@ -29,6 +29,8 @@ final class History {
             var about = part.about();
             var type = text(about, "syncType").isEmpty() ? "INITIAL_BOOTSTRAP" : text(about, "syncType");
             Out.event("historymeta", Out.of("syncType", type, "progress", number(about, "progress"), "chunkOrder", number(about, "chunkOrder"), "conversations", part.chats().size()));
+            // Cobalt does not read it from here; with it a person can be written to who never wrote to us
+            if (about.has("nctSalt")) session.store().accountStore().setNotificationContentTokenSalt(Base64.getDecoder().decode(text(about, "nctSalt")));
             if (about.has("pushnames")) about.getAsJsonArray("pushnames").forEach(each -> Out.event("contact",
                     Out.of("jid", text(each.getAsJsonObject(), "ID"), "pushName", text(each.getAsJsonObject(), "pushname"))));
             for (var chat : part.chats()) chat(Body.readChat(chat), type.equals("ON_DEMAND"));
