@@ -1,5 +1,6 @@
 package chatsgate.whatsappfx.cobalt;
 
+import com.github.auties00.cobalt.util.FileMoves;
 import com.github.auties00.cobalt.stanza.model.*;
 import com.github.auties00.cobalt.wire.core.jid.Jid;
 import com.google.gson.JsonObject;
@@ -93,7 +94,7 @@ final class Pictures {
                 if (answer.statusCode() != 200) throw new IOException("picture download: " + answer.statusCode());
                 var half = Path.of(out + ".part");
                 Files.write(half, in.readNBytes(MAX));
-                Files.move(half, out, StandardCopyOption.REPLACE_EXISTING);
+                FileMoves.move(half, out, StandardCopyOption.REPLACE_EXISTING);
             }
         }
     }

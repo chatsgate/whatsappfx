@@ -1,5 +1,6 @@
 package chatsgate.whatsappfx.cobalt;
 
+import com.github.auties00.cobalt.util.FileMoves;
 import com.github.auties00.cobalt.exception.linked.WhatsAppMediaException;
 import com.github.auties00.cobalt.media.MediaRetry;
 import com.github.auties00.cobalt.stanza.model.Stanza;
@@ -69,7 +70,7 @@ final class Media {
             if (error instanceof WhatsAppMediaException media && GONE.contains(media.httpStatusCode().orElse(0))) throw new IOException("expired: media no longer on WhatsApp servers");
             throw error;
         }
-        Files.move(half, out, StandardCopyOption.REPLACE_EXISTING);
+        FileMoves.move(half, out, StandardCopyOption.REPLACE_EXISTING);
         return Out.of("path", out.toString(), "size", size, "sha256", HexFormat.of().formatHex(sum.digest()), "kind", kind);
     }
 
