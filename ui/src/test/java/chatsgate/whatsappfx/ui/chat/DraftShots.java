@@ -30,21 +30,6 @@ public final class DraftShots {
         for (var i = 0; i < 3; i++) ChatShots.settle(h);
         var last = fx(() -> Flows.lastVisible(w(h).pane.view) + " of " + (w(h).pane.items.size() - 1) + ", cut by " + Math.round(cut(w(h).pane.view)));
         check(failed, "the newest message is still in view while writing: " + last, fx(() -> Flows.lastVisible(w(h).pane.view) == w(h).pane.items.size() - 1 && cut(w(h).pane.view) < 2));
-        // whatever takes room or makes messages taller, the newest one stays whole in view
-        fx(() -> { w(h).pane.compose.clear(); w(h).pane.showContext("Replying to somebody"); return null; });
-        end(h, failed, "a bar came");
-        fx(() -> { w(h).ai.toggle(); return null; });
-        end(h, failed, "the AI pane opened");
-        fx(() -> { w(h).stage.setHeight(480); w(h).pane.view.setStyle("-fx-font-size: 22px;"); return null; });
-        end(h, failed, "the window got lower and the messages taller");
-        // but not for somebody who scrolled up
-        fx(() -> { w(h).pane.end.look(); w(h).pane.view.scrollTo(40); return null; });
-        ChatShots.settle(h);
-        fx(() -> { w(h).pane.showContext(null); return null; });
-        for (var i = 0; i < 3; i++) ChatShots.settle(h);
-        check(failed, "somebody reading further up is left there: row " + fx(() -> Flows.firstVisible(w(h).pane.view)), fx(() -> Flows.firstVisible(w(h).pane.view)) == 40);
-        fx(() -> { w(h).ai.close(); w(h).stage.setHeight(640); w(h).pane.view.setStyle(""); return null; });
-        ChatShots.settle(h);
         // scrolling up near the top brings the page before, and what was on screen stays
         fx(() -> { w(h).pane.end.look(); w(h).pane.view.scrollTo(2); return null; });
         ChatShots.settle(h);
@@ -55,6 +40,23 @@ public final class DraftShots {
         for (var i = 0; i < 2; i++) ChatShots.settle(h);
         check(failed, "older messages came: " + before + " to " + fx(() -> w(h).pane.items.size()), fx(() -> w(h).pane.items.size()) > before);
         check(failed, "the message at the top stayed there: " + top + " / " + fx(() -> w(h).pane.items.get(Flows.firstVisible(w(h).pane.view)).id()), top.equals(fx(() -> w(h).pane.items.get(Flows.firstVisible(w(h).pane.view)).id())));
+        // whatever takes room or makes messages taller, the newest one stays whole in view
+        fx(() -> { w(h).pane.compose.clear(); w(h).pane.end.hold(); w(h).pane.showContext("Replying to somebody"); return null; });
+        end(h, failed, "a bar came");
+        fx(() -> { w(h).ai.toggle(); return null; });
+        end(h, failed, "the AI pane opened");
+        fx(() -> { w(h).stage.setHeight(480); w(h).pane.view.setStyle("-fx-font-size: 22px;"); return null; });
+        end(h, failed, "the window got lower and the messages taller");
+        // but not for somebody who scrolled up
+        fx(() -> { w(h).pane.end.look(); w(h).pane.view.scrollTo(40); return null; });
+        ChatShots.settle(h);
+        var reading = fx(() -> Flows.firstVisible(w(h).pane.view));
+        fx(() -> { w(h).pane.showContext(null); return null; });
+        for (var i = 0; i < 3; i++) ChatShots.settle(h);
+        // the list itself shifts by a part of a row when its height changes
+        check(failed, "somebody reading further up is left there: row " + reading + " then " + fx(() -> Flows.firstVisible(w(h).pane.view)), Math.abs(reading - fx(() -> Flows.firstVisible(w(h).pane.view))) <= 1);
+        fx(() -> { w(h).ai.close(); w(h).stage.setHeight(640); w(h).pane.view.setStyle(""); return null; });
+        ChatShots.settle(h);
         joined(h, b, failed);
         ChatShots.close(h);
         return failed;
