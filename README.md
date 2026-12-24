@@ -15,6 +15,15 @@ Many numbers, each in its own colour and its own window. A fraction of the memor
 
 > **Please read before you link a number.** WhatsappFx is an independent open-source project. It is **not affiliated with, endorsed by or connected to WhatsApp or Meta**; "WhatsApp" is their trademark. It is an *unofficial* client: it joins your account as a linked device through [whatsmeow], a reverse-engineered implementation of the WhatsApp protocol, not through any API WhatsApp offers. **Using an unofficial client is against WhatsApp's terms and your number can be restricted or banned for it.** Use it with a number you can afford to lose, link only accounts that are yours, keep your activity human (never bulk, never unsolicited, never fast loops of messages), and treat every automation you connect as a way to get banned if it misbehaves. Read *Staying on the right side of WhatsApp* below.
 
+## New in 0.3.12
+
+- **The newest message stays in view.** A picture that came in, a bar over the messages or a pane beside them used to push the last message under the edge. Now the chat stays at its end until you scroll away. The formatting row is under the write box instead of over it.
+- **Save and rename a contact** from the contact card (**F5**; click the name at the top of a chat). It is written to your phone, as WhatsApp's own apps do. A name in your Google contacts is still shown first.
+- **Notes on a contact**, in the same card (**F6**). They stay on this computer.
+- **AI replies**, if you want them: a pane beside the chat drafts an answer with your own key (Groq, OpenAI, Gemini, Anthropic or another service), or writes with you from what you want to say. You read it, change it and press Send; nothing is sent by itself. Off until you enter a key in Settings, AI replies. The last messages of the chat (20, or as many as you choose) go to that service when you ask for a draft: no photos, files or phone numbers, but names typed inside messages do go.
+- **Group messages that raised no notice.** A person's first message after their group key changed was stored without its words in the journal and without a notice. Both are repaired, and words only the index still had are written into the journal at the first start. **If you use `whatsappcli reindex`, update first:** in older versions it empties such messages.
+- `whatsappcli contact-save`, and `whatsappcli history` works again.
+
 ## New in 0.3.11
 
 - **The line of F-keys at the bottom is gone unless you want it.** The keys work as before. Settings, General: **F2** shows them, **F3** shows how much memory the app uses, with a click on it to free some. Both are also in the menu over the chat list.
