@@ -130,9 +130,10 @@ final class MessagePane {
         pill.setFillHeight(compose.tools() == null); // as the editor grows, the icons stay on its last line, as in WhatsApp
         pill.getStyleClass().add("write-pill");
         var write = new VBox(4);
-        if (compose.tools() != null) write.getChildren().add(compose.tools());
         write.getChildren().add(pill);
-        write.setPadding(new Insets(compose.tools() == null ? 8 : 4, 16, 12, 16));
+        // under the box, not over it: there it stood between the newest message and the reply (PRP 0024)
+        if (compose.tools() != null) write.getChildren().add(compose.tools());
+        write.setPadding(new Insets(8, 16, compose.tools() == null ? 12 : 6, 16));
         write.getStyleClass().add("write-area");
 
         VBox.setVgrow(view, Priority.ALWAYS);

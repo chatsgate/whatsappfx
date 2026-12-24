@@ -28,6 +28,7 @@ public final class ContactPreview {
             var t = dark ? "dark" : "light";
             ThemePreview.fx(() -> { App.fonts(); Theme.preview(dark, 8); return null; });
             ChatShots.open(h, ben, 1180, 860);
+            ThemePreview.save(ChatShots.snap(h), t + " chat");
             ContactShots.open(h, ben);
             ContactShots.note("Met at the spring fair.\nPrefers calls after 6.");
             ThemePreview.save(ContactShots.snap(), t + " card");

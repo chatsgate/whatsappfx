@@ -26,7 +26,7 @@ public sealed interface Compose permits RichCompose, PlainCompose {
     /** The text field, for the write pill. */
     Node node();
 
-    /** The formatting and dictation row over the pill, or null. */
+    /** The formatting and dictation row under the pill, or null. */
     Node tools();
 
     boolean focused();

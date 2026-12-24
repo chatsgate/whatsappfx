@@ -19,7 +19,7 @@ import module java.base;
 import static prosefx.view.EditorAction.*;
 
 /**
- * One slim row over the write pill: the marks WhatsApp has (bold, italic, strike, monospace, the two lists), then the writer's
+ * One slim row under the write pill: the marks WhatsApp has (bold, italic, strike, monospace, the two lists), then the writer's
  * dictation (F3, stop, microphone, speech service and key) and spelling (Shift+F7), and what it is doing. Reading aloud is left out,
  * as fxterm does: F9 belongs to the WhatsApp app here.
  */

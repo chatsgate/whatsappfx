@@ -16,7 +16,7 @@ import prosefx.writer.Writer;
 import module java.base;
 
 /**
- * prosefx's Markdown editor in the write pill, the writer's dictation in the row above it (F3 in the box, the same shared speechfx
+ * prosefx's Markdown editor in the write pill, the writer's dictation in the row under it (F3 in the box, the same shared speechfx
  * microphone, service and keys as Voice Typing and fxterm), sending {@link WaText}. Drafts and messages to edit come in through
  * {@link WaDraft}. The editor's own find (Ctrl+F, Ctrl+H) is kept out: in a one-message box its bar would only be in the way.
  */
