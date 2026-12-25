@@ -1,7 +1,6 @@
 package main
 
 import (
-	"context"
 	"encoding/json"
 
 	"go.mau.fi/whatsmeow"
@@ -232,7 +231,7 @@ func (s *session) callReject(r request) error {
 			return nil
 		}
 	}
-	if err := s.cli().RejectCall(context.Background(), from, a.CallID); err != nil {
+	if err := sendReject(s.cli(), from, a.CallID); err != nil {
 		return err
 	}
 	ok(r.ID, map[string]any{"rejected": a.CallID, "from": from.ToNonAD().String()})
