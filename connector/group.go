@@ -156,3 +156,56 @@ func (s *session) groupMembers(r request) error {
 	ok(r.ID, map[string]any{"results": out, "notOnWhatsApp": notOnWhatsApp})
 	return nil
 }
+
+// Makes a group with the people given as "jids" (this number is added by WhatsApp and is its admin).
+func (s *session) groupCreate(r request) error {
+	var a struct {
+		Name string   `json:"name"`
+		Jids []string `json:"jids"`
+	}
+	if err := json.Unmarshal(r.Args, &a); err != nil {
+		return err
+	}
+	if strings.TrimSpace(a.Name) == "" || len(a.Jids) == 0 {
+		return errorf("a group needs a name and at least one other person")
+	}
+	people := make([]types.JID, 0, len(a.Jids))
+	for _, raw := range a.Jids {
+		j, err := types.ParseJID(raw)
+		if err != nil {
+			return err
+		}
+		people = append(people, j.ToNonAD())
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
+	defer cancel()
+	info, err := s.cli().CreateGroup(ctx, whatsmeow.ReqCreateGroup{Name: a.Name, Participants: people})
+	if err != nil {
+		return err
+	}
+	ok(r.ID, map[string]any{"jid": info.JID.String(), "name": info.Name, "members": len(info.Participants)})
+	return nil
+}
+
+func (s *session) groupLeave(r request) error {
+	var a struct {
+		Jid string `json:"jid"`
+	}
+	if err := json.Unmarshal(r.Args, &a); err != nil {
+		return err
+	}
+	jid, err := types.ParseJID(a.Jid)
+	if err != nil {
+		return err
+	}
+	if jid.Server != types.GroupServer {
+		return errorf("%s is not a group", a.Jid)
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+	if err := s.cli().LeaveGroup(ctx, jid); err != nil {
+		return err
+	}
+	ok(r.ID, map[string]any{"left": jid.String()})
+	return nil
+}

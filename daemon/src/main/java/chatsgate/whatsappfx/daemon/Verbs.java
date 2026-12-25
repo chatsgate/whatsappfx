@@ -65,7 +65,11 @@ public final class Verbs {
         control(app, "pair.code", (hub, b) -> connector(hub, "pair.code",
                 Map.of("phone", require(b, "phone"), "notify", true)));
         control(app, "connect", (hub, b) -> connector(hub, "connect", Map.of()));
-        control(app, "disconnect", (hub, b) -> connector(hub, "disconnect", Map.of()));
+        control(app, "disconnect", (hub, b) -> {
+            var r = connector(hub, "disconnect", Map.of());
+            hub.wentOffline(); // asked for, so no event says it
+            return r;
+        });
         readChat(app, "history.more", (hub, b) -> connector(hub, "history.request", OlderHistory.request(hub, require(b, "chat"), b)));
 
         list(app, "who", (hub, b) -> {
@@ -186,6 +190,12 @@ public final class Verbs {
             args.put("numbers", strings(b, "numbers"));
             return connector(hub, "group.members", args);
         });
+        // A new group, and leaving one. Making one touches the people named, so it needs the control approval, which is for no chat in particular.
+        gated(app, "group.create", (hub, b) -> Need.control(), (hub, b) -> {
+            hub.requireLinked();
+            return connector(hub, "group.create", Map.of("name", require(b, "name"), "jids", strings(b, "jids")));
+        });
+        gated(app, "group.leave", (hub, b) -> Need.change(require(b, "chat"), true), (hub, b) -> connector(hub, "group.leave", Map.of("jid", require(b, "chat"))));
         // Written to the phone's address book: a change like the others, said in a notice.
         gated(app, "contact.save", (hub, b) -> Need.change(require(b, "chat"), true),
                 (hub, b) -> Map.of("saved", Contacts.save(hub, require(b, "chat"), require(b, "name"))));
@@ -376,6 +386,7 @@ public final class Verbs {
             case "call.place" -> "placed a call to";
             case "call.accept" -> "answered a call from";
             case "group.members" -> "add".equals(Json.str(body, "action")) ? "added people to the group" : "removed people from the group";
+            case "group.leave" -> "left the group";
             case "contact.save" -> "saved as a contact:";
             case "forward" -> "forwarded " + ids(body).size() + (ids(body).size() == 1 ? " message to" : " messages to");
             default -> "sent a message to";
