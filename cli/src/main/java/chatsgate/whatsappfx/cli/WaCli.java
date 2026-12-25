@@ -117,6 +117,8 @@ import static chatsgate.whatsappfx.cli.Out.emit;
                 "  group-info --chat <jid>                         the members of a group and who is an admin",
                 "  group-add --chat <jid> <number>...              add people (a write: SEND approval, a notice)",
                 "  group-remove --chat <jid> <memberjid>...        remove people (a write: SEND approval, a notice)",
+                "  group-create --name <name> <number>...          a new group (CONTROL approval)",
+                "  group-leave --chat <jid>                        leave it (SEND approval, a notice)",
                 "--own-only on call-answer / call-place refuses unless the other side is another number linked",
                 "in this app: for tests between your own numbers.",
                 "",
@@ -212,7 +214,8 @@ public final class WaCli {
         DaemonClient.account = key;
     }
 
-    public static void main(String[] args) {
+    public static void main(String[] given) {
+        var args = WindowsArgs.of(given);
         DaemonClient.callerDir = System.getProperty("user.dir");
         DaemonClient.callerCommand = "whatsappcli " + String.join(" ", args);
         DaemonClient.account = System.getenv("WHATSAPPFX_ACCOUNT");
@@ -749,6 +752,19 @@ public final class WaCli {
     int groupRemove(@Option(names = "--chat", required = true, paramLabel = "<jid>", description = "the group's JID") String chat,
                     @Parameters(arity = "1..*", paramLabel = "<jid>", description = "member JIDs to remove") List<String> jids) throws Exception {
         emit(call("group.members", args("chat", chat, "action", "remove", "jids", jids)), true);
+        return 0;
+    }
+
+    @Command(name = "group-create", description = "Make a group with the people given (JIDs, or numbers with the country code); this number is its admin. Needs the CONTROL approval.")
+    int groupCreate(@Option(names = "--name", required = true, paramLabel = "<name>", description = "the group's name, at most 25 characters to be safe") String name,
+                    @Parameters(arity = "1..*", paramLabel = "<person>", description = "who is in it from the start") List<String> people) throws Exception {
+        emit(call("group.create", args("name", name, "jids", people.stream().map(p -> p.contains("@") ? p : p.replaceAll("[^0-9]", "") + "@s.whatsapp.net").toList())), true);
+        return 0;
+    }
+
+    @Command(name = "group-leave", description = "Leave a group. The others are told by WhatsApp. Needs the SEND approval for it.")
+    int groupLeave(@Option(names = "--chat", required = true, paramLabel = "<jid>", description = "the group's JID") String chat) throws Exception {
+        emit(call("group.leave", args("chat", chat)), true);
         return 0;
     }
 

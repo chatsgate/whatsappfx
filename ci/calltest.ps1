@@ -7,7 +7,7 @@ Needs the app running with calls = "live" and the WAV ports set, for example (st
   $env:WHATSAPPFX_CALL_MIC_WAV     = "$env:USERPROFILE\whatsappfx-calltest\mic-{account}.wav"
   $env:WHATSAPPFX_CALL_SPEAKER_WAV = "$env:USERPROFILE\whatsappfx-calltest\spk-{account}-{callid}.wav"
   $env:WHATSAPPFX_CALL_MEDIA_FOLDER = "$env:USERPROFILE\whatsappfx-calltest\media"   (the test call's recordings stay out of the attachments folder)
-  whatsappfx.exe --background --wallet-open=4
+  whatsappfx.exe --background --wallet-open=4      (and --quiet-test: no sound, no card, no window, no transcript)
 and, in the same folder, mic-<account>.wav and mic-<account>.txt (its sentence) for both numbers: -MakeSpeech writes them with
 Windows' own speech voices, a different sentence for each.
 
@@ -90,6 +90,8 @@ if ($sentences[$Caller] -eq $sentences[$Callee]) { throw 'both numbers say the s
 if ($Caller -eq $Callee) { throw 'caller and callee must be two different numbers of this app' }
 $callerStatus = Status $Caller
 $calleeStatus = Status $Callee
+# The app's quiet test: no window may open for these calls, and with no window there is no live transcript.
+$quiet = [bool]$callerStatus.quietTestMinutes
 $callerPn = Pn $callerStatus
 $calleePn = Pn $calleeStatus
 if ($callerPn -eq $calleePn) { throw "$Caller and $Callee are the same number" }
@@ -150,7 +152,8 @@ foreach ($a in @($Caller, $Callee)) {
 Check 'both sides ended within 3 s of each other' ($endAt.Count -eq 2 -and [math]::Abs(($endAt[$Caller] - $endAt[$Callee]).TotalSeconds) -le 3)
 # A <terminate>/<reject> from a device not in the call (another linked device of either number) is ignored by the connector.
 $lines | Select-String -SimpleMatch "calls: $id <" | Where-Object { $_.Line -match 'not in the call' } | ForEach-Object { "  ignored: $($_.Line.Substring(20).Trim())" }
-Check 'both call windows opened' ((@($lines | Select-String -SimpleMatch "call $id ($Caller): call window shown").Count -gt 0) -and (@($lines | Select-String -SimpleMatch "call $id ($Callee): call window shown").Count -gt 0))
+if ($quiet) { Check 'quiet test: no call window opened, no card' ((@($lines | Select-String -SimpleMatch "call $id (" | Where-Object { $_.Line -match 'quiet test, no window' }).Count -ge 2) -and (@($lines | Select-String -SimpleMatch "call $id (" | Where-Object { $_.Line -match 'call window shown' }).Count -eq 0)) }
+else { Check 'both call windows opened' ((@($lines | Select-String -SimpleMatch "call $id ($Caller): call window shown").Count -gt 0) -and (@($lines | Select-String -SimpleMatch "call $id ($Callee): call window shown").Count -gt 0)) }
 Check 'sound through WAV files on both sides' (@($lines | Select-String -SimpleMatch "call ${id}: sound open (microphone file").Count -ge 2)
 Check 'exactly one accept crossed' (@($lines | Select-String -SimpleMatch "calls: $id <accept>").Count -eq 1)
 $micAfter = MicUse
@@ -175,11 +178,12 @@ Heard $Caller $Callee $(if ($listener -eq $Caller) { $MuteFor } else { 0 })
 function Lines([string] $text, [bool] $me) { ($text -split "`r?`n" | Where-Object { $_.StartsWith('**') -and ($_.StartsWith('**Me** ') -eq $me) }) -join ' ' }
 function Has([string] $text, [string] $words) { @(($words -split ',') | Where-Object { $text.ToLower().Contains($_) }).Count -ge 2 }
 $md = @(); $recs = @()
-for ($i = 0; $i -lt 90 -and ($md.Count -lt 2 -or $recs.Count -lt 2); $i++) {
+for ($i = 0; $i -lt 90 -and (($md.Count -lt 2 -and -not $quiet) -or $recs.Count -lt 2); $i++) {
     $md = @(Get-ChildItem (Join-Path $AppHome 'transcripts') -Filter *.md -ErrorAction SilentlyContinue | Where-Object { (Get-Content $_.FullName -Raw -Encoding UTF8).Contains("Call $id.") })
     $recs = @(Get-ChildItem (Join-Path $AppHome 'calls') -Filter *.json -ErrorAction SilentlyContinue | ForEach-Object { Get-Content $_.FullName -Raw -Encoding UTF8 | ConvertFrom-Json } | Where-Object { $_.callId -eq $id })
-    if ($md.Count -lt 2 -or $recs.Count -lt 2) { Start-Sleep -Seconds 1 }
+    if (($md.Count -lt 2 -and -not $quiet) -or $recs.Count -lt 2) { Start-Sleep -Seconds 1 }
 }
+if (-not $quiet) {
 Check 'a transcript saved by each number' ($md.Count -ge 2)
 $sides = @(foreach ($f in $md) {
     $t = Get-Content $f.FullName -Raw -Encoding UTF8
@@ -192,10 +196,11 @@ $sides = @(foreach ($f in $md) {
 })
 Check "$Caller's transcript: Me said $Caller's sentence, the other side $Callee's" ($sides -contains 'caller')
 Check "$Callee's transcript: Me said $Callee's sentence, the other side $Caller's" ($sides -contains 'callee')
+}
 Check 'a recording saved by each number' ($recs.Count -ge 2)
 foreach ($r in $recs) {
     Write-Host "  recording ($($r.account)): $($r.seconds) s, local $($r.local), drive $($r.drive), transcript beside it $($r.driveTranscript)"
-    Check "recording of $($r.account): kept here, filed, transcript beside it" ([bool]$r.local -and (Test-Path $r.local) -and [bool]$r.drive -and (Test-Path $r.drive) -and [bool]$r.driveTranscript -and (Test-Path $r.driveTranscript))
+    Check "recording of $($r.account): kept here, filed, transcript beside it" ([bool]$r.local -and (Test-Path $r.local) -and [bool]$r.drive -and (Test-Path $r.drive) -and ($quiet -or ([bool]$r.driveTranscript -and (Test-Path $r.driveTranscript))))
 }
 # Each side records from its own pick-up to its own end, so the two differ by the seconds between the answer and the accept reaching the caller.
 if ($recs.Count -ge 2) {

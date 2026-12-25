@@ -10,7 +10,7 @@ import static chatsgate.whatsappfx.cobalt.Messages.*;
 
 /** The commands of the contract (commands.go), as far as they are done. */
 final class Commands {
-    private static final Set<String> NEEDS_LOGIN = Set.of("send.text", "reply", "edit", "delete", "react", "groups", "group.info", "group.members", "contacts", "resolve", "contact.info",
+    private static final Set<String> NEEDS_LOGIN = Set.of("send.text", "reply", "edit", "delete", "react", "groups", "group.info", "group.members", "group.create", "group.leave", "contacts", "resolve", "contact.info",
             "chat.pin", "chat.mark", "star", "list.set", "contact.save", "appstate.resync", "history.request", "media.download", "media.retry", "send.media", "forward", "profile.picture", "call.reject", "call.accept", "call.place", "call.hangup", "call.mute");
 
     private final Session session;
@@ -57,6 +57,8 @@ final class Commands {
             case "groups" -> people.groups();
             case "group.info" -> people.group(Jid.of(need(args, "jid")));
             case "group.members" -> people.members(args);
+            case "group.create" -> people.create(need(args, "name"), args);
+            case "group.leave" -> people.leave(Jid.of(need(args, "jid")));
             case "contacts" -> people.contacts();
             case "resolve" -> people.resolve(args);
             case "contact.info" -> people.card(Jid.of(need(args, "jid")));

@@ -109,6 +109,24 @@ final class People {
         return answer;
     }
 
+    JsonObject create(String name, JsonObject args) {
+        var people = strings(args, "jids").map(each -> node("participant").attribute("jid", Jid.of(each).toUserJid()).build()).toList();
+        if (name.isBlank() || people.isEmpty()) throw new IllegalArgumentException("a group needs a name and at least one other person");
+        var content = new ArrayList<>(people);
+        content.add(node("member_add_mode").content("all_member_add").build());
+        content.add(node("member_share_group_history_mode").content("all_member_share").build());
+        content.add(node("ephemeral").attribute("expiration", 0).build());
+        var group = ask("w:g2", "set", GROUPS, node("create").attribute("subject", name).attribute("key", UUID.randomUUID().toString().replace("-", "").toUpperCase(Locale.ROOT)).content(content).build())
+                .getChild("group").orElseThrow();
+        return Out.of("jid", jid(group), "name", group.getAttributeAsString("subject", name), "members", group.streamChildren("participant").count());
+    }
+
+    JsonObject leave(Jid group) {
+        if (!group.hasGroupOrCommunityServer()) throw new IllegalArgumentException(group + " is not a group");
+        ask("w:g2", "set", GROUPS, node("leave").content(node("group").attribute("id", group).build()).build());
+        return Out.of("left", group.toString());
+    }
+
     private static Stream<String> strings(JsonObject args, String name) {
         return args.has(name) && args.get(name).isJsonArray() ? args.getAsJsonArray(name).asList().stream().map(JsonElement::getAsString) : Stream.empty();
     }
