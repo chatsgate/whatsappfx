@@ -226,6 +226,7 @@ final class Session {
         made.store().addListener((LinkedHistoryListener) new History(this)::part);
         var settings = new Settings(this);
         made.addNodeReceivedListener((_, stanza) -> stanza(settings, stanza));
+        made.addNodeSentListener((_, stanza) -> { if (stanza.hasDescription("call")) shape(stanza, true); });
         made.store().addListener((LinkedSettingListener) settings::changed);
         calls.talks.listen(made);
         made.store().addListener((LinkedMessageStoreListener) (stanza, _, plaintext) -> {
@@ -370,8 +371,18 @@ final class Session {
         Out.event("contact", Out.of("jid", who, "pushName", name));
     }
 
+    /** The log must never stand in the way of a call. */
+    private static void shape(Stanza stanza, boolean sent) {
+        try {
+            Shape.log(stanza, sent);
+        } catch (RuntimeException error) {
+            Out.log("calls: a stanza that could not be described: " + error);
+        }
+    }
+
     private void stanza(Settings settings, Stanza stanza) {
         if (stanza.hasDescription("failure") || stanza.hasDescription("stream:error")) ending = Ending.of(stanza);
+        if (stanza.hasDescription("call") || stanza.hasDescription("ack") && "call".equals(stanza.getAttributeAsString("class", ""))) shape(stanza, false);
         if (stanza.hasDescription("call")) calls.heard(stanza);
         if (stanza.hasDescription("receipt")) settings.readElsewhere(stanza);
         if (stanza.hasDescription("notification") && stanza.getAttributeAsString("type", "").equals("mediaretry")) media.answered(stanza);
