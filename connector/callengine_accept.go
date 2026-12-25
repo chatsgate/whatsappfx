@@ -250,6 +250,9 @@ func (e *callEngine) noteOffer(m types.BasicCallMeta) {
 }
 
 func (e *callEngine) peerPreaccepted(m types.BasicCallMeta) {
+	if e.stopLate(m) {
+		return
+	}
 	if lc := e.get(m.CallID); lc != nil && lc.out && !lc.ringing.Swap(true) {
 		e.refresh(lc, nil)
 	}
