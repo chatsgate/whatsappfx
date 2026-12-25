@@ -30,6 +30,7 @@ import (
 // sink). This is where the orchestration formerly hand-rolled in examples/cli has been
 // lifted to; Client and Call are the public face over it.
 type engine struct {
+	repeated sync.Map // ids of offers sent again to one device (OfferAgain)
 	c *Client
 
 	mu              sync.Mutex
@@ -1008,6 +1009,12 @@ func (e *engine) applyVoipSettingsCodec(m *engineCall, node *waBinary.Node, call
 // allocation arrives here (whatsmeow otherwise drops the ack), which is what lets the
 // caller bring up media. An error ack tears the call down.
 func (e *engine) onCallAck(ack *waBinary.Node) {
+	if id := ack.AttrGetter().OptionalString("id"); id != "" {
+		if _, again := e.repeated.LoadAndDelete(id); again { // OfferAgain: the call itself has its answer
+			e.c.log.Info().Str("error_code", ack.AttrGetter().OptionalString("error")).Msg("answer to an offer sent again to one device")
+			return
+		}
+	}
 	if errCode := ack.AttrGetter().String("error"); errCode != "" {
 		callID := ""
 		if en := findChild(ack, "error"); en != nil {

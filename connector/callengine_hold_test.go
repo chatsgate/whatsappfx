@@ -451,3 +451,35 @@ func TestRejectNamesTheCallingDevice(t *testing.T) {
 		t.Fatalf("%v", n)
 	}
 }
+
+// The callee's phone (device 0) cannot read the key: nobody declined, the other devices ring on (17 Dec: the call was ended).
+func TestADeviceThatCannotReadTheKeyDeclinesNothing(t *testing.T) {
+	r := newHoldRig(t)
+	placed := &liveCall{call: &meowcaller.Call{}, out: true}
+	placed.taken.Store(true)
+	r.e.mu.Lock()
+	r.e.calls["K1"] = placed
+	r.e.mu.Unlock()
+	registration := waBinary.Node{Tag: "registration", Content: []byte{0, 0, 1, 2}}
+	r.deliver("reject", "K1", lidOf("222", 0), lidOf("333", 0), waBinary.Attrs{"count": "5", "reason": "enc"}, registration)
+	r.deliver("offer", "K2", callerDevice, callerUser, nil)
+	r.deliver("reject", "K2", ourPhone, callerUser, waBinary.Attrs{"count": "1", "reason": "enc"}, registration)
+	if saw := r.meowcallerSaw(); len(saw) != 0 {
+		t.Fatalf("taken for a decline: %v", saw)
+	}
+	if !r.e.isPending("K2") {
+		t.Fatal("our phone could not read the key, and the ringing here ended")
+	}
+}
+
+func TestAskingForAKeyAgain(t *testing.T) {
+	caller := lidOf("111", 1)
+	n := encRejectNode(caller, caller, "K3", 2, 0x01020304, "ID1")
+	kid := n.GetChildren()[0]
+	if n.Attrs["to"] != caller || kid.Tag != "reject" || kid.Attrs["reason"] != "enc" || kid.Attrs["count"] != "2" || kid.Attrs["call-creator"] != caller {
+		t.Fatalf("%v", n)
+	}
+	if reg := kid.GetChildren()[0]; reg.Tag != "registration" || !bytes.Equal(reg.Content.([]byte), []byte{1, 2, 3, 4}) {
+		t.Fatalf("%v", reg)
+	}
+}
