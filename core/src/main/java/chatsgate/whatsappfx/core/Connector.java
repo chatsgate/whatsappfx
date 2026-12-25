@@ -90,16 +90,22 @@ public final class Connector {
         } catch (RuntimeException e) {
             throw new IOException(e.getMessage(), e);
         }
-        var pb = new ProcessBuilder(what);
-        pb.redirectErrorStream(false);
         // The session store's key, in this child's environment only. No key, no start: a connector
         // without it would open an empty plain store and ask to pair again.
+        Map<String, String> given;
         try {
-            pb.environment().putAll(env.get());
+            given = env.get();
         } catch (RuntimeException e) {
             throw new IOException("session key unavailable: " + e.getMessage(), e);
         }
-        var p = pb.start();
+        Process p;
+        if (CobaltConnector.launches(what)) { // all numbers on Java share one process; the key goes with the opening, no other number sees it
+            p = SharedJava.open(what.subList(0, 2), name, what.subList(2, what.size()), given.get("WHATSAPPFX_DB_KEY"));
+        } else {
+            var pb = new ProcessBuilder(what);
+            pb.environment().putAll(given);
+            p = pb.start();
+        }
         in = new BufferedWriter(new OutputStreamWriter(p.getOutputStream(), StandardCharsets.UTF_8));
         proc = p;
         startedAt = System.currentTimeMillis();

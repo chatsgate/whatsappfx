@@ -25,4 +25,9 @@ public final class CobaltConnector {
         if (!Files.isRegularFile(args())) throw new IllegalStateException("this number's session is with the Java connector, which is not installed: " + args());
         return List.of("java", "@" + args());
     }
+
+    /** Whether a command begins with {@link #launch()}. */
+    static boolean launches(List<String> command) {
+        return command.size() > 2 && command.get(0).equals("java") && command.get(1).equals("@" + args());
+    }
 }
