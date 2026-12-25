@@ -13,7 +13,7 @@ public final class TryTogether {
     public static void main(String[] args) throws Exception {
         var chats = args.length > 0 ? Integer.parseInt(args[0]) : 100;
         var parts = args.length > 1 ? Integer.parseInt(args[1]) : 3;
-        run(false, chats, parts);
+        if (args.length < 3) run(false, chats, parts);
         run(true, chats, parts);
         System.exit(0);
     }
@@ -33,11 +33,17 @@ public final class TryTogether {
                 started.add(new Lines("java", command, env));
             }
             for (var i = 0; i < 2; i++) server.link(NAMES.get(i), started.get(together ? 0 : i));
-            for (var part = 0; part < parts; part++) for (var i = 0; i < 2; i++) {
-                var one = started.get(together ? 0 : i);
-                synchronized (one.all) { one.all.clear(); }
-                server.tell("{do:history,name:" + NAMES.get(i) + ",id:'H" + part + "',body:" + TrySize.part(part, chats, parts) + "}");
-                one.message("m" + part + "_" + (chats - 1) + "_19");
+            for (var part = 0; part < parts; part++) { // both at once: the most they can need
+                for (var one : started) synchronized (one.all) { one.all.clear(); }
+                var last = "m" + part + "_" + (chats - 1) + "_19";
+                var body = TrySize.part(part, chats, parts);
+                for (var name : NAMES) server.tell("{do:history,name:" + name + ",id:'H" + part + "',body:" + body + "}");
+                for (var one : started) one.await(0, "the end of part " + part + " for all", new java.util.function.Predicate<JsonObject>() {
+                    private int left = together ? 2 : 1;
+
+                    @Override
+                    public boolean test(JsonObject line) { return Lines.isMessage(line, last) && --left == 0; }
+                });
             }
             Thread.sleep(4000);
             for (var one : started) System.out.println((together ? "both in one: " : "one alone:   ") + TrySize.memory(one));
@@ -58,7 +64,7 @@ public final class TryTogether {
             var key = HexFormat.of().parseHex(System.getenv("WHATSAPPFX_DB_KEY"));
             var sessions = new ArrayDeque<Session>();
             for (var name : NAMES) sessions.add(new Session(new Out(null), Session.folder(store + name), Path.of(store + name + "-spool"), key, new Session.Wishes("whatsappfx", true, 3650, 10240), false));
-            Session.started = sessions.peek();
+            Session.started.add(sessions.peek());
             new Out(null).event("ready", new JsonObject());
             var in = new BufferedReader(new InputStreamReader(System.in));
             for (String line; (line = in.readLine()) != null; ) {

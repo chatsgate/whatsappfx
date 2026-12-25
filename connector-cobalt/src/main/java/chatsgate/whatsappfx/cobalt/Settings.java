@@ -54,7 +54,7 @@ final class Settings {
                 default -> { }
             }
         } catch (Exception error) {
-            Out.log("a changed setting could not be read: " + error);
+            session.out.note("a changed setting could not be read: " + error);
         }
     }
 

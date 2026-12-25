@@ -35,7 +35,7 @@ final class History {
                     Out.of("jid", text(each.getAsJsonObject(), "ID"), "pushName", text(each.getAsJsonObject(), "pushname"))));
             for (var chat : part.chats()) chat(Body.readChat(chat), type.equals("ON_DEMAND"));
         } catch (IOException | RuntimeException error) {
-            Out.log("history: a part could not be read: " + error);
+            session.out.note("history: a part could not be read: " + error);
         }
     }
 
@@ -44,7 +44,7 @@ final class History {
         try {
             jid = Jid.of(text(chat, "ID"));
         } catch (RuntimeException error) {
-            Out.log("history: unparseable chat id \"" + text(chat, "ID") + "\": " + error.getMessage());
+            session.out.note("history: unparseable chat id \"" + text(chat, "ID") + "\": " + error.getMessage());
             return;
         }
         var messages = chat.has("messages") ? chat.getAsJsonArray("messages") : new JsonArray();
@@ -62,7 +62,7 @@ final class History {
                 unreadable++;
             }
         }
-        if (unreadable > 0) Out.log("history: " + unreadable + " message(s) of one chat could not be read");
+        if (unreadable > 0) session.out.note("history: " + unreadable + " message(s) of one chat could not be read");
     }
 
     /** A message as a phone keeps it: who wrote it is said in other places than in a message that arrives. */

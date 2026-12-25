@@ -12,11 +12,16 @@ final class Traffic {
     private static final int FIRST_MIN = Integer.getInteger("wfx.traffic", 5), EVERY_MIN = 60;
     private final Map<String, LongAdder> sent = new ConcurrentHashMap<>(), received = new ConcurrentHashMap<>();
 
-    Traffic() {
-        var clock = Executors.newSingleThreadScheduledExecutor(Thread.ofPlatform().daemon().name("traffic").factory());
+    private final ScheduledExecutorService clock = Executors.newSingleThreadScheduledExecutor(Thread.ofPlatform().daemon().name("traffic").factory());
+    private final Out out;
+
+    Traffic(Out out) {
+        this.out = out;
         clock.schedule(() -> tell(FIRST_MIN), FIRST_MIN, TimeUnit.MINUTES);
         clock.scheduleAtFixedRate(() -> tell(EVERY_MIN), FIRST_MIN + EVERY_MIN, EVERY_MIN, TimeUnit.MINUTES);
     }
+
+    void close() { clock.shutdownNow(); }
 
     void sent(Stanza stanza) { count(sent, stanza); }
 
@@ -30,7 +35,7 @@ final class Traffic {
         into.computeIfAbsent(kind, _ -> new LongAdder()).increment();
     }
 
-    private void tell(int minutes) { Out.log("traffic of " + minutes + " min: sent " + take(sent) + "; received " + take(received)); }
+    private void tell(int minutes) { out.note("traffic of " + minutes + " min: sent " + take(sent) + "; received " + take(received)); }
 
     private static String take(Map<String, LongAdder> from) {
         var counts = new TreeMap<String, Long>();

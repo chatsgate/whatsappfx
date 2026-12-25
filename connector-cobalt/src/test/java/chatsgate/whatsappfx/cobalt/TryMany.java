@@ -40,6 +40,22 @@ public final class TryMany {
             line(many, "c", "\"open\":[\"--store\",\"" + home.resolve("c.db").toString().replace('\\', '/') + "\"],\"key\":\"zz\"");
             judge("one that cannot be opened: " + of(many, from, "c", "closed"), true);
             send(many, "b", "a", "19990000001", "still here");
+
+            // the server says nothing to b: all its places are taken by questions that wait, and more wait behind them
+            server.tell("{do:quiet,id:'w:g2'}");
+            for (var i = 0; i < 6; i++) line(many, "b", "\"id\":\"stuck" + i + "\",\"cmd\":\"groups\",\"args\":{}");
+            Thread.sleep(500);
+            from = many.size();
+            var asked = System.nanoTime();
+            line(many, "b", "\"close\":true");
+            line(many, "b", "\"open\":[\"--store\",\"" + home.resolve("b").toString().replace('\\', '/') + ".db\",\"--spool\",\"" + home.resolve("b-spool").toString().replace('\\', '/') + "\",\"--calls=live\"],\"key\":\"" + "5a".repeat(32) + "\"");
+            ask(many, "a", "status", "{}");
+            judge("a answers while b is stuck and closes: " + (System.nanoTime() - asked) / 1_000_000 + " ms", System.nanoTime() - asked < 1_000_000_000L);
+            of(many, from, "b", "closed");
+            var took = (System.nanoTime() - asked) / 1_000_000;
+            judge("b closed although it was stuck: " + took + " ms", took < 3000); // the app waits 3 s, then ends the whole Java
+            of(many, from, "b", "connected");
+            send(many, "a", "b", "19990000002", "after it was stuck");
             from = many.size();
             many.in.close();
             judge("ends by itself: " + many.process.waitFor(8, java.util.concurrent.TimeUnit.SECONDS), !many.process.isAlive());

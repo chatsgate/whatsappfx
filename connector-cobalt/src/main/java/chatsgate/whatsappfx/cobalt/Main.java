@@ -6,7 +6,7 @@ import java.io.*;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.util.*;
-import java.util.concurrent.Semaphore;
+import java.util.concurrent.*;
 
 /** The connector on Cobalt: the arguments, the environment and the lines of the Go connector (main.go). With {@code --many} it serves several numbers, see {@link Many}. */
 public final class Main {
@@ -21,7 +21,12 @@ public final class Main {
     }
 
     /** Where the app's lines come from; null at the end. */
-    interface Lines { String next() throws Exception; }
+    interface Lines {
+        String next() throws Exception;
+
+        /** Whether the end is among the lines that wait: then nobody waits for the work before it. */
+        default boolean ending() { return false; }
+    }
 
     static Map<String, String> options(List<String> args) {
         var options = new HashMap<String, String>();
@@ -38,12 +43,13 @@ public final class Main {
         var wishes = new Session.Wishes(options.getOrDefault("device-name", "whatsappfx"), !"false".equals(options.get("full-sync")),
                 Integer.parseInt(options.getOrDefault("sync-days", "3650")), Integer.parseInt(options.getOrDefault("quota-mb", "10240")));
         var session = new Session(out, Session.folder(options.getOrDefault("store", "whatsmeow.db")), Path.of(options.getOrDefault("spool", "spool")), key == null || key.isEmpty() ? null : HexFormat.of().parseHex(key), wishes, live(options.get("calls")));
-        Session.started = session;
+        Session.started.add(session);
         out.event("ready", session.status());
         if (session.loggedIn() && !"false".equals(options.get("connect"))) Thread.startVirtualThread(session::connectUntilUp);
         try {
             pump(out, new Commands(session), lines);
         } finally {
+            Session.started.remove(session);
             session.close();
         }
     }
@@ -75,7 +81,7 @@ public final class Main {
                 return;
             }
             var args = request.has("args") && request.get("args").isJsonObject() ? request.getAsJsonObject("args") : new JsonObject();
-            places.acquire();
+            while (!places.tryAcquire(200, TimeUnit.MILLISECONDS)) if (lines.ending()) return;
             Thread.startVirtualThread(() -> {
                 try {
                     commands.handle(id, cmd, args);

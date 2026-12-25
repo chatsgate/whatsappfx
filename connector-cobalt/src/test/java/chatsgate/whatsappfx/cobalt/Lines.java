@@ -21,12 +21,35 @@ final class Lines implements AutoCloseable {
 
     Lines(String name, List<String> command, Map<String, String> env) throws IOException {
         this.name = name;
-        var builder = new ProcessBuilder(command);
-        builder.environment().putAll(env);
-        process = builder.start();
+        shared = SHARE && command.contains(MainAtStandIn.class.getName()) && !command.contains("--many");
+        process = shared ? share(command, env) : start(command, env);
         in = new OutputStreamWriter(process.getOutputStream(), StandardCharsets.UTF_8);
         Thread.ofVirtual().start(() -> read(process.getInputStream(), this::take));
         Thread.ofVirtual().start(() -> read(process.getErrorStream(), line -> log.append(line).append('\n')));
+    }
+
+    /** Every connector on Java in one process, as the app does it and with its own code (SharedJava): for one stand-in at a time. */
+    private static final boolean SHARE = Boolean.getBoolean("share");
+    private static int numbers;
+    private final boolean shared;
+
+    private static Process start(List<String> command, Map<String, String> env) throws IOException {
+        var builder = new ProcessBuilder(command);
+        builder.environment().putAll(env);
+        return builder.start();
+    }
+
+    private static synchronized Process share(List<String> command, Map<String, String> env) throws IOException {
+        var main = command.indexOf(MainAtStandIn.class.getName());
+        var launch = new ArrayList<>(command.subList(0, main + 1));
+        env.forEach((name, value) -> launch.add(1, "-D" + name + "=" + value));
+        try {
+            var open = Class.forName("chatsgate.whatsappfx.core.SharedJava").getDeclaredMethod("open", List.class, String.class, List.class, String.class);
+            open.setAccessible(true);
+            return (Process) open.invoke(null, launch, "n" + ++numbers, command.subList(main + 1, command.size()), env.get("WHATSAPPFX_DB_KEY"));
+        } catch (ReflectiveOperationException error) {
+            throw new IOException(error);
+        }
     }
 
     static void read(InputStream from, java.util.function.Consumer<String> to) {
@@ -40,7 +63,9 @@ final class Lines implements AutoCloseable {
     void take(String line) {
         synchronized (all) {
             try {
-                all.add(JsonParser.parseString(line).getAsJsonObject());
+                var read = JsonParser.parseString(line).getAsJsonObject();
+                if (shared) read.remove("number"); // whose it is, for SharedJava alone
+                all.add(read);
             } catch (RuntimeException notJson) {
                 log.append("not JSON on stdout: ").append(line).append('\n');
             }
@@ -131,6 +156,7 @@ final class Lines implements AutoCloseable {
     @Override
     public void close() throws Exception {
         in.close();
+        if (shared) process.destroy(); // closes this number alone; the end of its lines is not the end of the Java's
         if (!process.waitFor(Long.getLong("bye", 3), TimeUnit.SECONDS)) process.destroyForcibly().waitFor();
         java.nio.file.Files.writeString(java.nio.file.Path.of("log-" + name + ".txt"), log);
     }

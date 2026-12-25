@@ -20,11 +20,11 @@ public final class MainAtStandIn {
         } catch (java.net.UnknownHostException asWanted) {
             // closed
         }
-        var address = System.getenv("WA_STANDIN").split(":");
+        var address = given("WA_STANDIN").split(":");
         var root = Class.forName("com.github.auties00.cobalt.socket.WhatsAppSocketClient").getDeclaredField("NOISE_ROOT_CA_PUBLIC_KEY");
         root.setAccessible(true);
         System.arraycopy(HexFormat.of().parseHex(address[1]), 0, (byte[]) root.get(null), 0, 32);
-        var relay = System.getenv("WA_RELAY"); // the certificate of the relay on this PC
+        var relay = given("WA_RELAY"); // the certificate of the relay on this PC
         if (relay != null && !relay.isEmpty()) System.arraycopy(HexFormat.of().parseHex(relay), 0, com.github.auties00.cobalt.calls.transport.datachannel.RelayDataChannel.RELAY_CERT_FINGERPRINT_SHA256, 0, 32);
         System.setProperty("https.proxyHost", "127.0.0.1"); // the page with the version number, too
         System.setProperty("https.proxyPort", address[0]);
@@ -32,13 +32,22 @@ public final class MainAtStandIn {
         Thread.ofPlatform().daemon().start(MainAtStandIn::loseWhenAsked);
     }
 
-    /** A file "lose" in its home, with the address of a device: the encryption session with that device is gone, as after a damaged store. */
+    private static Path lose(Session session) { return session.idFile.getParent().resolveSibling("lose"); }
+
+    /** From the command when several numbers share this process, else from the environment. */
+    private static String given(String name) { return System.getProperty(name, System.getenv(name)); }
+
+    /** A file "lose" beside its store, with the address of a device: the encryption session with that device is gone, as after a damaged store. */
     private static void loseWhenAsked() {
-        var asked = Path.of(System.getProperty("user.home"), "lose");
         while (true) try {
-            while (!Files.exists(asked)) Thread.sleep(50);
+            Session found = null;
+            while (found == null) {
+                Thread.sleep(50);
+                found = Session.started.stream().filter(each -> Files.exists(lose(each))).findFirst().orElse(null);
+            }
+            var asked = lose(found);
             var device = com.github.auties00.cobalt.wire.core.jid.Jid.of(Files.readString(asked).strip());
-            var lost = Session.started.store().signalStore().removeSession(device.toSignalAddress());
+            var lost = found.store().signalStore().removeSession(device.toSignalAddress());
             Files.delete(asked);
             Files.writeString(asked.resolveSibling("lost"), String.valueOf(lost));
         } catch (Exception over) {

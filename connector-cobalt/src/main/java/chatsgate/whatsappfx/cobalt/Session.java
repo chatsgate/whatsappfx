@@ -19,7 +19,7 @@ import java.util.function.*;
 final class Session {
     /** Last word on a client before it is built; the tests point it at their own server with this. */
     static UnaryOperator<LinkedWhatsAppClientBuilder.Options.Web> prepare = options -> options;
-    static volatile Session started; // for tests, as prepare
+    static final Set<Session> started = ConcurrentHashMap.newKeySet(); // those open now; for tests, as prepare
     private static final long ACK_S = 5;
 
     /** What a new device tells the phone about itself while linking; it cannot be changed later without linking again. */
@@ -29,7 +29,7 @@ final class Session {
     final Out out;
     final Path spool;
     final Media media;
-    private final Traffic traffic = new Traffic();
+    private final Traffic traffic;
     final Calls calls = new Calls(this);
     final boolean callsLive;
 
@@ -49,6 +49,7 @@ final class Session {
 
     Session(Out out, Path folder, Path spool, byte[] key, Wishes wishes, boolean callsLive) throws IOException {
         this.out = out;
+        this.traffic = new Traffic(out);
         this.wishes = wishes;
         this.callsLive = callsLive;
         this.spool = spool;
@@ -74,7 +75,7 @@ final class Session {
         options.plain();
         options.device(LinkedWhatsAppClientDevice.web()); // the browser the Go connector says it is; Cobalt's own choice is the Windows app
         options.errorHandler((_, error) -> {
-            Out.log("problem: " + error);
+            out.note("problem: " + error);
             var waits = code;
             if (waits != null) waits.completeExceptionally(error);
             return error.toErrorResult();
@@ -147,7 +148,7 @@ final class Session {
                 dial();
                 return;
             } catch (RuntimeException error) {
-                Out.log("connect failed, trying again in " + RETRY_MS / 1000 + " s: " + error.getMessage());
+                out.note("connect failed, trying again in " + RETRY_MS / 1000 + " s: " + error.getMessage());
             }
             pause(RETRY_MS);
         }
@@ -169,6 +170,7 @@ final class Session {
 
     /** For good: offline, saved, its files free again, whatever the connection was doing. */
     void close() throws IOException {
+        traffic.close();
         stayOffline();
         var made = client;
         if (made == null) return;
@@ -263,7 +265,7 @@ final class Session {
             try {
                 Files.writeString(idFile, account.uuid().toString());
             } catch (IOException error) {
-                Out.log("the session's id could not be kept: " + error);
+                out.note("the session's id could not be kept: " + error);
             }
             state("pair", "status", "success", "platform", account.primaryPlatform().map(platform -> platform.wireValue()).orElse(""));
         }
@@ -319,7 +321,7 @@ final class Session {
         try {
             Files.deleteIfExists(idFile);
         } catch (IOException error) {
-            Out.log("the old id could not be removed: " + error);
+            out.note("the old id could not be removed: " + error);
         }
         var told = Out.of("rearmed", true, "reason", reason, "previousJid", lastJid, "state", "ready to pair");
         state("session.reset", "rearmed", true, "reason", reason, "previousJid", lastJid, "state", "ready to pair");
@@ -337,7 +339,7 @@ final class Session {
                     made.logout();
                     route = "server";
                 } catch (RuntimeException error) {
-                    Out.log("logout: the server refused (" + error.getMessage() + "); forgetting the device locally");
+                    out.note("logout: the server refused (" + error.getMessage() + "); forgetting the device locally");
                 }
                 made.disconnect();
                 made.store().delete();
@@ -361,9 +363,9 @@ final class Session {
             var newest = Version.newest();
             if (newest.tertiary().orElse(0) <= old.tertiary().orElse(0)) throw new IllegalStateException("there is no newer one (its page says " + newest + ")");
             account.setClientVersion(newest);
-            Out.log("version " + old + " refused by WhatsApp: connecting again as " + newest);
+            out.note("version " + old + " refused by WhatsApp: connecting again as " + newest);
         } catch (Exception error) {
-            Out.log("version " + old + " refused by WhatsApp, and " + error.getMessage());
+            out.note("version " + old + " refused by WhatsApp, and " + error.getMessage());
             out.event("outdated", null);
             return;
         }
@@ -388,11 +390,11 @@ final class Session {
     }
 
     /** The log must never stand in the way of a call. */
-    private static void shape(Stanza stanza, boolean sent) {
+    private void shape(Stanza stanza, boolean sent) {
         try {
-            Shape.log(stanza, sent);
+            Shape.log(out, stanza, sent);
         } catch (RuntimeException error) {
-            Out.log("calls: a stanza that could not be described: " + error);
+            out.note("calls: a stanza that could not be described: " + error);
         }
     }
 

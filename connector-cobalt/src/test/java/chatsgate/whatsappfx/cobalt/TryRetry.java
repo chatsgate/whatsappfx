@@ -65,7 +65,12 @@ public final class TryRetry {
         call(us, anna, ANNA);
         before.append(us.log);
         us.process.destroyForcibly().waitFor(); // as the app ends a connector on Windows: at once
-        us = TryTalk.connector(pair.split("-")[0], dir, "a", server, relay);
+        if (Boolean.getBoolean("share")) { // and with it every number in that Java: each is started again
+            start();
+            second = TryTalk.connector("java", dir, "second", server, relay);
+            anna.event(0, "connected");
+            second.event(0, "connected");
+        } else us = TryTalk.connector(pair.split("-")[0], dir, "a", server, relay);
         us.event(0, "connected");
         Thread.sleep(500);
         send("stopped after calls", anna, us, US, "@s.whatsapp.net");

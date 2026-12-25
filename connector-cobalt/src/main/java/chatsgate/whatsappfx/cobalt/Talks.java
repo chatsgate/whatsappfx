@@ -195,7 +195,7 @@ final class Talks {
             try {
                 session.linked().terminateCall(talk.call, CallEndReason.HANGUP);
             } catch (RuntimeException error) {
-                Out.log("calls: hanging up: " + error.getMessage());
+                session.out.note("calls: hanging up: " + error.getMessage());
             }
         });
     }
@@ -211,7 +211,7 @@ final class Talks {
     private boolean over(Talk talk, String reason) {
         talks.remove(talk.id, talk);
         if (!talk.end(reason)) return false;
-        if (talk.sound != null) Out.log("calls: " + talk.id + " sound in all: " + talk.sound.line());
+        if (talk.sound != null) session.out.note("calls: " + talk.id + " sound in all: " + talk.sound.line());
         if (talk.placed) session.calls.placed(talk, "terminate", reason);
         return true;
     }

@@ -55,6 +55,9 @@ final class Out {
         write(line);
     }
 
+    /** For the log: with several numbers in one Java, the line says whose it is. */
+    void note(String text) { log(number == null ? text : "[" + number + "] " + text); }
+
     static void log(String text) { System.err.println(text); }
 
     static JsonObject of(Object... pairs) {

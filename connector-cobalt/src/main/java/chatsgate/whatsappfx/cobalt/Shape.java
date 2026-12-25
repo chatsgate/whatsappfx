@@ -9,13 +9,13 @@ import java.util.stream.Collectors;
 final class Shape {
     private Shape() {}
 
-    static void log(Stanza stanza, boolean sent) {
+    static void log(Out log, Stanza stanza, boolean sent) {
         var what = stanza.streamChildren().findFirst().orElse(null);
         var id = what == null ? "" : what.getAttributeAsString("call-id", "");
         if (stanza.hasDescription("ack")) {
             var relay = stanza.streamChildren().filter(each -> each.hasDescription("relay")).findFirst().orElse(null);
             var error = stanza.getAttributeAsString("error", "");
-            if (relay != null || !error.isEmpty()) Out.log("calls: " + (relay == null ? "" : relay.getAttributeAsString("call-id", "")) + " <ack " + stanza.getAttributeAsString("type", "") + ">" + (error.isEmpty() ? "" : " error " + error) + relays(relay));
+            if (relay != null || !error.isEmpty()) log.note("calls: " + (relay == null ? "" : relay.getAttributeAsString("call-id", "")) + " <ack " + stanza.getAttributeAsString("type", "") + ">" + (error.isEmpty() ? "" : " error " + error) + relays(relay));
             return;
         }
         if (what == null) return;
@@ -25,7 +25,7 @@ final class Shape {
         for (var key : new TreeSet<>(what.attributes().keySet())) out.add(key + "=" + plain(what.getAttributeAsString(key, "?")));
         var inside = what.streamChildren().map(Stanza::description).limit(16).collect(Collectors.joining(","));
         if (!inside.isEmpty()) out.add("[" + inside + "]");
-        Out.log("calls: " + id + (sent ? " sent <" : " <") + what.description() + "> {" + String.join(" ", out) + "}" + relays(what.streamChildren().filter(each -> each.hasDescription("relay")).findFirst().orElse(null)));
+        log.note("calls: " + id + (sent ? " sent <" : " <") + what.description() + "> {" + String.join(" ", out) + "}" + relays(what.streamChildren().filter(each -> each.hasDescription("relay")).findFirst().orElse(null)));
     }
 
     private static String relays(Stanza relay) {
