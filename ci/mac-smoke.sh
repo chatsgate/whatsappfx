@@ -79,8 +79,8 @@ cp "$WHATSAPPFX_HOME/wa.log" "$OUT/wa-after-start.log" 2>/dev/null
 if grep -q "tray unavailable\|no system tray" "$WHATSAPPFX_HOME/wa.log"; then echo "info  TRAY: ABSENT or failed: $(grep -h 'tray' "$WHATSAPPFX_HOME/wa.log" | head -2)"; else echo "info  TRAY: no complaint in the log (the menu-bar icon itself is in the screenshots)"; fi
 grep -q "Dock integration not set up" "$WHATSAPPFX_HOME/wa.log"; [ $? -ne 0 ]; check "Dock integration set up without a warning" $?
 grep -q "TEST MODE" "$WHATSAPPFX_HOME/wa.log"; check "test approval hook active (scratch home)" $?
-[ -x "$WHATSAPPFX_HOME/bin/wa-connector" ]; check "the connector came out of the jar" $?
-CNT=$(pgrep -f wa-connector | wc -l | tr -d ' '); [ "$CNT" -ge 2 ]; check "two connector processes run: $CNT" $?
+[ ! -e "$WHATSAPPFX_HOME/bin/wa-connector" ]; check "no connector of its own beside the app" $?
+CLI --account work status > "$OUT/status-connector.txt" 2>&1; grep -q '"connectorAlive":true' "$OUT/status-connector.txt"; check "the connector runs inside the app" $?
 
 # the real caller check (TcpPeer on macOS): status and a read go through the gate, the answer names the right number
 CLI --account default status > "$OUT/status-default.json" 2>>"$OUT/cli.err"; grep -q '"account":"default"' "$OUT/status-default.json"; check "status through the caller check: default" $?

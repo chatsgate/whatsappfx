@@ -1,6 +1,8 @@
-# A connector in Java, on Cobalt (experiment, not in any release)
+# What speaks WhatsApp, on Cobalt
 
-It reads the same commands and writes the same lines as the Go connector in `connector/`, so that one can take the other's place. The app starts it only for a number whose session was moved to it by hand (`Move`), and only where it was installed by hand. No release carries it. It needs a patched build of Cobalt that is not published.
+It is part of the app and runs inside it (`core.InsideJava`), but is spoken to in lines, with the commands and answers of the connector in Go that the app had up to 0.3.16 (`connector/`), so the two can still be compared. It uses our copy of Cobalt, github.com/chatsgate/cobalt, from the commit in `cobalt.commit` (`ci/build-cobalt.sh` builds it).
+
+- `FirstMove` takes over the login of the connector in Go at the first start; `TryFirstMove` tries it in every case that can go wrong. `chatsgate.whatsappfx.android` reads Android backups.
 
 - `src/main/resources/.../messages.desc`: WhatsApp's description of its messages, taken from the generated code of whatsmeow (MPL-2.0). With it `message.body` is the same JSON as the Go connector's.
 - Tests (`TryBoth`, `TryHistory`, `TryDrops`, `TryLinks`, `TryMedia`, `TryRestart`, `TryMove`, `TrySend`) run both connectors against a small invented WhatsApp on this PC, with invented people, and compare their lines.

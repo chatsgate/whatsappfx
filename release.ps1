@@ -11,8 +11,8 @@
 #
 # The build is made from a copy of HEAD (git archive) in a temporary folder, so it matches a public commit and never
 # touches target\ here: a running app reads its jar from there. Nothing is installed anywhere (no -Djr.installDir).
-# The connector (Go, connector\) is built in that copy first and goes INTO whatsappfx's jar (-DembedConnector): the exe
-# fetches one jar and the app puts the connector in its data folder itself.
+# What speaks WhatsApp is our fork of Cobalt, built first from the commit in connector-cobalt\cobalt.commit (ci/build-cobalt.sh; once
+# per commit) and shaded into whatsappfx's jar like any other library.
 #
 # The release is v<Version> in github.com/chatsgate/whatsappfx with: whatsappfx.exe, whatsappfx-<sha8>.jar,
 # whatsappcli.exe, whatsappcli-<sha8>.jar, for Apple silicon whatsappfx-macos-arm64, whatsappcli-macos-arm64 and a
@@ -68,26 +68,17 @@ if ($LASTEXITCODE -ne 0) { throw 'tar failed' }
 
 Write-Host "building $tag from $(Sha HEAD)"
 
-# 0. The connector, from the source of this same commit. -trimpath keeps this machine's folders out of the binary.
-Push-Location (Join-Path $src 'connector')
-try {
-    $env:CGO_ENABLED = '0'
-    # The call engine hooks whatsmeow internals: these tests stop a release whose whatsmeow would quietly break calls.
-    & go test -count=1 .
-    if ($LASTEXITCODE -ne 0) { throw 'connector tests failed (the call hook guard among them)' }
-    & go build -trimpath -o wa-connector.exe .
-    if ($LASTEXITCODE -ne 0) { throw 'go build of the connector failed' }
-    # and for Apple silicon, cross built (no CGO); Go signs a darwin/arm64 binary ad hoc by itself
-    $env:GOOS = 'darwin'; $env:GOARCH = 'arm64'
-    & go build -trimpath -o wa-connector .
-    $macExit = $LASTEXITCODE
-    Remove-Item Env:GOOS, Env:GOARCH
-    if ($macExit -ne 0) { throw 'go build of the Mac connector failed' }
-} finally { Pop-Location }
+# 0. Cobalt, from the commit this source names. Git's own bash: the one of Windows (WSL) has another home folder.
+$bash = Join-Path (Split-Path (Split-Path (Get-Command git).Source)) 'bin\bash.exe'
+$ErrorActionPreference = 'Continue'
+& $bash -l (Join-Path $src 'ci/build-cobalt.sh').Replace('\', '/')
+$cobaltExit = $LASTEXITCODE
+$ErrorActionPreference = 'Stop'
+if ($cobaltExit -ne 0) { throw 'the build of Cobalt failed' }
 
 # -Djrexe.version names the exe's own version (and the jars' Implementation-Version); -Djrexe.channel keeps a beta off
 # the stable channel; -Djr.updateMergeFrom keeps the releases and channels already in the update file.
-$mvnArgs = @('-B', '-q', '-DskipTests', '-Djrexe', '-DembedConnector', '-Djr.source=url', "-Djrexe.version=$Version", '-Dwa.build.kind=release')
+$mvnArgs = @('-B', '-q', '-DskipTests', '-Djrexe', '-Djr.source=url', "-Djrexe.version=$Version", '-Dwa.build.kind=release')
 if ($pre) { $mvnArgs += '-Djrexe.channel=beta' }
 function Build([string[]]$more) {
     Push-Location $src
@@ -130,16 +121,16 @@ foreach ($n in $names) {
         if (-not $listed.exe.$platform) { throw "$n.update.json has no $platform entry for $Version" }
     }
 }
-# each app jar must carry its platform's connector and JavaFX natives, and not the other's
+# each app jar must carry Cobalt and its platform's JavaFX natives, not the other's, and nothing of the connector in Go
 Add-Type -AssemblyName System.IO.Compression.FileSystem
-foreach ($j in @(@('whatsappfx-????????.jar', 'connector/wa-connector.exe', 'glass.dll', '^libglass\.dylib$'),
-                 @('whatsappfx-mac-aarch64-????????.jar', 'connector/wa-connector', 'libglass.dylib', '^glass\.dll$'))) {
+foreach ($j in @(@('whatsappfx-????????.jar', 'com/github/auties00/cobalt/client/linked/LiveLinkedWhatsAppClient.class', 'glass.dll', '^libglass\.dylib$'),
+                 @('whatsappfx-mac-aarch64-????????.jar', 'com/github/auties00/cobalt/client/linked/LiveLinkedWhatsAppClient.class', 'libglass.dylib', '^glass\.dll$'))) {
     $zip = [IO.Compression.ZipFile]::OpenRead((Get-ChildItem $out -Filter $j[0]).FullName)
     try {
         $in = @($zip.Entries | ForEach-Object FullName)
         foreach ($need in $j[1], $j[2]) { if ($in -cnotcontains $need) { throw "$($j[0]) does not carry $need" } }
-        $other = @($in | Where-Object { $_ -match $j[3] -or ($_ -like 'connector/*' -and $_ -ne $j[1] -and $_ -ne 'connector/') })
-        if ($other) { throw "$($j[0]) carries another platform's files: $($other -join ', ')" }
+        $other = @($in | Where-Object { $_ -match $j[3] -or $_ -like 'connector/*' })
+        if ($other) { throw "$($j[0]) carries files that do not belong there: $($other -join ', ')" }
     } finally { $zip.Dispose() }
 }
 Get-ChildItem $out | ForEach-Object { Write-Host ('  {0,-34} {1,7:N1} MB' -f $_.Name, ($_.Length / 1MB)) }

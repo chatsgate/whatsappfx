@@ -13,7 +13,15 @@ Many numbers, each in its own colour and its own window. A fraction of the memor
 
 <p align="center"><i>All people, numbers and messages in the screenshots are invented.</i></p>
 
-> **Please read before you link a number.** WhatsappFx is an independent open-source project. It is **not affiliated with, endorsed by or connected to WhatsApp or Meta**; "WhatsApp" is their trademark. It is an *unofficial* client: it joins your account as a linked device through [whatsmeow], a reverse-engineered implementation of the WhatsApp protocol, not through any API WhatsApp offers. **Using an unofficial client is against WhatsApp's terms and your number can be restricted or banned for it.** Use it with a number you can afford to lose, link only accounts that are yours, keep your activity human (never bulk, never unsolicited, never fast loops of messages), and treat every automation you connect as a way to get banned if it misbehaves. Read *Staying on the right side of WhatsApp* below.
+> **Please read before you link a number.** WhatsappFx is an independent open-source project. It is **not affiliated with, endorsed by or connected to WhatsApp or Meta**; "WhatsApp" is their trademark. It is an *unofficial* client: it joins your account as a linked device through [Cobalt], a reverse-engineered implementation of the WhatsApp protocol, not through any API WhatsApp offers. **Using an unofficial client is against WhatsApp's terms and your number can be restricted or banned for it.** Use it with a number you can afford to lose, link only accounts that are yours, keep your activity human (never bulk, never unsolicited, never fast loops of messages), and treat every automation you connect as a way to get banned if it misbehaves. Read *Staying on the right side of WhatsApp* below.
+
+## New in 0.4.0
+
+- **The app is one program now, all in Java.** What speaks WhatsApp used to be a program of its own beside the app, written in Go. Now it is part of the app and built on [Cobalt], in our own copy with many repairs. For each number one process less runs.
+- **Your numbers move over by themselves; you do not link again.** At the first start the app takes over each number's login. It takes a few seconds, and once only. If it cannot be done, for example because the disk is full, the chat window says why and the old login stays as it was. Update as always, then quit the app and start it again.
+- **Going back** to 0.3.16 is possible without linking again: see *Going back to 0.3.16* below. Do it that way, not by copying old files back.
+- **It is new, so tell us what you see.** It was compared with the earlier version message by message and has carried two real numbers, but not for long, and not on a person's Mac.
+- Importing an Android backup works as before; it, too, is Java now.
 
 ## New in 0.3.16
 
@@ -143,7 +151,7 @@ Three reasons, in this order:
 
 ## Memory: the point of it
 
-Measured on one Windows 11 PC, working set in MB (what Task Manager shows), after the apps had settled for a few minutes. The official app is the Microsoft Store WhatsApp, summed over its whole process tree because it is a browser engine (one WebView2 process per job). WhatsappFx is the app plus its connector processes.
+Measured on one Windows 11 PC, working set in MB (what Task Manager shows), after the apps had settled for a few minutes. The official app is the Microsoft Store WhatsApp, summed over its whole process tree because it is a browser engine (one WebView2 process per job). WhatsappFx is the app plus the connector processes it had at the time (up to 0.3.16).
 
 <p align="center">
   <img src="docs/screenshots/memory.png" width="90%" alt="Bar chart: official WhatsApp about 900 to 1100 MB; WhatsappFx with one number and with three numbers a fraction of that">
@@ -157,7 +165,9 @@ Measured on one Windows 11 PC, working set in MB (what Task Manager shows), afte
 
 The invented three-number setup used for the screenshots was not linked to real accounts; the one-number rows are a real linked number. In this measurement each extra number cost about 75 MB for its connector process, and the Java side grew by only a few MB.
 
-**Why more numbers cost so little.** All the numbers run in the *same* process. They share one Java virtual machine and its classes, one garbage-collected heap, one code cache, one window toolkit, one ArcadeDB index and one local web server. Adding a number adds a small connector (the part that speaks the WhatsApp protocol, roughly 75 MB here) and a few megabytes of data structures; it does not add another app. You can add several. The rise when a window opens and the fall when it closes are bigger the more numbers you have, because the window code and its images are the part that is given back: the app trims itself two minutes after the last window closes, and a periodic full collection returns heap to the operating system.
+**Since 0.4.0 there are no connector processes.** What speaks WhatsApp runs inside the app. On one PC with two real numbers the Java part of that is about 50 MB smaller than with a second Java process beside it; the table above has not been measured again.
+
+**Why more numbers cost so little.** All the numbers run in the *same* process. They share one Java virtual machine and its classes, one garbage-collected heap, one code cache, one window toolkit, one ArcadeDB index and one local web server. Adding a number adds its connection to WhatsApp and its data, inside the same process; it does not add another app. You can add several. The rise when a window opens and the fall when it closes are bigger the more numbers you have, because the window code and its images are the part that is given back: the app trims itself two minutes after the last window closes, and a periodic full collection returns heap to the operating system.
 
 These are numbers from one machine, measured once; your machine will differ. The method is in the commit that added this section and in `docs/screenshots/Seed.java`, which builds the invented three-number setup used for the screenshots.
 
@@ -215,9 +225,9 @@ WhatsApp does not allow unofficial clients and can restrict or ban numbers that 
 
 It copies itself to `%LOCALAPPDATA%\Programs\whatsappfx` with the `whatsappcli.exe` of the same release beside it, puts that folder on your `PATH` and WhatsappFx in the Start Menu; no administrator rights. Then start WhatsappFx from the Start Menu.
 
-The first run of each program fetches its jar from the release and checks it against the SHA-256 baked in, and, if the machine has no Java 25, offers to download one (a Temurin JDK, into your own profile). The app opens a window with a QR code; scan it from the phone (WhatsApp, Settings, Linked devices, Link a device). The connector that speaks WhatsApp travels inside the app and is put next to your data by itself. `whatsappcli` only works while the app is running (with the app closed it answers "WhatsappFx is not running"); the two are one build, and the command line says so if it ever meets an app of another build. Run `whatsappcli autostart --set on` so the app starts at logon (leave it running: a computer that stays off for about two weeks is unlinked by WhatsApp).
+The first run of each program fetches its jar from the release and checks it against the SHA-256 baked in, and, if the machine has no Java 25, offers to download one (a Temurin JDK, into your own profile). The app opens a window with a QR code; scan it from the phone (WhatsApp, Settings, Linked devices, Link a device). `whatsappcli` only works while the app is running (with the app closed it answers "WhatsappFx is not running"); the two are one build, and the command line says so if it ever meets an app of another build. Run `whatsappcli autostart --set on` so the app starts at logon (leave it running: a computer that stays off for about two weeks is unlinked by WhatsApp).
 
-These lines fetch the latest stable release. Update both from the tray menu's "Check for updates" or Settings, About (**F5**), which say first which version you have, or with `whatsappfx update`, which updates both. The exes follow the `stable` channel of the update files in [`update/`](update): 0.3.0 is offered 0.3.1. A copy of 0.2.0-beta.1 or 0.3.0-beta.1 follows the `beta` channel and is offered 0.3.1 all the same, as every beta is offered a stable release that is newer than it; after that update it is on the stable channel. Each release page lists the SHA-256 of every file in `SHA256SUMS`. To build it yourself: `mvn install` and `cd connector && go build -o wa-connector.exe .` (JDK 25, Go 1.26+); `release.ps1` is how the release is made.
+These lines fetch the latest stable release. Update both from the tray menu's "Check for updates" or Settings, About (**F5**), which say first which version you have, or with `whatsappfx update`, which updates both. The exes follow the `stable` channel of the update files in [`update/`](update): 0.3.0 is offered 0.3.1. A copy of 0.2.0-beta.1 or 0.3.0-beta.1 follows the `beta` channel and is offered 0.3.1 all the same, as every beta is offered a stable release that is newer than it; after that update it is on the stable channel. Each release page lists the SHA-256 of every file in `SHA256SUMS`. To build it yourself see *Building* (JDK 25); `release.ps1` is how the release is made.
 
 **macOS (Apple silicon), a preview.** Download the one program and run it with `install`:
 
@@ -225,7 +235,7 @@ These lines fetch the latest stable release. Update both from the tray menu's "C
 
 Then `open -a WhatsappFx`. This puts `WhatsappFx.app` in `~/Applications` and the commands `whatsappfx` and `whatsappcli` in `~/.local/bin`; no sudo. **If you have the earlier Mac preview, run the same line:** it asks a running app to quit (F2 allows it), replaces what the preview installed, and points start at logon at the new program; your messages, link and settings in `~/chatsgate/whatsappfx` stay. Remove it with `whatsappfx uninstall` (your data stays). Update later with `whatsappfx update`, the menu bar's "Check for updates" or Settings, About. Download with `curl`, not a browser, so macOS does not put its quarantine flag on the files: the programs are signed ad hoc, not notarised. The F-keys are media keys on a Mac laptop: hold **Fn**, or tick "Use F1, F2, etc. keys as standard function keys" in System Settings, Keyboard.
 
-**What has been tried on a Mac, and what has not.** On GitHub's Apple-silicon runner (macOS 26.7.2, a virtual machine with software rendering, two invented numbers) the app starts and stays up, each number runs its own connector, `whatsappcli` is identified by the real caller check and answers, the chat windows in the new look, Settings, the link window with its QR, a notification card, the "which number" chooser and a recolour all show, start at logon writes a valid LaunchAgent, and quit stops the app. Install (also over the earlier preview), the app's signature and Dock name, an update from one version to the next with the app running, and uninstall are checked there too; in one hand-driven session the Dock and menu-bar icons, the menu-bar menu, Settings keys and typing in the search box worked. **Not tried on a Mac at all:** calls (answering, placing, the call window, recording, the transcript), the microphone (calls, voice messages, dictation; whether and how macOS asks for access to it has not been seen), colour emoji and the emoji picker, writing and formatting in the reply box and **F3** dictation, WebP pictures, the speech key manager, the dark theme and switching themes, contact names from Google, sounds, and real messages (the runner has no WhatsApp account). On a Mac the chat window draws its three window buttons at the top right, in the Windows order, not at the left as macOS does.
+**What has been tried on a Mac, and what has not.** On GitHub's Apple-silicon runner (macOS 26.7.2, a virtual machine with software rendering, two invented numbers) the app starts and stays up, each number ran its own connector (before 0.4.0), `whatsappcli` is identified by the real caller check and answers, the chat windows in the new look, Settings, the link window with its QR, a notification card, the "which number" chooser and a recolour all show, start at logon writes a valid LaunchAgent, and quit stops the app. Install (also over the earlier preview), the app's signature and Dock name, an update from one version to the next with the app running, and uninstall are checked there too; in one hand-driven session the Dock and menu-bar icons, the menu-bar menu, Settings keys and typing in the search box worked. **Not tried on a Mac at all:** calls (answering, placing, the call window, recording, the transcript), the microphone (calls, voice messages, dictation; whether and how macOS asks for access to it has not been seen), colour emoji and the emoji picker, writing and formatting in the reply box and **F3** dictation, WebP pictures, the speech key manager, the dark theme and switching themes, contact names from Google, sounds, and real messages (the runner has no WhatsApp account). On a Mac the chat window draws its three window buttons at the top right, in the Windows order, not at the left as macOS does.
 
 > **Mac testing is poor, and we say so.** The Mac build is tested on a CI runner (GitHub's Apple-silicon machines) and, as 0.1.0, was tried **once on one person's real MacBook, where it did not go smoothly**: windows may open behind others or on another desktop until you click its Dock icon. The `.app`, its Dock tile and Finder icon, and the microphone prompt have not been seen by a person. Treat the Mac version as a preview, expect rough edges, and please open an issue with what you see.
 
@@ -233,16 +243,17 @@ Then `open -a WhatsappFx`. This puts `WhatsappFx.app` in `~/Applications` and th
 
 ## Credits and licences
 
-- **[whatsmeow](https://github.com/tulir/whatsmeow)** by Tulir Asokan and contributors: the Go library that speaks the WhatsApp Web multi-device protocol. Without it this project would not exist. Our connector is built on it (and, through it, on the Signal protocol library), which is why the connector is GPL-3.0.
+- **[Cobalt](https://github.com/Auties00/Cobalt)** by Alessandro Autiero (MIT): the Java library that speaks the WhatsApp protocol, messages and calls. The app is built on [our own copy](https://github.com/chatsgate/cobalt) of it, with changes he has not seen and does not support; please bring problems to us, not to him.
+- **[whatsmeow](https://github.com/tulir/whatsmeow)** by Tulir Asokan and contributors (MPL-2.0): up to 0.3.16 the app was built on it, and it is still what we compare every behaviour with. Without it this project would not exist. WhatsApp's description of its messages in the app is taken from it.
 - **WhatsApp** and its design are the work of WhatsApp LLC / Meta. The look here is our own interpretation; WhatsApp's own artwork, icon font and sounds are not copied or shipped.
 - **[leasegate](https://github.com/leasegate)** for the approval windows, window frame and the lease idea.
 - ArcadeDB for the index, JavaFX for the windows, picocli for the command line, Material Design icons (Apache-2.0) and Roboto (Apache-2.0).
 - **[Noto Emoji](https://github.com/googlefonts/noto-emoji)** by Google (Apache-2.0) for the colour emoji, through the sprite sheet and data of [emoji-data](https://github.com/iamcal/emoji-data) by Cal Henderson (MIT).
 - **[Concentus](https://github.com/lostromb/concentus)** (BSD-3-Clause), a pure Java Opus encoder, for voice messages; **[TwelveMonkeys ImageIO](https://github.com/haraldk/TwelveMonkeys)** (BSD-3-Clause) for WebP stickers and pictures.
 - **[Deepgram](https://deepgram.com)** and **[Groq](https://groq.com)** (Whisper) are the speech services the call transcript uses, with your own keys.
-- The app is Apache-2.0; the connector is GPL-3.0. See *Licence* below.
+- The app is Apache-2.0. See *Licence* below.
 
-WhatsappFx is **not affiliated with, authorised by or endorsed by WhatsApp, Meta, or the whatsmeow authors**. Product names belong to their owners and are used only to say what this works with.
+WhatsappFx is **not affiliated with, authorised by or endorsed by WhatsApp, Meta, or the authors of Cobalt or whatsmeow**. Product names belong to their owners and are used only to say what this works with.
 
 ---
 
@@ -250,8 +261,9 @@ WhatsappFx is **not affiliated with, authorised by or endorsed by WhatsApp, Meta
 
 ## Under the hood
 
-Two processes. `wa-connector` is Go and speaks WhatsApp (via [whatsmeow]) and nothing else; `whatsappfx` is Java and holds the index, the policy, the windows and the write gate. They talk NDJSON over a pipe. The split is deliberate: a crash in the protocol stack is a restart of a child, not a dead JVM with the database open.
+One process. `connector-cobalt` speaks WhatsApp (via [Cobalt]) and nothing else; the rest holds the index, the policy, the windows and the write gate. The two talk in lines of JSON, as they did when the connector was a program of its own, so either can be tested alone: a number that hangs is given up and opened again without touching the others.
 
+[Cobalt]: https://github.com/chatsgate/cobalt
 [whatsmeow]: https://github.com/tulir/whatsmeow
 
 ## Running it
@@ -285,7 +297,7 @@ access log names the number on every line. A chat id and a message id belong to 
 There is ONE session key per PC, not one per number: each number has its own encrypted session store under `accounts<key>session`,
 and the one recovery code (`whatsappcli key --recovery-code`) restores the key of all of them. Adding a number makes no new code.
 
-Each number runs its own small connector process (about 75 MB working set in the measurement above) and shares the one index, so memory grows by that, not by a second app.
+All numbers run in the one app and share the one index, so another number adds its own data, not a second app.
 
 ## Importing a phone's backup
 
@@ -293,7 +305,7 @@ A phone's whole WhatsApp history can be read in from its backup, and from then o
 
 **What it reads:** an **Android** WhatsApp or WhatsApp Business backup that is **decrypted**: `msgstore.db` (the messages), and beside it, when they are there, `wa.db` (saved contact names) and the `Media` folder (the attachments, in WhatsApp's own layout). The usual layouts are found by themselves: a folder holding `msgstore.db`, or holding `db\` or `Databases\` with it. An encrypted backup (`msgstore.db.crypt14` or `.crypt15`, as WhatsApp writes it) is refused by name: decrypt it first with the 64-digit key of the backup's end-to-end encryption; this app does not decrypt. An iPhone backup and the "Export chat" text files are not read.
 
-**Import into an archive**, a number that is never linked to WhatsApp and runs no connector, so another phone's history never mixes with a linked number's:
+**Import into an archive**, a number that is never linked to WhatsApp, so another phone's history never mixes with a linked number's:
 
     whatsappcli account-add --archive --title "Old phone" --number 1555xxxxxxx
     whatsappcli --account "Old phone" import-backup D:\backups\old-phone --dry-run --wait
@@ -427,7 +439,7 @@ For each event the app plays the first of these that exists: the file named for 
 ## Where things live
 
 `~\chatsgate\whatsappfx\` (or `%WHATSAPPFX_HOME%`) — `whatsappfx_settings.toml`, `accounts.json` (the numbers: key, name, colour; a home from before there were several has one, `default`, where its data already is), `accounts\<key>\` (each number's session database, per-chat NDJSON journals and spool), the
-ArcadeDB index, `wa.log`, and `bin\wa-connector.exe`. Nothing goes in a Drive-synced folder except
+ArcadeDB index and `wa.log`. Nothing goes in a Drive-synced folder except
 attachments: the sync client rewrites files underneath an open database.
 
 The journal is the truth and the index is a rebuildable view over it. A corrupted database is a
@@ -438,12 +450,19 @@ and chat names. Re-state them with `policy --set on` and `names`.
 
 ## What is protected on disk
 
-- **The linked device's keys are encrypted.** The session store (`accounts\<id>\session\whatsmeow.enc.db`) holds the device's identity and Signal keys: a plain copy of it could act as your linked device. Every page of it is encrypted (SQLite with the Adiantum encrypting file layer). The key is 256 random bits kept by your operating system: Windows DPAPI for your user account (`session.key` in the home), or your macOS login Keychain. A copy of the folder is useless on another machine or under another account.
+- **The linked device's keys are encrypted.** The session store (the folder `accounts\<id>\session\whatsmeow.db.cobalt`) holds the device's identity and Signal keys: a plain copy of it could act as your linked device. Its files are encrypted (AES). The key is 256 random bits kept by your operating system: Windows DPAPI for your user account (`session.key` in the home), or your macOS login Keychain. A copy of the folder is useless on another machine or under another account.
 - **Write down the recovery code.** `whatsappcli key --recovery-code` prints the key as 56 characters. A Windows password reset that does not know the old password, a new computer or a lost Keychain loses the key, and then the device has to be linked again. `whatsappcli key --restore <code>` puts it back.
 - **Messages are not encrypted by the app.** The journals and the index are plain files, so they stay searchable and the index can always be rebuilt. If you want them encrypted at rest too, use your system's disk encryption where it has one. Attachments in the attachments folder are ordinary files too.
 - **Not protected against** a program that runs as your own user while you are logged in: it can do whatever whatsappfx can. That is true of every desktop program.
 
-An unencrypted session store from before this version is converted on the first start, checked, and the old file is kept as `whatsmeow.db.unencrypted-old` so you can delete it yourself once the app works.
+**Files of earlier versions.** Up to 0.3.16 the login was in `whatsmeow.enc.db`. After it was taken over it is kept beside the new one as `whatsmeow.enc.db.at-cobalt`, still encrypted. It is out of date as soon as the new version has received a message, so never rename it back: both versions with one login break its encryption. `whatsappfx give-back` uses it; if you do not mean to go back you can delete it.
+
+## Going back to 0.3.16
+
+1. Quit the app (`whatsappcli quit`).
+2. Fetch `session-bridge` for your system from the release page of 0.4.0. It is a small program that writes the login the way the earlier version keeps it.
+3. `whatsappfx give-back <path of session-bridge>`: each number is given back without linking again.
+4. Install 0.3.16 from its release page. If you start 0.4.0 again instead, it takes the logins over once more.
 
 ## Reading the index directly
 
@@ -512,7 +531,7 @@ after that fortnight offline. Recovery is automatic on this side and needs one t
     whatsappcli pair --phone 1555xxxxxxx       # then enter the code on the phone
 
 Nothing has to be reset by hand for that to work, and this is the whole reason the feature exists.
-When WhatsApp removes a device, whatsmeow deletes it locally itself: `Store.Delete` nils the JID,
+(The rest of this section is about the connector up to 0.3.16; today's does the same.) When WhatsApp removes a device, whatsmeow deletes it locally itself: `Store.Delete` nils the JID,
 sets `Deleted`, and swaps every sub-store for one that answers `ErrDeviceDeleted`. The `Client` built
 at startup keeps pointing at that corpse, `Connect` refuses on the flag before doing anything, and
 pairing — the one command that has to work in exactly this situation — fails with *invalid use of
@@ -540,11 +559,12 @@ recorded keeps its existing line and offset, so a relogin no longer doubles the 
 
 ## Building
 
-    mvn install                       # the Java reactor
-    cd connector && go build -o wa-connector.exe .
+    bash ci/build-cobalt.sh           # our copy of Cobalt, from the commit in connector-cobalt/cobalt.commit; once, ten minutes or more
+    mvn package -DskipTests           # the app and the command line
 
-Go 1.26+, JDK 25. No C compiler: `CGO_ENABLED` stays 0 and the SQLite driver is pure Go. Copy the
-connector to `~\chatsgate\whatsappfx\bin\` after building it.
+JDK 25 and Maven; on Windows the first line runs in Git Bash.
+
+`connector/` is the connector in Go that the app had up to 0.3.16. It is kept to compare with and is not part of the app.
 
 ## On a Mac
 
@@ -552,7 +572,6 @@ connector to `~\chatsgate\whatsappfx\bin\` after building it.
 
 What differs from Windows:
 
-- The connector is `bin/wa-connector` (no `.exe`) in the app's home, `~/chatsgate/whatsappfx/`.
 - Start at logon is a LaunchAgent, `~/Library/LaunchAgents/io.github.chatsgate.whatsappfx.plist`, which runs the
   installed program with `--background`. Turning it on writes the file and launchd reads it at the next login;
   it is listed under System Settings, General, Login Items.
@@ -567,9 +586,7 @@ What differs from Windows:
 To build the Mac programs from any machine (Maven downloads the native bundle, so the build machine's own system
 does not matter):
 
-    cd connector
-    CGO_ENABLED=0 GOOS=darwin GOARCH=arm64 go build -trimpath -o wa-connector .
-    cd .. && mvn clean package -DskipTests -Pmac-aarch64 -DembedConnector -Djrexe
+    mvn clean package -DskipTests -Pmac-aarch64 -Djrexe
 
 `ui/target/jr/macos/` and `cli/target/jr/macos/` then hold the programs. Intel Macs are not built.
 
@@ -632,13 +649,9 @@ the model is a compile error rather than a catalogue that quietly starts lying.
 
 ## Licence
 
-Two licences, because the two programs are separate works that talk only through a pipe.
-
-- **Everything outside `connector/`** (the Java app and command line): Apache-2.0, see `LICENSE`.
-- **`connector/`** (`wa-connector.exe`): GPL-3.0, see `connector/LICENSE`. The connector is built with whatsmeow and
-  go.mau.fi/util (MPL-2.0) and go.mau.fi/libsignal (GPL-3.0); a binary that contains a GPL-3.0 library is distributed
-  under the GPL-3.0, with its source. Its other dependencies are MIT, BSD or Apache licensed; `connector/go.mod` lists them.
-  The session store uses github.com/ncruces/go-sqlite3 (MIT) with SQLite itself (public domain).
+- **The app and the command line**: Apache-2.0, see `LICENSE`.
+- **Cobalt**, inside the app: MIT, Copyright (c) 2021 Alessandro Autiero, as are his libraries it uses. This and the other notices of that part are in the app as `connector-cobalt/src/main/resources/chatsgate/whatsappfx/cobalt/LICENSES.txt`.
+- **`connector/`**, no longer part of the app: GPL-3.0, see `connector/LICENSE`. **`session-bridge`**, a separate download only for going back: built with whatsmeow (MPL-2.0) and go.mau.fi/libsignal (GPL-3.0), so it is distributed under the GPL-3.0; its source is `tools/session-bridge` in [our copy of Cobalt](https://github.com/chatsgate/cobalt).
 - **Fonts**: the app bundles Roboto (Regular, Bold, Italic and Bold Italic, unchanged), Apache-2.0, from github.com/googlefonts/roboto-3-classic; see `ui/src/main/resources/chatsgate/whatsappfx/ui/fonts/ROBOTO-LICENSE.txt`.
 - **Emoji**: `emoji-32.png` is the 32 px sheet of Noto Emoji images by Google, unchanged, Apache-2.0; `emoji.tsv` is made from emoji-data by Cal Henderson, MIT. See `ui/src/main/resources/chatsgate/whatsappfx/ui/emoji/EMOJI-LICENSE.txt`.
 - **WebP pictures** are read with TwelveMonkeys ImageIO (`com.twelvemonkeys.imageio:imageio-webp`), BSD-3-Clause.
@@ -654,7 +667,7 @@ In a chat, **F6** (or the paperclip) chooses files; you can also **paste** a scr
 ### First things a Mac user meets
 
 - **F-keys are media keys on a Mac laptop.** The whole window is driven by F1 to F12; hold **Fn**, or turn on System Settings, Keyboard, "Use F1, F2, etc. keys as standard function keys". Every key on the bottom row is also a button you can click.
-- **Install with curl, not a browser.** A file downloaded in a browser carries a quarantine flag and Gatekeeper refuses to open it ("cannot be opened because the developer cannot be verified"). `curl -L -o <file> <url>` leaves no flag. The app also clears the flag on its own connector before starting it. The app is signed ad hoc, not notarised.
+- **Install with curl, not a browser.** A file downloaded in a browser carries a quarantine flag and Gatekeeper refuses to open it ("cannot be opened because the developer cannot be verified"). `curl -L -o <file> <url>` leaves no flag. The app is signed ad hoc, not notarised.
 - **Notifications.** New messages show as WhatsappFx's own cards (windows on top of the others), which need no permission. They do not appear over a full-screen app. The few system notifications (link lost) come through macOS's notification centre and need notifications allowed for WhatsappFx in System Settings, Notifications.
 - **No menu-bar icon?** On a Mac with a notch the menu bar can hide it. Click the Dock icon: it asks which number to open. The app keeps running with no window open; quit it with Cmd+Q, the tray menu, or `whatsappcli quit`.
 - **Software rendering in a VM.** In a virtual machine without a Metal GPU, JavaFX can crash at start with `NSInvalidArgumentException ... newArgumentEncoderWithLayout`; start with `-Dprism.order=sw`.
