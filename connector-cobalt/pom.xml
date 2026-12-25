@@ -21,8 +21,16 @@
             <exclusions>
                 <!-- pictures of the first page of a PDF, only made when Cobalt re-encodes files, which plain mode does not -->
                 <exclusion><groupId>org.apache.pdfbox</groupId><artifactId>*</artifactId></exclusion>
-                <!-- a QR code in a terminal, a preview of a linked page: not used by the app -->
-                <exclusion><groupId>com.google.zxing</groupId><artifactId>javase</artifactId></exclusion>
+                <!-- a QR code as a picture file, a preview of a linked page: not used by the app -->
+                <exclusion><groupId>com.google.zxing</groupId><artifactId>*</artifactId></exclusion>
+                <exclusion><groupId>com.github.auties00</groupId><artifactId>link-preview</artifactId></exclusion>
+                <!-- registering a phone, and what only its build needs -->
+                <exclusion><groupId>net.dongliu</groupId><artifactId>apk-parser</artifactId></exclusion>
+                <!-- contact cards are read by ez-vcard, and only as vCard text: not as HTML or JSON -->
+                <exclusion><groupId>org.freemarker</groupId><artifactId>*</artifactId></exclusion>
+                <exclusion><groupId>org.jsoup</groupId><artifactId>*</artifactId></exclusion>
+                <exclusion><groupId>com.fasterxml.jackson.core</groupId><artifactId>*</artifactId></exclusion>
+                <exclusion><groupId>com.github.auties00</groupId><artifactId>protobuf-serialization-plugin</artifactId></exclusion>
             </exclusions>
         </dependency>
         <dependency>

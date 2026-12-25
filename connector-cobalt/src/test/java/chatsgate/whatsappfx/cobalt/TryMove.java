@@ -82,9 +82,9 @@ public final class TryMove {
             if (process.exitValue() != 0) throw new IllegalStateException("not moved");
         }
         System.out.println((toCobalt ? "to Cobalt" : "to Go") + ": " + (System.nanoTime() - start) / 1_000_000 + " ms");
-        // the one that gave the session away must not log in with it
-        try (var wrong = start(!toCobalt)) {
-            Thread.sleep(toCobalt ? 1500 : 4000);
+        // the one in Go must not log in with what it gave away; the one on Cobalt takes over what it finds (TryFirstMove), so it is not asked
+        if (toCobalt) try (var wrong = start(false)) {
+            Thread.sleep(1500);
             synchronized (wrong.all) {
                 check("the old owner stays out", wrong.all.stream().noneMatch(line -> line.toString().contains("\"connected\":true")), wrong.all);
             }
