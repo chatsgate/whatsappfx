@@ -2,11 +2,14 @@ package chatsgate.whatsappfx.ui;
 
 import chatsgate.whatsappfx.core.Config;
 import chatsgate.whatsappfx.core.Log;
+import chatsgate.whatsappfx.daemon.call.SoundList;
 import chatsgate.whatsappfx.wire.Paths2;
 
 import javax.sound.sampled.AudioFormat;
 import javax.sound.sampled.AudioInputStream;
 import javax.sound.sampled.AudioSystem;
+import javax.sound.sampled.Clip;
+import javax.sound.sampled.LineUnavailableException;
 import javax.sound.sampled.LineEvent;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
@@ -64,6 +67,40 @@ public final class Sound {
         return chatsgate.whatsappfx.wire.SoundImport.file(event);
     }
 
+    /** The device that rings and chimes, by the name in the settings; blank is the system default. */
+    private static String ringer() {
+        var c = config;
+        return c == null ? "" : c.ringDevice();
+    }
+
+    /** {@code in}, open on the named device, or on the system default when that is not connected or will not open. */
+    private static Clip clip(AudioInputStream in, String device) throws Exception {
+        var info = SoundList.playback(device);
+        if (info != null) try {
+            var clip = AudioSystem.getClip(info);
+            clip.open(in);
+            return clip;
+        } catch (LineUnavailableException | IllegalArgumentException e) {
+            Log.warn("no sound on '" + device + "', the system default plays it: " + e.getMessage());
+        } else if (device != null && !device.isBlank()) Log.info("'" + device + "' is not connected: the system default plays the sound");
+        var clip = AudioSystem.getClip();
+        clip.open(in);
+        return clip;
+    }
+
+    /** The two notes of a message, on a device just chosen, so the person hears which one it is. */
+    static void sample(String device) {
+        Thread.ofVirtual().name("sound-sample").start(() -> {
+            try {
+                var clip = clip(synth(), device);
+                clip.addLineListener(ev -> { if (ev.getType() == LineEvent.Type.STOP) clip.close(); });
+                clip.start();
+            } catch (Exception | LinkageError e) {
+                Log.warn("no sound: " + e);
+            }
+        });
+    }
+
     /** One-shot sound for an event that has an imported or configured file; silent when it has none (the built-in chimes cover message-in only). */
     public static void play(String event) {
         if (!on()) return;
@@ -71,8 +108,7 @@ public final class Sound {
         if (f == null) return;
         Thread.ofVirtual().name("sound-" + event).start(() -> {
             try {
-                var clip = AudioSystem.getClip();
-                clip.open(AudioSystem.getAudioInputStream(f.toFile()));
+                var clip = clip(AudioSystem.getAudioInputStream(f.toFile()), ringer());
                 clip.addLineListener(ev -> { if (ev.getType() == LineEvent.Type.STOP) clip.close(); });
                 clip.start();
             } catch (Exception | LinkageError e) {
@@ -88,8 +124,7 @@ public final class Sound {
             try {
                 var f = resolve("message-in");
                 var in = f != null ? AudioSystem.getAudioInputStream(f.toFile()) : Files.isRegularFile(CUSTOM) ? AudioSystem.getAudioInputStream(CUSTOM.toFile()) : synth();
-                var clip = AudioSystem.getClip();
-                clip.open(in);
+                var clip = clip(in, ringer());
                 clip.addLineListener(ev -> { if (ev.getType() == LineEvent.Type.STOP) clip.close(); });
                 clip.start();
             } catch (Exception | LinkageError e) {
@@ -120,7 +155,7 @@ public final class Sound {
     public static Ring ring() {
         var c = config;
         if (c != null && !c.callNotice().equals("ring")) return new Ring();
-        return loop("call-ring", RING_CUSTOM, Sound::ringtone);
+        return loop("call-ring", RING_CUSTOM, Sound::ringtone, Sound::ringer);
     }
 
     /**
@@ -128,17 +163,17 @@ public final class Sound {
      * behind it (pictures and tests).
      */
     public static Ring ringback() {
-        return config == null ? new Ring() : loop("call-ringback", null, Sound::ringbackTone);
+        var c = config;
+        return c == null ? new Ring() : loop("call-ringback", null, Sound::ringbackTone, c::callSpeaker);
     }
 
-    private static Ring loop(String event, Path custom, java.util.function.Supplier<AudioInputStream> made) {
+    private static Ring loop(String event, Path custom, java.util.function.Supplier<AudioInputStream> made, java.util.function.Supplier<String> device) {
         var r = new Ring();
         Thread.ofVirtual().name("ring").start(() -> {
             try {
                 var f = resolve(event);
                 var in = f != null ? AudioSystem.getAudioInputStream(f.toFile()) : custom != null && Files.isRegularFile(custom) ? AudioSystem.getAudioInputStream(custom.toFile()) : made.get();
-                var clip = AudioSystem.getClip();
-                clip.open(in);
+                var clip = clip(in, device.get());
                 r.clip = clip;
                 if (r.stopped) { clip.close(); return; }
                 clip.loop(javax.sound.sampled.Clip.LOOP_CONTINUOUSLY);

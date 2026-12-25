@@ -39,7 +39,8 @@ public final class ConnectorCallEngine implements CallControl {
 
     static ConnectorCallEngine of(Hub hub) {
         return BY_ACCOUNT.computeIfAbsent(hub.account, k -> new ConnectorCallEngine(k, ConnectorVerbs.of(hub.connector), hub::callsState,
-                WavDevices.of(hub.config.callMicWav(), hub.config.callSpeakerWav(), k, OwnNumbers.of(hub.accounts), new JavaSound(hub.config.callMicrophone(), hub.config.callSpeaker())),
+                WavDevices.of(hub.config.callMicWav(), hub.config.callSpeakerWav(), k, peer -> OwnNumbers.of(hub.accounts).test(peer) || QuietTest.covers(hub, peer),
+                        new JavaSound(hub.config::callMicrophone, hub.config::callSpeaker), hub.config::quietTest),
                 hub::callStarted));
     }
 

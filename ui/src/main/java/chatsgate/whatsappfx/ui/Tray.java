@@ -164,6 +164,7 @@ warn(which + "WhatsApp unlinked this " + chatsgate.whatsappfx.wire.Os.DEVICE, "N
         var cfg = accounts.config;
         out.add(item("Notifications: " + (cfg.notifications() ? "on" : "off"), () -> cfg.notifications(!cfg.notifications())));
         out.add(item("Incoming calls: " + cfg.callNoticeLabel(), cfg::nextCallNotice));
+        if (cfg.quietTest()) out.add(item("End the quiet test (on until " + SoundSection.until(cfg) + ")", () -> cfg.quietTest(0)));
         out.add(item("Test notification", () -> testMessage(first)));
         out.add(item("Test call notification", () -> testCall(first)));
         out.add(item("Free memory now", () -> Memory.free(line -> notice("WhatsappFx", line, null))));

@@ -72,7 +72,7 @@ public abstract class CallSessionBase implements CallSession {
         otherDevice = other.isEmpty() ? null : String.join("\n", other);
         soundNotice = notes.isEmpty() ? null : String.join("\n", notes);
         echoHint = speaker.loudspeaker() && !(mic instanceof NoDevice) ? ECHO_HINT : null;
-        if (soundNotice != null || echoHint != null) changed();
+        changed();
     }
 
     protected void tap(PcmDirection direction, short[] samples, long nanoTime) {

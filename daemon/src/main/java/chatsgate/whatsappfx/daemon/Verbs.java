@@ -6,6 +6,7 @@ import io.javalin.http.Context;
 import chatsgate.whatsappfx.core.Json;
 import chatsgate.whatsappfx.core.Log;
 import chatsgate.whatsappfx.daemon.call.CallOps;
+import chatsgate.whatsappfx.daemon.call.QuietTest;
 import chatsgate.whatsappfx.daemon.imports.BackupImport;
 import chatsgate.whatsappfx.daemon.imports.ImportRequest;
 import chatsgate.whatsappfx.daemon.timeline.Timeline;
@@ -367,7 +368,7 @@ public final class Verbs {
     /** A notice after something the command line did that others can see: a send, an edit, a delete. */
     private void announce(Hub hub, CallerGate.Allowed who, String verb, JsonObject body) {
         var hook = hub.cliNoticeHook;
-        if (hook == null || who == null) return;
+        if (hook == null || who == null || QuietTest.covers(hub, who.chat().jid())) return;
         var what = switch (verb) {
             case "edit" -> "changed a message in";
             case "delete" -> "deleted a message in";
