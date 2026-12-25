@@ -31,6 +31,11 @@ public final class TryFirstMove {
                     System.out.println("good " + good + ", bad " + bad);
                     System.exit(0);
                 }
+                if (System.getProperty("only.big") != null) {
+                    big("big", byGo("us", "big", null));
+                    System.out.println("good " + good + ", bad " + bad);
+                    System.exit(0);
+                }
                 never();
                 var jid = byGo("us", "one", KEY);
                 var second = byGo("two", "two", KEY);
@@ -70,6 +75,7 @@ public final class TryFirstMove {
 
     private static Lines java(String name, String key, String... flags) throws Exception {
         var command = MainAtStandIn.command(dir, server.certificate, store(name).toArray(String[]::new));
+        if (List.of(flags).toString().contains("-Xmx")) command.removeIf(each -> each.startsWith("-Xmx"));
         for (var flag : flags) {
             if (flag.startsWith("--")) command.add(flag);
             else command.add(1, flag);
@@ -229,6 +235,38 @@ public final class TryFirstMove {
             java.event(0, "connected");
             check("the same device", java.ok("status", "{}").getAsJsonObject().get("jid").getAsString().equals(jid), "");
             read(java, id);
+        }
+    }
+
+    /** Far larger than any real one: thousands of people, groups and names, moved with the memory the app has. {@code only.big} names the program sqlite3. */
+    private static void big(String name, String jid) throws Exception {
+        var more = """
+                with recursive n(i) as (select 1 union all select i + 1 from n where i < 60000)
+                  insert into whatsmeow_lid_map select 700000000000 + i, 19980000000 + i from n;
+                insert into whatsmeow_contacts (our_jid, their_jid, first_name, full_name, push_name) select (select jid from whatsmeow_device), pn || '@s.whatsapp.net', 'First', 'First Last ' || pn, 'Push ' || pn from whatsmeow_lid_map where lid > 700000000000 and lid < 700000999999;
+                insert into whatsmeow_sessions select our_jid, m.lid || '_1:0', session from (select * from whatsmeow_sessions limit 1), whatsmeow_lid_map m where m.lid between '700000000001' and '700000010000';
+                insert into whatsmeow_identity_keys select our_jid, m.lid || '_1:0', identity from (select * from whatsmeow_identity_keys limit 1), whatsmeow_lid_map m where m.lid between '700000000001' and '700000010000';
+                insert into whatsmeow_message_secrets select our_jid, m.pn || '@s.whatsapp.net', m.pn || '@s.whatsapp.net', 'SECRET' || k.i, randomblob(32) from (select jid as our_jid from whatsmeow_device), whatsmeow_lid_map m, (select 1 as i union select 2 union select 3 union select 4 union select 5) k;
+                """;
+        var process = new ProcessBuilder(System.getProperty("only.big"), "-bail", home(name).resolve("whatsmeow.db").toString()).redirectErrorStream(true).start();
+        try (var out = process.getOutputStream()) {
+            out.write(more.getBytes());
+        }
+        var said = new String(process.getInputStream().readAllBytes());
+        check("the large login is made", process.waitFor() == 0, said);
+        try (var go = go(name, KEY)) { // it encrypts the plain file at its start
+            go.event(0, "connected");
+        }
+        System.out.println("the login has " + (Files.size(home(name).resolve(ENCRYPTED)) >> 20) + " MB");
+        var id = write("us");
+        try (var java = java(name, KEY, "-Xmx384m")) {
+            var from = System.nanoTime();
+            for (var tries = 0; !told(java, "connected") && tries < 600 && java.process.isAlive(); tries++) Thread.sleep(200);
+            System.out.println("moved and online after " + (System.nanoTime() - from) / 1_000_000 + " ms\n" + java.log.toString().lines().filter(line -> line.contains("taken over")).findFirst().orElse(java.log.toString()));
+            check("the same device", java.ok("status", "{}").getAsJsonObject().get("jid").getAsString().equals(jid), "");
+            read(java, id);
+            send(java, "from the large one");
+            check("a name of it is there", java.ok("contacts", "{}").toString().contains("Push 19980059999"), "");
         }
     }
 

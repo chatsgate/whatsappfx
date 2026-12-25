@@ -34,6 +34,7 @@ public final class Launcher {
             System.out.println(SelfUpdate.update(AppVersion.now()));
             return;
         }
+        if (args.length == 2 && args[0].equals("give-back")) System.exit(giveBack(java.nio.file.Path.of(args[1])));
         if (showRunning(args)) return;
         // the menu bar and the Dock name the app after this; without it a jar run says "java"
         if (chatsgate.whatsappfx.wire.Os.MAC) System.setProperty("apple.awt.application.name", "WhatsappFx");
@@ -55,6 +56,21 @@ public final class Launcher {
         }
     }
 
+    /** Before going back to 0.3.16 or earlier: see core.GiveBack. */
+    private static int giveBack(java.nio.file.Path bridge) {
+        try {
+            if (DaemonClient.ifRunning().isPresent()) {
+                System.out.println("WhatsappFx is running: quit it first (whatsappcli quit).");
+                return 1;
+            }
+        } catch (Exception notRunning) {
+            // what does not answer is not running
+        }
+        var failed = new java.util.concurrent.atomic.AtomicBoolean();
+        chatsgate.whatsappfx.core.GiveBack.run(bridge, failed).forEach(System.out::println);
+        return failed.get() ? 1 : 0;
+    }
+
     private static void help() {
         // Explicitly UTF-8, not System.out: under PowerShell the default console encoding turned every
         // dash in this text into a replacement character.
@@ -71,6 +87,7 @@ public final class Launcher {
                   whatsappfx --cli-open[=hours]      local development builds only: the same, default 4, maximum 12 h
                   whatsappfx install                 install this program and its whatsappcli for you (no administrator)
                   whatsappfx update                  fetch the newest release, for whatsappfx and whatsappcli
+                  whatsappfx give-back <session-bridge>   before going back to 0.3.16 or earlier: gives it the logins (see the README)
                   whatsappfx uninstall               Mac: remove the app and its commands (your data is kept)
                   whatsappcli status                 check it is up and linked
                   whatsappcli quit                   stop it cleanly, from anywhere

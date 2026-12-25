@@ -26,6 +26,12 @@ public final class Move {
         }
     }
 
+    /** Whether this number's login is with Cobalt. {@code store} is the connector's --store. */
+    public static boolean isHere(Path store) { return Files.exists(Session.idFile(Session.folder(store.toString()))); }
+
+    /** To the connector in Go, which must be installed after this; {@code bridge} is the fork's tools/session-bridge. */
+    public static void back(Path bridge, Path store, String key) throws IOException { run(false, bridge, store, key); }
+
     static String run(boolean toCobalt, Path bridge, Path store, String key) throws IOException {
         var plain = key == null || key.isBlank();
         var go = plain ? store : store.toAbsolutePath().resolveSibling("whatsmeow.enc.db"); // storekey.go
