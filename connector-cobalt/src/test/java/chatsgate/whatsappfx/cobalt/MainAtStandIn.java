@@ -13,6 +13,12 @@ public final class MainAtStandIn {
         Main.main(args);
     }
 
+    /** As the app runs it in its own JVM. */
+    public static void inside(java.io.InputStream asks, java.io.PrintStream says, java.io.PrintStream log) throws Exception {
+        closeOff();
+        Main.inside(asks, says, log);
+    }
+
     static void closeOff() throws Exception {
         try {
             java.net.InetAddress.getByName("web.whatsapp.com");

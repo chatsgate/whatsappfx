@@ -44,9 +44,9 @@ final class Lines implements AutoCloseable {
         var launch = new ArrayList<>(command.subList(0, main + 1));
         env.forEach((name, value) -> launch.add(1, "-D" + name + "=" + value));
         try {
-            var open = Class.forName("chatsgate.whatsappfx.core.SharedJava").getDeclaredMethod("open", List.class, String.class, List.class, String.class);
+            var open = Class.forName("chatsgate.whatsappfx.core.SharedJava").getDeclaredMethod("open", List.class, String.class, List.class, String.class, boolean.class);
             open.setAccessible(true);
-            return (Process) open.invoke(null, launch, "n" + ++numbers, command.subList(main + 1, command.size()), env.get("WHATSAPPFX_DB_KEY"));
+            return (Process) open.invoke(null, launch, "n" + ++numbers, command.subList(main + 1, command.size()), env.get("WHATSAPPFX_DB_KEY"), Boolean.getBoolean("inside"));
         } catch (ReflectiveOperationException error) {
             throw new IOException(error);
         }

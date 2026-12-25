@@ -15,8 +15,10 @@ class SharedJavaTest {
     private final List<Process> all = new ArrayList<>();
     private final Map<Process, BufferedReader> readers = new IdentityHashMap<>();
 
-    private Process open(String number) throws IOException {
-        var p = SharedJava.open(LAUNCH, number, List.of("--store", number + ".db"), "key-" + number);
+    private Process open(String number) throws IOException { return open(number, false); }
+
+    private Process open(String number, boolean inside) throws IOException {
+        var p = SharedJava.open(LAUNCH, number, List.of("--store", number + ".db"), "key-" + number, inside);
         all.add(p);
         readers.put(p, p.inputReader(StandardCharsets.UTF_8));
         return p;
@@ -57,6 +59,30 @@ class SharedJavaTest {
 
         var again = open("a"); // back into the same Java
         assertEquals(fromB.get("pid"), next(again).getAsJsonObject("data").get("pid"));
+    }
+
+    /** In the app's own JVM: closed and opened again alone, and one that does not close takes nobody with it. */
+    @Test
+    void insideTheAppNothingEndsButTheNumber() throws Exception {
+        var a = open("a", true);
+        var b = open("b", true);
+        assertEquals(ProcessHandle.current().pid(), next(a).getAsJsonObject("data").get("pid").getAsLong());
+        next(b);
+        ask(b, "status");
+        assertEquals("नमस्ते b", next(b).getAsJsonObject("result").get("text").getAsString());
+        a.destroy();
+        assertTrue(a.waitFor(5, TimeUnit.SECONDS));
+        assertNull(readers.get(a).readLine());
+        a = open("a", true);
+        next(a);
+        ask(b, "deaf");
+        b.destroy();
+        assertFalse(b.waitFor(300, TimeUnit.MILLISECONDS));
+        b.destroyForcibly();
+        assertTrue(b.waitFor(5, TimeUnit.SECONDS));
+        ask(a, "status");
+        assertTrue(next(a).get("ok").getAsBoolean(), "the other goes on");
+        a.destroyForcibly();
     }
 
     @Test

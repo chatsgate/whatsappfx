@@ -20,6 +20,21 @@ public final class Main {
         System.exit(0);
     }
 
+    /** All numbers inside the app's own JVM, from where {@code core.InsideJava} calls this; it returns when the app's lines end. */
+    public static void inside(InputStream asks, PrintStream says, PrintStream log) throws Exception {
+        Out.to(says, log);
+        synchronized (System.class) { // Cobalt's log takes the error output that is there when it is made
+            var before = System.err;
+            System.setErr(log);
+            try {
+                Class.forName("com.github.auties00.cobalt.telemetry.log.Log");
+            } finally {
+                System.setErr(before);
+            }
+        }
+        new Many().run(new BufferedReader(new InputStreamReader(asks, StandardCharsets.UTF_8)));
+    }
+
     /** Where the app's lines come from; null at the end. */
     interface Lines {
         String next() throws Exception;

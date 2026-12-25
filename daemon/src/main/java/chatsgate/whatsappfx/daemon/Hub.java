@@ -327,7 +327,7 @@ public final class Hub implements CallerGate.Env {
         accounts.checkDuplicate(this);
     }
 
-    /** A dead connector is a restart, not a dead daemon — the whole reason it is a separate process. */
+    /** A dead connector is a restart, not a dead daemon: the Go one is a process of its own, the Java one closes and opens one number inside the app. */
     private void onExit(int code) {
         connectedAt = 0;
         // 141 is SIGPIPE: it wrote into a pipe this side had closed

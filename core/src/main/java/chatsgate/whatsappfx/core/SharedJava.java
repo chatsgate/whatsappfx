@@ -6,9 +6,11 @@ import com.google.gson.JsonObject;
 import module java.base;
 
 /**
- * One Java process for all numbers on the Java connector: a second number in it costs a fraction of a second process. To the rest of the app
+ * One Java for all numbers on the Java connector: the app's own ({@link InsideJava}), or a process beside it when the file {@code own-process} lies next
+ * to the connector's {@code args}. To the rest of the app
  * each number still has a {@link Process} of its own, with its own lines, end and exit code. {@code destroy} closes that number alone;
- * {@code destroyForcibly} ends the whole Java, for when it no longer answers: then every number in it exits, and each is started again.
+ * {@code destroyForcibly} ends a whole process that no longer answers: then every number in it exits, and each is started again. Inside the
+ * app only that number is given up; it is opened again when it has closed.
  * The lines are those of {@code Many} in connector-cobalt: each begins with its number.
  */
 final class SharedJava {
@@ -17,12 +19,14 @@ final class SharedJava {
     private static SharedJava now;
 
     private final Process java;
+    private final boolean inside;
     private final Writer in;
     private final Map<String, Number> numbers = new HashMap<>(); // guarded by this class's lock
     private boolean ending;
 
-    private SharedJava(List<String> launch) throws IOException {
-        java = new ProcessBuilder(launch).start();
+    private SharedJava(List<String> launch, boolean inside) throws IOException {
+        this.inside = inside;
+        java = inside ? new InsideJava(launch) : new ProcessBuilder(launch).start();
         in = new BufferedWriter(new OutputStreamWriter(java.getOutputStream(), StandardCharsets.UTF_8));
         Thread.ofPlatform().daemon().name("wa-java-out").start(this::readOut);
         Thread.ofPlatform().daemon().name("wa-java-err").start(this::readErr);
@@ -30,11 +34,15 @@ final class SharedJava {
 
     /** Opens a number in the Java that runs, or in a new one. {@code args} are the connector's own arguments. */
     static Process open(List<String> launch, String number, List<String> args, String key) throws IOException {
+        return open(launch, number, args, key, !Files.exists(CobaltConnector.args().resolveSibling("own-process")));
+    }
+
+    static Process open(List<String> launch, String number, List<String> args, String key, boolean inside) throws IOException {
         synchronized (SharedJava.class) {
-            if (now == null || now.ending || !now.java.isAlive()) {
+            if (now == null || now.ending || now.inside != inside || !now.java.isAlive()) {
                 var command = new ArrayList<>(launch);
                 command.add("--many");
-                now = new SharedJava(command);
+                now = new SharedJava(command, inside);
             }
             return now.add(number, args, key);
         }
@@ -102,7 +110,7 @@ final class SharedJava {
             if (!number.closing && error == null) return; // of the one before, which this one replaced
             numbers.remove(name, number);
             number.ended(error == null ? 0 : 1);
-            if (numbers.isEmpty()) end();
+            if (numbers.isEmpty() && !inside) end(); // inside the app it stays, ready for the next one
         }
     }
 
@@ -127,45 +135,9 @@ final class SharedJava {
     /** One number, as a process. */
     private final class Number extends Process {
         private final String name;
-        private final BlockingQueue<byte[]> said = new LinkedBlockingQueue<>(); // never full: a number that is not read must not stop the others
+        private final BytePipe says = new BytePipe(); // never full: a number that is not read must not stop the others
         private final CompletableFuture<Integer> end = new CompletableFuture<>();
         private volatile boolean closing;
-
-        private final InputStream out = new InputStream() {
-            private byte[] piece = {};
-            private int at;
-
-            @Override
-            public int read() throws IOException {
-                var one = new byte[1];
-                return read(one, 0, 1) < 0 ? -1 : one[0] & 0xff;
-            }
-
-            @Override
-            public int read(byte[] into, int from, int length) throws IOException {
-                if (length == 0) return 0;
-                try {
-                    if (at == piece.length) {
-                        piece = said.take();
-                        at = 0;
-                    }
-                } catch (InterruptedException e) {
-                    Thread.currentThread().interrupt();
-                    throw new InterruptedIOException();
-                }
-                if (piece.length == 0) {
-                    said.add(piece); // the end stays the end
-                    return -1;
-                }
-                var some = Math.min(length, piece.length - at);
-                System.arraycopy(piece, at, into, from, some);
-                at += some;
-                return some;
-            }
-
-            @Override
-            public int available() { return piece.length - at; }
-        };
 
         private final OutputStream asks = new OutputStream() {
             private final ByteArrayOutputStream line = new ByteArrayOutputStream();
@@ -186,14 +158,14 @@ final class SharedJava {
 
         private Number(String name) { this.name = name; }
 
-        private void said(String line) { said.add((line + '\n').getBytes(StandardCharsets.UTF_8)); }
+        private void said(String line) { says.put((line + '\n').getBytes(StandardCharsets.UTF_8)); }
 
         private void ended(int code) {
-            if (end.complete(code)) said.add(new byte[0]);
+            if (end.complete(code)) says.end();
         }
 
         @Override public OutputStream getOutputStream() { return asks; }
-        @Override public InputStream getInputStream() { return out; }
+        @Override public InputStream getInputStream() { return says.in; }
         @Override public InputStream getErrorStream() { return InputStream.nullInputStream(); } // the log is the Java's, read once for all
         @Override public boolean isAlive() { return !end.isDone(); }
         @Override public long pid() { return java.pid(); }
@@ -240,7 +212,11 @@ final class SharedJava {
         /** It did not close when asked: the Java no longer answers, so it ends with all its numbers. */
         @Override
         public Process destroyForcibly() {
-            if (!end.isDone()) {
+            if (!end.isDone() && inside) {
+                Log.warn("the Java connector did not close " + name + " yet: it is opened again when it has");
+                synchronized (SharedJava.class) { numbers.remove(name, this); }
+                ended(1);
+            } else if (!end.isDone()) {
                 Log.warn("the Java connector did not close " + name + ": ended with all its numbers");
                 java.destroyForcibly();
             }

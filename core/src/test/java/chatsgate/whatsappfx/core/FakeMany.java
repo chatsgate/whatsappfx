@@ -6,9 +6,12 @@ import module java.base;
 
 /** A child that speaks the lines of connector-cobalt's {@code Many} without WhatsApp: answers every request; "deaf" closes nothing any more; "die" ends it. */
 public final class FakeMany {
-    public static void main(String[] args) throws Exception {
-        var in = new BufferedReader(new InputStreamReader(System.in, StandardCharsets.UTF_8));
-        var out = new PrintStream(new FileOutputStream(FileDescriptor.out), true, StandardCharsets.UTF_8);
+    public static void main(String[] args) throws Exception { run(System.in, new PrintStream(new FileOutputStream(FileDescriptor.out), true, StandardCharsets.UTF_8)); }
+
+    public static void inside(InputStream asks, PrintStream says, PrintStream log) throws Exception { run(asks, says); }
+
+    private static void run(InputStream asks, PrintStream out) throws Exception {
+        var in = new BufferedReader(new InputStreamReader(asks, StandardCharsets.UTF_8));
         var open = new HashSet<String>();
         var deaf = false;
         for (String line; (line = in.readLine()) != null; ) {

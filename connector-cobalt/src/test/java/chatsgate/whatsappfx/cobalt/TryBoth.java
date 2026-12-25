@@ -23,7 +23,7 @@ public final class TryBoth {
                  var java = new Lines("java", MainAtStandIn.command(dir, server.certificate, "--store", dir.resolve("java.db").toString(), "--spool", dir.resolve("spool").toString()), env)) {
                 try {
                     System.out.println("go is " + server.link("us", go));
-                    System.out.println("java is " + server.link("us", java));
+                    System.out.println("java is " + server.link("us", java)); Thread.sleep(1000); // its keys follow the connection
                     live(server, go, java);
                     sends(server, go, java);
                     receipts(server, go, java);
