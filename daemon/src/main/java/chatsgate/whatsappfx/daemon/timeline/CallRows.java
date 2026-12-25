@@ -48,12 +48,12 @@ public final class CallRows {
             var state = state(id(r));
             var text = str(r.get("text"));
             if (text != null && text.startsWith("video")) s.video(true);
-            if (!"recorded".equals(state) && !"audiodeleted".equals(state) && outgoing == null) outgoing = Boolean.TRUE.equals(r.get("fromMe"));
+            if (!Set.of("recorded", "audiodeleted", "declined").contains(state) && outgoing == null) outgoing = Boolean.TRUE.equals(r.get("fromMe"));
             switch (state) {
                 case "offer" -> offer = offer == null ? r : offer;
                 case "accept" -> accept = accept == null ? r : accept;
                 case "terminate" -> terminate = terminate == null ? r : terminate;
-                case "reject" -> reject = reject == null ? r : reject;
+                case "reject", "declined" -> reject = reject == null ? r : reject; // declined: here, by our own clock, which may be before the offer's
                 case "recorded" -> recorded = r;
                 default -> { }
             }

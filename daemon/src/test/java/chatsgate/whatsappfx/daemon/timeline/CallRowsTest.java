@@ -43,6 +43,16 @@ class CallRowsTest {
     }
 
     @Test
+    void aCallDeclinedHereSaysSo() throws Exception {
+        var s = new Synthetic();
+        s.call(ASHA, "GGG7", "declined", true, T - 2, null, null); // this PC's clock is behind WhatsApp's
+        s.call(ASHA, "GGG7", "offer", false, T, "audio", null);
+        var v = s.view(ASHA, T + 2000);
+        assertEquals("Declined voice call", byId(v, "call-GGG7").get("text"));
+        assertEquals("in", call(v, "call-GGG7").get("direction"));
+    }
+
+    @Test
     void aCallRecordedHereOpensItsAudioAndTranscript() throws Exception {
         var s = new Synthetic();
         var dir = Files.createTempDirectory("calls");

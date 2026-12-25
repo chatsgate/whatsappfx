@@ -20,6 +20,7 @@ Many numbers, each in its own colour and its own window. A fraction of the memor
 - **Choose your microphone and speaker.** Settings, Sound: one microphone and one speaker for calls, and a separate device for ringing and the short sounds, so a call can ring on the speakers and be spoken through a headset. During a call **F12** changes them at once. A device that is unplugged gives way to the system default, and the app says so. Windows' own devices and volume are never changed.
 - **Quiet test**, off by default: calls and messages between your own numbers in this app make no sound, use no microphone and open no window, for a few hours. For trying things out while you work.
 - **whatsappcli on Windows reads Hindi, Arabic and emoji whole**: until now such letters arrived as question marks.
+- **Declining a call works for every caller.** Someone calling from a computer (WhatsApp Desktop, Web or another WhatsappFx) went on hearing it ring; now they are told at once. A call you declined here is shown as declined, no longer as missed.
 - `whatsappcli` can make a group and leave one.
 - A file the app has just written no longer fails to be saved when a virus scanner looks at it in that moment.
 
