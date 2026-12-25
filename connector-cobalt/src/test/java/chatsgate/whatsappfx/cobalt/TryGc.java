@@ -17,6 +17,12 @@ public final class TryGc {
         GCS.put("zgc", List.of("-XX:+UseZGC"));
         GCS.put("zgc-uncommit", List.of("-XX:+UseZGC", "-XX:ZUncommitDelay=5"));
         GCS.put("serial-small-headers", List.of("-XX:+UseSerialGC", "-XX:+UseCompactObjectHeaders"));
+        // tuned as javafanboys' resident-apps-memory.md says: ZGC with a soft max near the live data and memory given back at once, G1 with a timer
+        for (var soft : List.of(48, 64, 96, 128)) GCS.put("zgc-soft" + soft, List.of("-XX:+UseZGC", "-XX:SoftMaxHeapSize=" + soft + "m", "-XX:ZUncommitDelay=1"));
+        GCS.put("zgc-soft64-max160", List.of("-XX:+UseZGC", "-Xmx160m", "-XX:SoftMaxHeapSize=64m", "-XX:ZUncommitDelay=1"));
+        var g1 = List.of("-XX:+UseG1GC", "-XX:ParallelGCThreads=2", "-XX:ConcGCThreads=1", "-XX:MarkStackSize=64K", "-XX:MinHeapFreeRatio=10", "-XX:MaxHeapFreeRatio=30");
+        GCS.put("g1-tuned", g1);
+        GCS.put("g1-tuned-1s", java.util.stream.Stream.concat(g1.stream(), java.util.stream.Stream.of("-XX:G1PeriodicGCInterval=1000")).toList());
         for (var most : List.of(96, 128, 200)) GCS.put("serial-" + most, List.of("-XX:+UseSerialGC", "-Xmx" + most + "m"));
     }
     private static final int PARTS = 24, CHATS = 100, EVERY_MS = 700;
@@ -28,7 +34,7 @@ public final class TryGc {
     public static void main(String[] args) throws Exception {
         var chosen = args.length == 0 ? GCS.keySet() : new LinkedHashSet<>(List.of(args[0].split("\\+")));
         var times = args.length > 1 ? Integer.parseInt(args[1]) : 1;
-        System.out.println("held = private MB, ram = in RAM MB; area in MB x s over the load alone\n" + "%-22s %9s %9s %9s %9s %9s %9s %9s %8s".formatted("", "rest held", "avg held", "peak held", "area held", "avg ram", "area ram", "end held", "late ms"));
+        System.out.println("held = private MB, ram = in RAM MB; area in MB x s over the load alone\n" + "%-22s %9s %9s %9s %9s %9s %9s %9s %8s %9s %7s".formatted("", "rest held", "avg held", "peak held", "area held", "avg ram", "area ram", "end held", "late ms", "ram after", "cpu s"));
         for (var time = 0; time < times; time++) for (var each : chosen) try {
             System.out.println(run(each));
         } catch (Throwable error) {
@@ -64,7 +70,8 @@ public final class TryGc {
                     synchronized (one.all) { one.all.clear(); }
                 }
                 var to = seconds(begin);
-                Thread.sleep(Integer.getInteger("after", 15_000));
+                var cpu = one.process.info().totalCpuDuration().map(d -> d.toMillis() / 1e3).orElse(0.0);
+                Thread.sleep(Integer.getInteger("after", 10_000));
                 watcher.interrupt();
                 watcher.join();
                 var all = List.copyOf(samples);
@@ -77,7 +84,7 @@ public final class TryGc {
                     areaRam += dt * (load.get(i).inRam + load.get(i - 1).inRam) / 2;
                 }
                 Files.write(Path.of("gc-" + name + ".csv"), all.stream().map(s -> "%.2f,%.1f,%.1f".formatted(s.at, s.held, s.inRam)).toList());
-                return "%-22s %9.0f %9.0f %9.0f %9.0f %9.0f %9.0f %9.0f %8.0f".formatted(name, rest, areaHeld / (to - from), load.stream().mapToDouble(Sample::held).max().orElse(0), areaHeld, areaRam / (to - from), areaRam, all.getLast().held, late);
+                return "%-22s %9.0f %9.0f %9.0f %9.0f %9.0f %9.0f %9.0f %8.0f %9.0f %7.1f".formatted(name, rest, areaHeld / (to - from), load.stream().mapToDouble(Sample::held).max().orElse(0), areaHeld, areaRam / (to - from), areaRam, all.getLast().held, late, all.stream().filter(s -> s.at > to + 5).mapToDouble(Sample::inRam).average().orElse(0), cpu);
             }
         }
     }
