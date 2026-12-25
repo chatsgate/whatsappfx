@@ -263,6 +263,8 @@ WhatsappFx is **not affiliated with, authorised by or endorsed by WhatsApp, Meta
 
 One process. `connector-cobalt` speaks WhatsApp (via [Cobalt]) and nothing else; the rest holds the index, the policy, the windows and the write gate. The two talk in lines of JSON, as they did when the connector was a program of its own, so either can be tested alone: a number that hangs is given up and opened again without touching the others.
 
+Calls use a sound codec in pure Java. Only when WhatsApp tells a call to use the older one (not seen here yet) does Cobalt fetch its native library, once, from its author's repository, checked by SHA-256, into `~/.cobalt`.
+
 [Cobalt]: https://github.com/chatsgate/cobalt
 [whatsmeow]: https://github.com/tulir/whatsmeow
 

@@ -19,9 +19,11 @@
 # <name>-mac-aarch64-<sha8>.jar each, version.txt, SHA256SUMS. The update files whatsappfx.json and whatsappcli.json
 # are written into update\ of THIS working copy only after the release exists and every asset url answers; the script
 # never commits or pushes them: test the update path first, then commit and push (the exes read them from main).
+# -Also <file>,<file> adds more files to the release and to SHA256SUMS; 0.4.0 has session-bridge.exe and session-bridge-macos-arm64 (the
+# fork's tools/session-bridge, CGO_ENABLED=0 go build -trimpath), for going back to 0.3.16.
 # $env:GH names the GitHub CLI to use (default: gh).
 
-param([Parameter(Mandatory)][string]$Version, [switch]$Publish, [string]$NotesFile)
+param([Parameter(Mandatory)][string]$Version, [switch]$Publish, [string]$NotesFile, [string[]]$Also = @())
 $ErrorActionPreference = 'Stop'
 Set-Location $PSScriptRoot
 
@@ -105,6 +107,7 @@ foreach ($m in @(@('whatsappfx', 'ui'), @('whatsappcli', 'cli'))) {
     Copy-Item (Join-Path $src "$($m[1])\target\jr\release\*") $all -Force
 }
 $out = $all
+foreach ($a in $Also) { Copy-Item (Resolve-Path $a).Path $all }
 # SHA256SUMS over everything gathered (each run wrote one for its own files only); the update files are not assets.
 $updates = $names | ForEach-Object { "$_.update.json" }
 $sums = Get-ChildItem $out -File | Where-Object { $_.Name -ne 'SHA256SUMS' -and $_.Name -notin $updates } | Sort-Object Name |
