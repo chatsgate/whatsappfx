@@ -145,6 +145,9 @@ func (e *callEngine) screen(evt any) bool {
 		}
 		if lc := e.get(ev.CallID); lc != nil && lc.out && !lc.peerAccepted.Load() && forItself {
 			logf("calls: %s <reject> from %s, one of the callee's linked devices, for itself (%s): ringing on", ev.CallID, ev.From, rejectReason(ev))
+			if unreadableKey(ev) {
+				go e.offerAgain(lc, ev)
+			}
 			return false
 		}
 	}
@@ -161,7 +164,7 @@ func deviceOnly(from types.JID) bool {
 // 2 Dec and 7 Dec). A reject with no reason is the person pressing Decline on that device (WhatsApp Desktop,
 // 7 Dec): the phone stopped ringing within a second, so the call is declined everywhere.
 func rejectForItself(ev *events.CallReject) bool {
-	return deviceOnly(ev.From) && rejectReason(ev) != ""
+	return unreadableKey(ev) || deviceOnly(ev.From) && rejectReason(ev) != ""
 }
 
 func rejectReason(ev *events.CallReject) string {
@@ -304,6 +307,10 @@ func (e *callEngine) unhold(id string) (*liveCall, error) {
 	e.toMeowcaller(p.offer)
 	lc := e.get(id)
 	if lc == nil {
+		if e.askKeyAgain(p.offer) {
+			e.pendingEnded(id, p, "its key could not be read")
+			return nil, errorf("the key of call %q could not be read and was asked for again: answer when it rings anew, or on the phone", id)
+		}
 		e.pendingEnded(id, p, "the call could not be taken up here")
 		return nil, errorf("call %q could not be taken up here (its key did not open); answer on the phone", id)
 	}
