@@ -15,6 +15,11 @@ Many numbers, each in its own colour and its own window. A fraction of the memor
 
 > **Please read before you link a number.** WhatsappFx is an independent open-source project. It is **not affiliated with, endorsed by or connected to WhatsApp or Meta**; "WhatsApp" is their trademark. It is an *unofficial* client: it joins your account as a linked device through [whatsmeow], a reverse-engineered implementation of the WhatsApp protocol, not through any API WhatsApp offers. **Using an unofficial client is against WhatsApp's terms and your number can be restricted or banned for it.** Use it with a number you can afford to lose, link only accounts that are yours, keep your activity human (never bulk, never unsolicited, never fast loops of messages), and treat every automation you connect as a way to get banned if it misbehaves. Read *Staying on the right side of WhatsApp* below.
 
+## New in 0.3.15
+
+- **Quitting is gentler.** The part of the app that talks to WhatsApp is now asked to finish and gets a moment to save, instead of being ended at once.
+- Groundwork for a connector written in Java (`connector-cobalt`), an experiment. It is not in the download and nothing changes for your numbers.
+
 ## New in 0.3.14
 
 - **A call you place no longer ends as "rejected" when nobody declined it.** If one of the other person's devices cannot read the key of the call, WhatsappFx now sends it a new one and the call rings on, as in WhatsApp's own apps.
