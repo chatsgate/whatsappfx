@@ -30,7 +30,7 @@ final class Talks {
     String placedTo(String id) { return placed.get(id); }
 
     void rings(String id, String chat, boolean video) {
-        var talk = new Talk(id, chat, false, video);
+        var talk = new Talk(session.out, id, chat, false, video);
         if (id.isEmpty() || talks.putIfAbsent(id, talk) != null) return;
         talk.tell(null);
         after(RING_IN_S, () -> { if (!talk.taken) over(talk, "rang out here"); });
@@ -101,7 +101,7 @@ final class Talks {
         var sound = new CallSound(() -> early.thenAccept(this::flows));
         try {
             var call = session.linked().startCall(to, sound, sound);
-            var talk = new Talk(call.callId(), to.toString(), true, false);
+            var talk = new Talk(session.out, call.callId(), to.toString(), true, false);
             talk.sound = sound;
             talk.call = call;
             placed.put(talk.id, talk.chat);

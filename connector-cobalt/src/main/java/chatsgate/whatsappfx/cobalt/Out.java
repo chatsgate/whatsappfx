@@ -10,28 +10,45 @@ final class Out {
     static final Gson GSON = new GsonBuilder().disableHtmlEscaping().create();
     private static final PrintStream REAL = System.out;
 
-    private Out() {}
+    private final String number;
+
+    /** For one number: its name begins each of its lines when several share this Java, else null. */
+    Out(String number) { this.number = number; }
+
+    private JsonObject line() {
+        var line = new JsonObject();
+        if (number != null) line.addProperty("number", number); // first, so that the app need not read a line to know whose it is
+        return line;
+    }
+
+    /** The number is closed: nothing more comes from it. */
+    void closed(String error) {
+        var line = line();
+        line.addProperty("closed", true);
+        if (error != null) line.addProperty("error", error);
+        write(line);
+    }
 
     /** Whatever a library prints goes to the log, never between the lines. */
     static void takeOver() { System.setOut(System.err); }
 
-    static void event(String name, JsonObject data) {
-        var line = new JsonObject();
+    void event(String name, JsonObject data) {
+        var line = line();
         line.addProperty("event", name);
         if (data != null) line.add("data", data);
         write(line);
     }
 
-    static void ok(String id, JsonElement result) {
-        var line = new JsonObject();
+    void ok(String id, JsonElement result) {
+        var line = line();
         line.addProperty("id", id);
         line.addProperty("ok", true);
         line.add("result", result);
         write(line);
     }
 
-    static void fail(String id, Throwable error) {
-        var line = new JsonObject();
+    void fail(String id, Throwable error) {
+        var line = line();
         line.addProperty("id", id);
         line.addProperty("ok", false);
         line.addProperty("error", error.getMessage() == null ? error.toString() : error.getMessage());

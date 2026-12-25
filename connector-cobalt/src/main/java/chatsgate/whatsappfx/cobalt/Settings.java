@@ -41,15 +41,15 @@ final class Settings {
                 case "mute" -> {
                     var action = child(value, "muteAction");
                     var end = !yes(action, "muted") ? 0 : number(action, "muteEndTimestamp") == 0 ? -1 : number(action, "muteEndTimestamp");
-                    Out.event("mute", Out.of("jid", index.get(1), "alt", other(index.get(1)), "muted", yes(action, "muted"), "muteEndTime", end));
+                    session.out.event("mute", Out.of("jid", index.get(1), "alt", other(index.get(1)), "muted", yes(action, "muted"), "muteEndTime", end));
                 }
-                case "contact" -> Out.event("contact", Out.of("jid", index.get(1), "fullName", text(child(value, "contactAction"), "fullName")));
+                case "contact" -> session.out.event("contact", Out.of("jid", index.get(1), "fullName", text(child(value, "contactAction"), "fullName")));
                 case "label_edit" -> {
                     var action = child(value, "labelEditAction");
-                    Out.event("list", Out.of("id", index.get(1), "name", text(action, "name"), "type", text(action, "type").isEmpty() ? "NONE" : text(action, "type"),
+                    session.out.event("list", Out.of("id", index.get(1), "name", text(action, "name"), "type", text(action, "type").isEmpty() ? "NONE" : text(action, "type"),
                             "order", number(action, "orderIndex"), "deleted", yes(action, "deleted")));
                 }
-                case "label_jid" -> Out.event("listchat", Out.of("id", index.get(1), "jid", index.get(2), "alt", other(index.get(2)), "on", yes(child(value, "labelAssociationAction"), "labeled")));
+                case "label_jid" -> session.out.event("listchat", Out.of("id", index.get(1), "jid", index.get(2), "alt", other(index.get(2)), "on", yes(child(value, "labelAssociationAction"), "labeled")));
                 case "favorites" -> favorites(child(value, "favoritesAction"));
                 default -> { }
             }
@@ -65,7 +65,7 @@ final class Settings {
             jids.add(jid);
             if (!other(jid).isEmpty()) jids.add(other(jid));
         });
-        Out.event("favorites", Out.of("jids", jids));
+        session.out.event("favorites", Out.of("jids", jids));
     }
 
     /** A receipt of our own phone says that a chat was read there. */
@@ -84,7 +84,7 @@ final class Settings {
     private void state(String jid, JsonObject state) {
         state.addProperty("jid", jid);
         if (!other(jid).isEmpty()) state.addProperty("alt", other(jid));
-        Out.event("chatstate", state);
+        session.out.event("chatstate", state);
     }
 
     /** The same person's other address: the number of a hidden id, the hidden id of a number. */

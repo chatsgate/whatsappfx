@@ -26,6 +26,7 @@ final class Session {
     record Wishes(String name, boolean allHistory, int days, int quotaMb) {}
 
     private final Wishes wishes;
+    final Out out;
     final Path spool;
     final Media media;
     private final Traffic traffic = new Traffic();
@@ -46,7 +47,8 @@ final class Session {
     private volatile Ending ending;
     private volatile CompletableFuture<String> code;
 
-    Session(Path folder, Path spool, byte[] key, Wishes wishes, boolean callsLive) throws IOException {
+    Session(Out out, Path folder, Path spool, byte[] key, Wishes wishes, boolean callsLive) throws IOException {
+        this.out = out;
         this.wishes = wishes;
         this.callsLive = callsLive;
         this.spool = spool;
@@ -118,7 +120,7 @@ final class Session {
     void state(String event, Object... extra) {
         var state = status();
         Out.of(extra).entrySet().forEach(each -> state.add(each.getKey(), each.getValue()));
-        Out.event(event, state);
+        out.event(event, state);
     }
 
     void connect() {
@@ -165,6 +167,15 @@ final class Session {
         if (client != null && client.isConnected()) client.disconnect();
     }
 
+    /** For good: offline, saved, its files free again, whatever the connection was doing. */
+    void close() throws IOException {
+        stayOffline();
+        var made = client;
+        if (made == null) return;
+        made.disconnect(); // also one that is waiting to connect again
+        made.store().close();
+    }
+
     private LinkedWhatsAppClientBuilder.Options.Web unpaired() throws IOException {
         if (loggedIn()) throw new IllegalStateException("already paired as " + status().get("jid").getAsString() + " — run 'whatsappcli logout' first");
         var old = client;
@@ -200,7 +211,7 @@ final class Session {
                 public LinkedWhatsAppClientPasskeyAuthenticator passkeyAuthenticator() { return null; }
             })));
             var value = waits.get(CODE_S, TimeUnit.SECONDS);
-            Out.event("paircode", Out.of("code", value));
+            out.event("paircode", Out.of("code", value));
             return Out.of("code", value, "method", "code");
         } catch (ExecutionException refused) {
             throw new IllegalStateException("no code was given: " + refused.getCause().getMessage());
@@ -214,7 +225,7 @@ final class Session {
     void pairByCode() throws IOException {
         pair(listen(unpaired().unregistered(new LinkedWhatsAppClientVerificationHandler.Web.QrCode() {
             @Override
-            public void handle(String code) { Out.event("qr", Out.of("code", code, "timeoutMs", 20000)); }
+            public void handle(String code) { out.event("qr", Out.of("code", code, "timeoutMs", 20000)); }
 
             @Override
             public LinkedWhatsAppClientPasskeyAuthenticator passkeyAuthenticator() { return null; }
@@ -237,7 +248,7 @@ final class Session {
         made.store().addListener((LinkedMessageStoreListener) (stanza, _, plaintext) -> {
             var message = Messages.received(made.store(), stanza, plaintext);
             name(message);
-            Out.event("message", message);
+            out.event("message", message);
         });
         return made;
     }
@@ -257,7 +268,7 @@ final class Session {
             state("pair", "status", "success", "platform", account.primaryPlatform().map(platform -> platform.wireValue()).orElse(""));
         }
         lastJid = account.jid().map(Jid::toString).orElse(lastJid);
-        Out.event("connected", status());
+        out.event("connected", status());
     }
 
     private synchronized void offline(LinkedWhatsAppClient made, WhatsAppClientDisconnectReason reason) {
@@ -269,7 +280,7 @@ final class Session {
         if (why != null && why.onConnect() && why.code() == Ending.OUTDATED) {
             Thread.startVirtualThread(() -> outdated(made));
         } else if (!paired) {
-            if (why != null && why.onConnect()) Out.event("connectfailure", Out.of("reason", why.reason(), "message", why.message()));
+            if (why != null && why.onConnect()) out.event("connectfailure", Out.of("reason", why.reason(), "message", why.message()));
         } else if (reason == WhatsAppClientDisconnectReason.LOGGED_OUT) {
             loggedOut(why == null ? new Ending(false, Ending.LOGGED_OUT, "", 0, 0, "") : why);
         } else if (why != null && why.onConnect() && why.code() == Ending.BANNED) {
@@ -277,7 +288,7 @@ final class Session {
             banUntil = System.currentTimeMillis() / 1000 + why.expires();
             state("banned", "code", banReason, "expiresInSec", why.expires());
         } else if (why != null && why.onConnect() && reason != WhatsAppClientDisconnectReason.RECONNECTING) {
-            Out.event("connectfailure", Out.of("reason", why.reason(), "message", why.message()));
+            out.event("connectfailure", Out.of("reason", why.reason(), "message", why.message()));
         } else if (why != null && why.conflict().equals("replaced")) {
             state("disconnected", "reason", "stream-replaced");
         } else if (was) {
@@ -292,7 +303,7 @@ final class Session {
         Out.of("reason", text, "code", why.code(), "onConnect", why.onConnect(), "loggedIn", false, "connected", false, "needsPairing", true).entrySet()
                 .forEach(each -> last.add(each.getKey(), each.getValue()));
         paired = false;
-        Out.event("loggedout", last);
+        out.event("loggedout", last);
         Thread.startVirtualThread(() -> {
             logoutReason = text;
             logoutAt = System.currentTimeMillis() / 1000;
@@ -310,9 +321,9 @@ final class Session {
         } catch (IOException error) {
             Out.log("the old id could not be removed: " + error);
         }
-        var out = Out.of("rearmed", true, "reason", reason, "previousJid", lastJid, "state", "ready to pair");
+        var told = Out.of("rearmed", true, "reason", reason, "previousJid", lastJid, "state", "ready to pair");
         state("session.reset", "rearmed", true, "reason", reason, "previousJid", lastJid, "state", "ready to pair");
-        return out;
+        return told;
     }
 
     /** Ends the link from here, on the phone too unless only this side is asked for; a server that refuses does not keep the session alive. */
@@ -336,10 +347,10 @@ final class Session {
         }
         logoutReason = "forgotten here (" + route + ")";
         logoutAt = System.currentTimeMillis() / 1000;
-        var out = made != null && paired ? rearm("forget requested")
+        var told = made != null && paired ? rearm("forget requested")
                 : Out.of("rearmed", false, "reason", "forget requested", "state", "already unpaired and ready to pair");
-        out.addProperty("route", route);
-        return out;
+        told.addProperty("route", route);
+        return told;
     }
 
     /** WhatsApp refuses the version number: only a newer one from its own page is taken, and only then. */
@@ -353,7 +364,7 @@ final class Session {
             Out.log("version " + old + " refused by WhatsApp: connecting again as " + newest);
         } catch (Exception error) {
             Out.log("version " + old + " refused by WhatsApp, and " + error.getMessage());
-            Out.event("outdated", null);
+            out.event("outdated", null);
             return;
         }
         if (stayOffline || made != client) return;
@@ -373,7 +384,7 @@ final class Session {
             var contacts = store().contactStore();
             contacts.findContactByJid(jid).orElseGet(() -> contacts.addNewContact(jid)).setChosenName(name);
         }
-        Out.event("contact", Out.of("jid", who, "pushName", name));
+        out.event("contact", Out.of("jid", who, "pushName", name));
     }
 
     /** The log must never stand in the way of a call. */
@@ -395,7 +406,7 @@ final class Session {
         if (stanza.hasDescription("ack") && "message".equals(stanza.getAttributeAsString("class", ""))) {
             sentAt.computeIfAbsent(stanza.getAttributeAsString("id", ""), _ -> new CompletableFuture<>()).complete(stanza.getAttributeAsLong("t", 0L));
         } else if (stanza.hasDescription("ib")) {
-            stanza.streamChildren("offline").forEach(offline -> Out.event("offlinesync", Out.of("count", offline.getAttributeAsLong("count", 0L))));
+            stanza.streamChildren("offline").forEach(offline -> out.event("offlinesync", Out.of("count", offline.getAttributeAsLong("count", 0L))));
         }
     }
 

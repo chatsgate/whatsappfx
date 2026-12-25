@@ -29,9 +29,9 @@ final class Commands {
         try {
             if (NEEDS_LOGIN.contains(cmd)) session.linked();
             if (cmd.startsWith("call.") && !cmd.equals("call.reject") && !session.callsLive) throw new IllegalStateException("calls are off in this connector (start it with --calls=live)");
-            Out.ok(id, answer(cmd, args));
+            session.out.ok(id, answer(cmd, args));
         } catch (Throwable error) {
-            Out.fail(id, error);
+            session.out.fail(id, error);
         }
     }
 
@@ -152,7 +152,7 @@ final class Commands {
         var payload = Messages.payload("sent", chat, store.accountStore().jid().orElseThrow(), true, id, ts, store.accountStore().name().orElse(""), type, body);
         Messages.pns(store, payload, chat, null);
         if (!file.isEmpty() && child(payload, "media") != null) child(payload, "media").addProperty("sentFrom", file);
-        Out.event("message", payload);
+        session.out.event("message", payload);
         return Out.of("id", id, "ts", ts);
     }
 }

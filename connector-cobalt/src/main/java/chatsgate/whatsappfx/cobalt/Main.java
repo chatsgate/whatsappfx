@@ -8,28 +8,44 @@ import java.nio.file.Path;
 import java.util.*;
 import java.util.concurrent.Semaphore;
 
-/** The connector on Cobalt: the arguments, the environment and the lines of the Go connector (main.go). */
+/** The connector on Cobalt: the arguments, the environment and the lines of the Go connector (main.go). With {@code --many} it serves several numbers, see {@link Many}. */
 public final class Main {
     private static final int AT_ONCE = 4;
 
     public static void main(String[] args) throws Exception {
         Out.takeOver();
+        var in = new BufferedReader(new InputStreamReader(System.in, StandardCharsets.UTF_8));
+        if (List.of(args).equals(List.of("--many"))) new Many().run(in);
+        else serve(new Out(null), options(List.of(args)), System.getenv("WHATSAPPFX_DB_KEY"), in::readLine);
+        System.exit(0);
+    }
+
+    /** Where the app's lines come from; null at the end. */
+    interface Lines { String next() throws Exception; }
+
+    static Map<String, String> options(List<String> args) {
         var options = new HashMap<String, String>();
-        for (var i = 0; i < args.length; i++) {
-            var name = args[i].replaceFirst("^--?", "");
+        for (var i = 0; i < args.size(); i++) {
+            var name = args.get(i).replaceFirst("^--?", "");
             var at = name.indexOf('=');
-            options.put(at < 0 ? name : name.substring(0, at), at >= 0 ? name.substring(at + 1) : i + 1 < args.length && !args[i + 1].startsWith("-") ? args[++i] : "true");
+            options.put(at < 0 ? name : name.substring(0, at), at >= 0 ? name.substring(at + 1) : i + 1 < args.size() && !args.get(i + 1).startsWith("-") ? args.get(++i) : "true");
         }
-        var key = System.getenv("WHATSAPPFX_DB_KEY");
+        return options;
+    }
+
+    /** One number, from its opening to the end of its lines or its shutdown; it is saved when this returns. */
+    static void serve(Out out, Map<String, String> options, String key, Lines lines) throws Exception {
         var wishes = new Session.Wishes(options.getOrDefault("device-name", "whatsappfx"), !"false".equals(options.get("full-sync")),
                 Integer.parseInt(options.getOrDefault("sync-days", "3650")), Integer.parseInt(options.getOrDefault("quota-mb", "10240")));
-        var session = new Session(Session.folder(options.getOrDefault("store", "whatsmeow.db")), Path.of(options.getOrDefault("spool", "spool")), key == null || key.isEmpty() ? null : HexFormat.of().parseHex(key), wishes, live(options.get("calls")));
+        var session = new Session(out, Session.folder(options.getOrDefault("store", "whatsmeow.db")), Path.of(options.getOrDefault("spool", "spool")), key == null || key.isEmpty() ? null : HexFormat.of().parseHex(key), wishes, live(options.get("calls")));
         Session.started = session;
-        Out.event("ready", session.status());
+        out.event("ready", session.status());
         if (session.loggedIn() && !"false".equals(options.get("connect"))) Thread.startVirtualThread(session::connectUntilUp);
-        pump(new Commands(session));
-        session.stayOffline();
-        System.exit(0);
+        try {
+            pump(out, new Commands(session), lines);
+        } finally {
+            session.close();
+        }
     }
 
     private static boolean live(String asked) {
@@ -37,10 +53,9 @@ public final class Main {
         return calls != null && calls.strip().equalsIgnoreCase("live");
     }
 
-    private static void pump(Commands commands) throws Exception {
+    private static void pump(Out out, Commands commands, Lines lines) throws Exception {
         var places = new Semaphore(AT_ONCE);
-        var in = new BufferedReader(new InputStreamReader(System.in, StandardCharsets.UTF_8));
-        for (String line; (line = in.readLine()) != null; ) {
+        for (String line; (line = lines.next()) != null; ) {
             if (line.isBlank()) continue;
             JsonObject request;
             try {
@@ -52,11 +67,11 @@ public final class Main {
             var id = request.get("id").getAsString();
             var cmd = request.get("cmd").getAsString();
             if (cmd.equals("ping")) { // the health check: never waits for the others
-                Out.ok(id, Out.of("pong", true));
+                out.ok(id, Out.of("pong", true));
                 continue;
             }
             if (cmd.equals("shutdown")) {
-                Out.ok(id, Out.of("bye", true));
+                out.ok(id, Out.of("bye", true));
                 return;
             }
             var args = request.has("args") && request.get("args").isJsonObject() ? request.getAsJsonObject("args") : new JsonObject();

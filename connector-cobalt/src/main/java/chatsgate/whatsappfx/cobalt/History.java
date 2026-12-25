@@ -28,10 +28,10 @@ final class History {
             var part = Body.readHistory(bytes);
             var about = part.about();
             var type = text(about, "syncType").isEmpty() ? "INITIAL_BOOTSTRAP" : text(about, "syncType");
-            Out.event("historymeta", Out.of("syncType", type, "progress", number(about, "progress"), "chunkOrder", number(about, "chunkOrder"), "conversations", part.chats().size()));
+            session.out.event("historymeta", Out.of("syncType", type, "progress", number(about, "progress"), "chunkOrder", number(about, "chunkOrder"), "conversations", part.chats().size()));
             // Cobalt does not read it from here; with it a person can be written to who never wrote to us
             if (about.has("nctSalt")) session.store().accountStore().setNotificationContentTokenSalt(Base64.getDecoder().decode(text(about, "nctSalt")));
-            if (about.has("pushnames")) about.getAsJsonArray("pushnames").forEach(each -> Out.event("contact",
+            if (about.has("pushnames")) about.getAsJsonArray("pushnames").forEach(each -> session.out.event("contact",
                     Out.of("jid", text(each.getAsJsonObject(), "ID"), "pushName", text(each.getAsJsonObject(), "pushname"))));
             for (var chat : part.chats()) chat(Body.readChat(chat), type.equals("ON_DEMAND"));
         } catch (IOException | RuntimeException error) {
@@ -53,11 +53,11 @@ final class History {
                 "markedUnread", yes(chat, "markedAsUnread"), "lastMsgTs", number(chat, "lastMsgTimestamp"), "readOnly", yes(chat, "readOnly"),
                 "endOfHistory", yes(chat, "endOfHistoryTransfer"), "messages", messages.size(), "pn", pn(session.store(), jid));
         if (asked) STATE.forEach(row::remove); // older messages asked for one chat say nothing about its state: absent is not "unpinned and read"
-        Out.event("chat", row);
+        session.out.event("chat", row);
         var unreadable = 0;
         for (var each : messages) {
             try {
-                Out.event("message", message(jid, child(each.getAsJsonObject(), "message")));
+                session.out.event("message", message(jid, child(each.getAsJsonObject(), "message")));
             } catch (RuntimeException error) {
                 unreadable++;
             }

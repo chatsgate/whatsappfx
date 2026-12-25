@@ -74,7 +74,7 @@ final class Calls {
         var senderPn = Messages.pn(store, creator);
         if (senderPn.isEmpty()) senderPn = number;
         if (!senderPn.isEmpty()) row.addProperty("senderPn", senderPn);
-        Out.event("call", row);
+        session.out.event("call", row);
     }
 
     /** A call placed here, its begin and its end: WhatsApp tells this device nothing of what it did itself. */
@@ -89,7 +89,7 @@ final class Calls {
                 "type", "call", "text", words(state, media, detail), "call", call);
         var number = Messages.pn(store, Jid.of(talk.chat));
         if (!number.isEmpty()) row.addProperty("chatPn", number);
-        Out.event("call", row);
+        session.out.event("call", row);
     }
 
     private static String words(String state, String media, String detail) { return (media.isEmpty() ? "" : media + " ") + "call " + state + (detail.isEmpty() ? "" : " (" + detail + ")"); }

@@ -10,6 +10,7 @@ final class Talk {
     final String id, chat;
     final boolean placed, video;
 
+    private final Out out;
     volatile CallSound sound;
     volatile Call call;
     volatile boolean taken, readied, muted, rings, accepted, flowing, otherMuted, over;
@@ -17,7 +18,8 @@ final class Talk {
     private volatile long whyAt;
     private String last = "";
 
-    Talk(String id, String chat, boolean placed, boolean video) {
+    Talk(Out out, String id, String chat, boolean placed, boolean video) {
+        this.out = out;
         this.id = id;
         this.chat = chat;
         this.placed = taken = placed;
@@ -53,7 +55,7 @@ final class Talk {
         last = now;
         var told = told(now);
         if (news != null) news.entrySet().forEach(each -> told.add(each.getKey(), each.getValue()));
-        Out.event("callstate", told);
+        out.event("callstate", told);
         return changed ? now : "";
     }
 
@@ -64,7 +66,7 @@ final class Talk {
         if (sound != null) sound.shutdown();
         var told = told("ended");
         if (!reason.isEmpty()) told.addProperty("reason", reason);
-        Out.event("callstate", told);
+        out.event("callstate", told);
         return true;
     }
 

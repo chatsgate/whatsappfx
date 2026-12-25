@@ -94,7 +94,7 @@ final class Media {
         var id = notice.getAttributeAsString("id", "");
         var waits = asked.remove(id);
         if (waits == null) {
-            Out.event("mediaretry", Out.of("id", id, "status", "unexpected"));
+            session.out.event("mediaretry", Out.of("id", id, "status", "unexpected"));
             return;
         }
         try {
@@ -103,15 +103,15 @@ final class Media {
             var answer = MediaRetry.answer(notice, key(waits.message, waits.kind));
             var path = answer.directPath().orElse("");
             if (path.isEmpty()) {
-                Out.event("mediaretry", Out.of("id", id, "status", "refused", "result", answer.result().map(Object::toString).orElse("GENERAL_ERROR")));
+                session.out.event("mediaretry", Out.of("id", id, "status", "refused", "result", answer.result().map(Object::toString).orElse("GENERAL_ERROR")));
                 return;
             }
             child(waits.message, waits.kind + "Message").addProperty("directPath", path);
             var got = fetch(waits.message, waits.kind, waits.out);
             got.addProperty("id", id);
-            Out.event("mediaready", got);
+            session.out.event("mediaready", got);
         } catch (Exception error) {
-            Out.event("mediaretry", Out.of("id", id, "status", "failed", "error", String.valueOf(error.getMessage())));
+            session.out.event("mediaretry", Out.of("id", id, "status", "failed", "error", String.valueOf(error.getMessage())));
         }
     }
 

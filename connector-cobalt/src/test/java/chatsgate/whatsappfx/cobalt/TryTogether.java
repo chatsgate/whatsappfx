@@ -57,9 +57,9 @@ public final class TryTogether {
             var store = options.get(options.indexOf("--store") + 1);
             var key = HexFormat.of().parseHex(System.getenv("WHATSAPPFX_DB_KEY"));
             var sessions = new ArrayDeque<Session>();
-            for (var name : NAMES) sessions.add(new Session(Session.folder(store + name), Path.of(store + name + "-spool"), key, new Session.Wishes("whatsappfx", true, 3650, 10240), false));
+            for (var name : NAMES) sessions.add(new Session(new Out(null), Session.folder(store + name), Path.of(store + name + "-spool"), key, new Session.Wishes("whatsappfx", true, 3650, 10240), false));
             Session.started = sessions.peek();
-            Out.event("ready", new JsonObject());
+            new Out(null).event("ready", new JsonObject());
             var in = new BufferedReader(new InputStreamReader(System.in));
             for (String line; (line = in.readLine()) != null; ) {
                 var request = JsonParser.parseString(line).getAsJsonObject();
