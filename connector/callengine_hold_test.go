@@ -441,3 +441,13 @@ func TestAPlacedCallUsesTheFNARelayItsCalleeIsToldAbout(t *testing.T) {
 		t.Fatal("rewrote an ack that is not an offer's")
 	}
 }
+
+// A decline goes to the device that calls, as in WhatsApp's own: without it a caller on a linked device rings on (live, 25 Dec).
+func TestRejectNamesTheCallingDevice(t *testing.T) {
+	caller := lidOf("111", 1)
+	n := rejectNode(caller, "C9", "ID1")
+	kid := n.GetChildren()[0]
+	if n.Attrs["to"] != caller || kid.Attrs["call-creator"] != caller || kid.Attrs["count"] != "0" || kid.Attrs["call-id"] != "C9" || n.Attrs["id"] != "ID1" {
+		t.Fatalf("%v", n)
+	}
+}

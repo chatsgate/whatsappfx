@@ -321,8 +321,7 @@ func (e *callEngine) unhold(id string) (*liveCall, error) {
 	return lc, nil
 }
 
-// The person declines here a call that rings here: whatsmeow's plain reject to the caller, the same one this
-// PC sent with calls off. Their decision, so the call ends for every device.
+// The person declines here a call that rings here. Their decision, so the call ends for every device.
 func (e *callEngine) declinePending(id string) error {
 	p := e.takePending(id)
 	if p == nil {
@@ -332,10 +331,23 @@ func (e *callEngine) declinePending(id string) error {
 	if to.IsEmpty() {
 		to = p.offer.From
 	}
-	err := e.cli.RejectCall(context.Background(), to, id)
+	err := sendReject(e.cli, to, id)
 	logf("calls: %s declined here (sent <reject>, err=%v)", id, err)
 	e.pendingEnded(id, p, "declined here")
 	return err
+}
+
+// The reject as WhatsApp's own apps send it: to the very device that calls. whatsmeow's RejectCall leaves the device
+// out, so the no reached only the caller's phone, and a caller on a linked device heard it ring on.
+func rejectNode(caller types.JID, callID, id string) waBinary.Node {
+	n := signaling.BuildReject(callID, caller, caller)
+	n.Attrs["id"] = id
+	n.Content.([]waBinary.Node)[0].Attrs["count"] = "0"
+	return n
+}
+
+func sendReject(cli *whatsmeow.Client, caller types.JID, callID string) error {
+	return cli.DangerousInternals().SendNode(context.Background(), rejectNode(caller, callID, cli.GenerateMessageID()))
 }
 
 // A call placed here that rings with no answer for placedRingLimit is hung up.

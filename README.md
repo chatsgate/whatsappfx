@@ -15,6 +15,14 @@ Many numbers, each in its own colour and its own window. A fraction of the memor
 
 > **Please read before you link a number.** WhatsappFx is an independent open-source project. It is **not affiliated with, endorsed by or connected to WhatsApp or Meta**; "WhatsApp" is their trademark. It is an *unofficial* client: it joins your account as a linked device through [whatsmeow], a reverse-engineered implementation of the WhatsApp protocol, not through any API WhatsApp offers. **Using an unofficial client is against WhatsApp's terms and your number can be restricted or banned for it.** Use it with a number you can afford to lose, link only accounts that are yours, keep your activity human (never bulk, never unsolicited, never fast loops of messages), and treat every automation you connect as a way to get banned if it misbehaves. Read *Staying on the right side of WhatsApp* below.
 
+## New in 0.3.13
+
+- **Choose your microphone and speaker.** Settings, Sound: one microphone and one speaker for calls, and a separate device for ringing and the short sounds, so a call can ring on the speakers and be spoken through a headset. During a call **F12** changes them at once. A device that is unplugged gives way to the system default, and the app says so. Windows' own devices and volume are never changed.
+- **Quiet test**, off by default: calls and messages between your own numbers in this app make no sound, use no microphone and open no window, for a few hours. For trying things out while you work.
+- **whatsappcli on Windows reads Hindi, Arabic and emoji whole**: until now such letters arrived as question marks.
+- `whatsappcli` can make a group and leave one.
+- A file the app has just written no longer fails to be saved when a virus scanner looks at it in that moment.
+
 ## New in 0.3.12
 
 - **The newest message stays in view.** A picture that came in, a bar over the messages or a pane beside them used to push the last message under the edge. Now the chat stays at its end until you scroll away. The formatting row is under the write box instead of over it.
