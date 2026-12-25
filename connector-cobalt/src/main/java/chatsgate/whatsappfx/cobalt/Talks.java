@@ -79,7 +79,8 @@ final class Talks {
             talk.taken = true;
             try {
                 engineKnows(id);
-                session.linked().preacceptCall(id);
+                if (!talk.readied) session.linked().preacceptCall(id); // once, however often the answering is tried
+                talk.readied = true;
                 talk.call = session.linked().acceptCall(offer(talk), sound, sound);
             } catch (RuntimeException error) {
                 talk.taken = false;

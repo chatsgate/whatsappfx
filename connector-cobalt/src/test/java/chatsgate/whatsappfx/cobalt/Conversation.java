@@ -24,6 +24,7 @@ final class Conversation {
         part("decline", id -> b.connector.ok("call.hangup", "{callId:'" + id + "'}"));
         part("decline by the card", id -> b.connector.ok("call.reject", "{callId:'" + id + "',from:'800000000000001@lid'}"));
         part("give up", id -> a.connector.ok("call.hangup", "{callId:'" + id + "'}"));
+        callBack();
         part("muted before", id -> {
             a.connector.ok("call.mute", "{callId:'" + id + "',on:true}");
             var from = b.connector.size();
@@ -33,6 +34,32 @@ final class Conversation {
             a.connector.ok("call.hangup", "{callId:'" + id + "'}");
         });
         return told;
+    }
+
+    /** The one who did not pick up calls back: what was read of the unanswered calls, or not, must not make this one unreadable. */
+    private void callBack() throws Exception {
+        if (broken) return;
+        a.seen = a.connector.size();
+        b.seen = b.connector.size();
+        var id = "";
+        try {
+            var placed = b.connector.ok("call.place", "{to:'" + a.number + "@s.whatsapp.net'}").getAsJsonObject();
+            id = placed.get("callId").getAsString();
+            a.state(a.seen, "ringing");
+            Thread.sleep(500);
+            b.talk(placed);
+            a.talk(a.connector.ok("call.accept", "{callId:'" + id + "'}").getAsJsonObject());
+            b.state(b.seen, "connecting"); // not until sound: the relay here carries one conversation, for Go with Go too
+            a.connector.ok("call.hangup", "{callId:'" + id + "'}");
+            b.state(b.seen, "ended");
+            log.append("called back: answered\n");
+            TryBoth.same++;
+        } catch (Throwable error) {
+            TryBoth.different++;
+            log.append("STOPPED in called back: ").append(error.toString().lines().findFirst().orElse("")).append('\n');
+            if (!id.isEmpty()) b.connector.ask("call.hangup", "{callId:'" + id + "'}");
+        }
+        Thread.sleep(400);
     }
 
     interface Doing { void go(String id) throws Exception; }

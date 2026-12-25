@@ -12,7 +12,7 @@ final class Talk {
 
     volatile CallSound sound;
     volatile Call call;
-    volatile boolean taken, muted, rings, accepted, flowing, otherMuted, over;
+    volatile boolean taken, readied, muted, rings, accepted, flowing, otherMuted, over;
     private volatile String why = "";
     private volatile long whyAt;
     private String last = "";

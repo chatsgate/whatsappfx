@@ -112,6 +112,7 @@ try {
     for ($i = 0; $i -lt 30 -and -not $answered; $i++) {
         $r = Wacli $Callee @('call-answer', '--chat', $callerPn, '--id', $id, '--own-only')
         if ($r.callId -eq $id) { $answered = $r }
+        elseif ("$($r.error)" -match 'could not be taken up') { throw "the callee cannot answer: $($r.error)" } # do not let the phones ring on
         elseif ("$($r.error)" -match 'is not from one of the numbers') { throw "call $id rings from someone else: not answered ($($r.error))" }
         elseif ($e = LogSince $from | Select-String -SimpleMatch "call $id ($Caller): ended" | Select-Object -First 1) { throw "the call ended before it could be answered (another device of $Callee may have declined it): $($e.Line.Substring(20).Trim())" }
         else { Start-Sleep -Milliseconds 500 }
