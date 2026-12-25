@@ -33,6 +33,11 @@ final class Selection {
     final Set<String> ticked = new LinkedHashSet<>();
     /** Bumped on every change, so the cells on screen repaint their tick without being rebuilt. */
     final SimpleIntegerProperty version = new SimpleIntegerProperty();
+    /**
+     * The list's cells, held only as long as the list itself holds them. A cell the list threw away would stay,
+     * with a listener of its own on the pane, until the window closed (PRP 002R).
+     */
+    private final Set<MessageCell> cells = Collections.newSetFromMap(new WeakHashMap<>());
     final Label count = new Label();
     final VBox bar;
     final MsgKeys keys;
@@ -55,6 +60,13 @@ final class Selection {
         bar.setPadding(new Insets(8, 16, 12, 16));
         show(bar, false);
         keys = new MsgKeys(this);
+        version.addListener(o -> repaint());
+        pane.view.focusedProperty().addListener(o -> repaint());
+    }
+
+    /** Those that show a message; an empty one is painted when it gets one. */
+    private void repaint() {
+        for (var c : List.copyOf(cells)) if (c.getItem() != null) paint(c);
     }
 
     static CheckBox tick() {
@@ -80,9 +92,8 @@ final class Selection {
     void attach(MessageCell c) {
         c.addEventFilter(MouseEvent.MOUSE_CLICKED, e -> { if (on && e.getButton() == MouseButton.PRIMARY) { toggle(c.getItem()); e.consume(); } });
         c.addEventFilter(ContextMenuEvent.CONTEXT_MENU_REQUESTED, e -> { if (on) e.consume(); });
-        version.addListener(o -> paint(c));
         c.selectedProperty().addListener(o -> paint(c));
-        pane.view.focusedProperty().addListener(o -> paint(c));
+        cells.add(c);
     }
 
     /**

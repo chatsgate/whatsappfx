@@ -17,34 +17,54 @@ import javafx.scene.shape.SVGPath;
 final class MessageCell extends ListCell<Msg> {
 
     final MessagePane pane;
-    final Label day = new Label();
-    final HBox dayRow = new HBox(day);
-    final Label who = new Label(), forwarded = new Label();
-    final QuoteBox quote = new QuoteBox();
-    final AttachView attach;
-    final CallBox call;
-    final AlbumView album;
-    final MessageBody body = new MessageBody();
+    // the parts, made with the first message: the list fills its empty space with empty cells, hundreds of them, which show nothing (PRP 002R)
+    Label day;
+    HBox dayRow;
+    Label who, forwarded;
+    QuoteBox quote;
+    AttachView attach;
+    CallBox call;
+    AlbumView album;
+    MessageBody body;
     /**
      * The room the time needs at the end of the last line: invisible text as wide as the corner's words (measured by the font, so it
      * is right at the first layout), one unbreakable word that moves to a line of its own when the last line is full.
      */
-    final javafx.scene.text.Text spacer = new javafx.scene.text.Text();
-    final Meta meta = new Meta();
-    final StackPane text = new StackPane(body);
-    final VBox bubble;
-    final ReactionPill pill = new ReactionPill();
-    final HBox pillRow = new HBox(pill);
-    final VBox column;
-    final SVGPath tailIn = Tail.of(false), tailOut = Tail.of(true);
-    final TextSelect pick;
-    final HBox line;
-    final VBox root;
+    javafx.scene.text.Text spacer;
+    Meta meta;
+    StackPane text;
+    VBox bubble;
+    ReactionPill pill;
+    HBox pillRow;
+    VBox column;
+    SVGPath tailIn, tailOut;
+    TextSelect pick;
+    HBox line;
+    VBox root;
     /** Shown while messages are being ticked to forward (PRP 001A). */
-    final javafx.scene.control.CheckBox tick = Selection.tick();
+    javafx.scene.control.CheckBox tick;
 
-    MessageCell(MessagePane pane, ListView<Msg> view) {
+    MessageCell(MessagePane pane) {
         this.pane = pane;
+        setPrefWidth(0);
+        setText(null);
+    }
+
+    private void build() {
+        day = new Label();
+        dayRow = new HBox(day);
+        who = new Label();
+        forwarded = new Label();
+        quote = new QuoteBox();
+        body = new MessageBody();
+        spacer = new javafx.scene.text.Text();
+        meta = new Meta();
+        text = new StackPane(body);
+        pill = new ReactionPill();
+        pillRow = new HBox(pill);
+        tailIn = Tail.of(false);
+        tailOut = Tail.of(true);
+        tick = Selection.tick();
         attach = new AttachView(pane);
         album = new AlbumView(pane);
         call = new CallBox(pane.data.hub.config, t -> javafx.application.Platform.runLater(() -> { var w = ChatWindow.current(pane.data.hub); if (w != null) w.status.setText(t); }));
@@ -66,7 +86,7 @@ final class MessageCell extends ListCell<Msg> {
         text.setAlignment(Pos.BOTTOM_RIGHT);
         bubble = new VBox(3, who, forwarded, quote, attach.pic, attach.card, album.node, call, text);
         bubble.setPadding(new Insets(6, 8, 6, 9));
-        bubble.maxWidthProperty().bind(view.widthProperty().multiply(0.65));
+        bubble.maxWidthProperty().bind(pane.view.widthProperty().multiply(0.65));
         // never wider than its share of the list: long words wrap inside it (a minimum of its own width let a long line run off the
         // bubble's edge, PRP 0015)
         bubble.setMinWidth(0);
@@ -76,8 +96,6 @@ final class MessageCell extends ListCell<Msg> {
         line = new HBox(tailIn, column, tailOut);
         root = new VBox(dayRow, Selection.row(tick, line));
         quote.setOnMouseClicked(e -> jumpToQuoted());
-        setPrefWidth(0);
-        setText(null);
         // right click (or the Menu key) on a bubble: the actions for that message; a call has its files, a deleted message none
         setOnContextMenuRequested(e -> {
             var m = getItem();
@@ -94,6 +112,10 @@ final class MessageCell extends ListCell<Msg> {
     @Override
     protected void updateItem(Msg m, boolean empty) {
         super.updateItem(m, empty);
+        if (root == null) {
+            if (empty || m == null) return;
+            build();
+        }
         pick.clear();
         pick.msg = m;
         if (empty || m == null) {
