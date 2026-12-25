@@ -1,5 +1,6 @@
 package chatsgate.whatsappfx.core.google;
 
+import chatsgate.whatsappfx.wire.PatientMove;
 import chatsgate.whatsappfx.core.Log;
 import chatsgate.whatsappfx.wire.Paths2;
 import com.google.gson.Gson;
@@ -390,7 +391,7 @@ public final class GoogleContacts {
         } catch (UnsupportedOperationException | IOException ignored) {
             // Windows: the home is under the user's own profile
         }
-        Files.move(tmp, f, StandardCopyOption.REPLACE_EXISTING);
+        PatientMove.move(tmp, f, StandardCopyOption.REPLACE_EXISTING);
     }
 
     private static String enc(String s) { return URLEncoder.encode(s, StandardCharsets.UTF_8); }

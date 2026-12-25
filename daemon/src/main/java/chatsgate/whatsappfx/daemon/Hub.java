@@ -283,6 +283,8 @@ public final class Hub implements CallerGate.Env {
         return h != null ? h : problem;
     }
 
+    void wentOffline() { connectedAt = 0; }
+
     /** False while the connector does not answer or the app is stuck on an event, though WhatsApp may still count the link as up. */
     public boolean healthy() { return health.trouble() == null; }
 

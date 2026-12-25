@@ -146,7 +146,7 @@ public final class SoundImport {
         var tmp = dir().resolve(event + ".tmp.wav");
         var r = run(List.of("ffmpeg", "-y", "-v", "error", "-i", src.toString(), "-ar", "44100", "-ac", "2", "-c:a", "pcm_s16le", tmp.toString()), 60);
         if (r == null || !Files.isRegularFile(tmp)) { Files.deleteIfExists(tmp); return event + ": ffmpeg could not convert " + src.getFileName(); }
-        Files.move(tmp, dst, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+        PatientMove.move(tmp, dst, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
         return event + " <- " + src.getFileName() + " (converted)";
     }
 

@@ -1,5 +1,6 @@
 package chatsgate.whatsappfx.daemon;
 
+import chatsgate.whatsappfx.wire.PatientMove;
 import chatsgate.whatsappfx.core.Json;
 import chatsgate.whatsappfx.core.Log;
 import com.google.gson.GsonBuilder;
@@ -55,7 +56,7 @@ public final class ContactNotes {
         Files.createDirectories(file.getParent());
         var tmp = file.resolveSibling(file.getFileName() + ".tmp");
         Files.writeString(tmp, new GsonBuilder().setPrettyPrinting().create().toJson(next), StandardCharsets.UTF_8);
-        Files.move(tmp, file, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+        PatientMove.move(tmp, file, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
         notes = next;
     }
 

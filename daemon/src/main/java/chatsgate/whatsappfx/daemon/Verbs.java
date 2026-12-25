@@ -65,7 +65,11 @@ public final class Verbs {
         control(app, "pair.code", (hub, b) -> connector(hub, "pair.code",
                 Map.of("phone", require(b, "phone"), "notify", true)));
         control(app, "connect", (hub, b) -> connector(hub, "connect", Map.of()));
-        control(app, "disconnect", (hub, b) -> connector(hub, "disconnect", Map.of()));
+        control(app, "disconnect", (hub, b) -> {
+            var r = connector(hub, "disconnect", Map.of());
+            hub.wentOffline(); // asked for, so no event says it
+            return r;
+        });
         readChat(app, "history.more", (hub, b) -> connector(hub, "history.request", OlderHistory.request(hub, require(b, "chat"), b)));
 
         list(app, "who", (hub, b) -> {
