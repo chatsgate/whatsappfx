@@ -45,6 +45,9 @@ public final class Connector {
     private final AtomicInteger timeouts = new AtomicInteger();
     private final ConnectorLines lines;
 
+    /** Two numbers one after the other stay well inside the 10 seconds of the quit watchdog. */
+    private static final int GOODBYE_SECONDS = 3;
+
     private volatile Process proc;
     private volatile Writer in;
     private volatile long startedAt;
@@ -130,9 +133,21 @@ public final class Connector {
         return p != null && p.isAlive();
     }
 
-    /** For good: a stopped connector is not started again. */
+    /** For good: a stopped connector is not started again. It is asked to end and gets a moment for it: on Windows, ending a process gives it no chance to save. */
     public synchronized void stop() {
         stopping = true;
+        var p = proc;
+        if (p != null && p.isAlive()) {
+            try {
+                callAsync("shutdown", null);
+                if (p.waitFor(GOODBYE_SECONDS, TimeUnit.SECONDS)) return;
+                Log.warn("connector of " + name + " did not end when asked, ended by force");
+            } catch (IOException e) {
+                // it ended by itself just now
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+        }
         kill();
     }
 

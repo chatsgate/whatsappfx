@@ -31,13 +31,15 @@ public final class MainAtStandIn {
     /** A file "lose" in its home, with the address of a device: the encryption session with that device is gone, as after a damaged store. */
     private static void loseWhenAsked() {
         var asked = Path.of(System.getProperty("user.home"), "lose");
-        try {
-            while (!Files.exists(asked)) Thread.sleep(100);
+        while (true) try {
+            while (!Files.exists(asked)) Thread.sleep(50);
             var device = com.github.auties00.cobalt.wire.core.jid.Jid.of(Files.readString(asked).strip());
             var lost = Session.started.store().signalStore().removeSession(device.toSignalAddress());
+            Files.delete(asked);
             Files.writeString(asked.resolveSibling("lost"), String.valueOf(lost));
         } catch (Exception over) {
             Out.log("lose: " + over);
+            return;
         }
     }
 
