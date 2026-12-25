@@ -1,5 +1,6 @@
 package chatsgate.whatsappfx.core.ai;
 
+import chatsgate.whatsappfx.wire.PatientMove;
 import chatsgate.whatsappfx.core.KeyStore;
 import chatsgate.whatsappfx.core.google.Secrets;
 import chatsgate.whatsappfx.wire.Os;
@@ -76,7 +77,7 @@ public final class AiKeys {
             try {
                 Files.setPosixFilePermissions(tmp, PosixFilePermissions.fromString("rw-------"));
             } catch (UnsupportedOperationException ignored) { }
-            Files.move(tmp, file(), StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+            PatientMove.move(tmp, file(), StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
             return null;
         } catch (IOException e) {
             return "The key could not be saved in the app's folder.";

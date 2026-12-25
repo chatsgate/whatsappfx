@@ -1,5 +1,6 @@
 package chatsgate.whatsappfx.core;
 
+import chatsgate.whatsappfx.wire.PatientMove;
 import chatsgate.whatsappfx.wire.Paths2;
 
 import java.io.InputStream;
@@ -36,7 +37,7 @@ public final class ConnectorProvision {
             try (var again = ConnectorProvision.class.getResourceAsStream("/connector/" + name)) {
                 Files.copy(again, part, StandardCopyOption.REPLACE_EXISTING);
             }
-            Files.move(part, target, StandardCopyOption.REPLACE_EXISTING);
+            PatientMove.move(part, target, StandardCopyOption.REPLACE_EXISTING);
             if (!Paths2.connectorName().endsWith(".exe")) target.toFile().setExecutable(true);
             Log.info("connector installed from the app: " + target + " (sha256 " + embedded.substring(0, 12) + ")");
         } catch (Exception e) {

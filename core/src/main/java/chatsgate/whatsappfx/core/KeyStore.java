@@ -1,5 +1,6 @@
 package chatsgate.whatsappfx.core;
 
+import chatsgate.whatsappfx.wire.PatientMove;
 import chatsgate.whatsappfx.wire.Paths2;
 
 import java.io.ByteArrayOutputStream;
@@ -148,7 +149,7 @@ public final class KeyStore {
         try {
             Files.setPosixFilePermissions(tmp, PosixFilePermissions.fromString("rw-------"));
         } catch (UnsupportedOperationException ignored) { }
-        Files.move(tmp, f, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+        PatientMove.move(tmp, f, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
     }
 
     private static byte[] read(Path f) throws IOException {

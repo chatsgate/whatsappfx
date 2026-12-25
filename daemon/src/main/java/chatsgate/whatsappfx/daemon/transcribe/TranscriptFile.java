@@ -1,5 +1,6 @@
 package chatsgate.whatsappfx.daemon.transcribe;
 
+import chatsgate.whatsappfx.wire.PatientMove;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
 import module java.base;
@@ -64,9 +65,9 @@ final class TranscriptFile {
 
     static void place(Path tmp, Path target) throws IOException {
         try {
-            Files.move(tmp, target, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+            PatientMove.move(tmp, target, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
         } catch (AtomicMoveNotSupportedException e) {
-            Files.move(tmp, target, StandardCopyOption.REPLACE_EXISTING);
+            PatientMove.move(tmp, target, StandardCopyOption.REPLACE_EXISTING);
         }
     }
 
