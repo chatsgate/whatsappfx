@@ -1,6 +1,6 @@
 # Purpose: proof that the Mac programs build, install, run and update on a real Apple-silicon Mac; release.ps1 builds the release (on Windows).
 # Trigger: by hand only, once for a release that changes something on the Mac: gh workflow run mac.yml --ref <branch>
-# Expected minutes: about 5 without Cobalt (measured 2026-12-25), about 12 with it (estimated). The limit is the owner's: 20 minutes.
+# Expected minutes: 9, of which 7 build Cobalt and the programs (measured 2026-12-25). The limit is 20. Waiting for a free machine can take longer; when none comes in 15 minutes nothing ran: queue it again.
 name: Mac
 on:
   workflow_dispatch:
