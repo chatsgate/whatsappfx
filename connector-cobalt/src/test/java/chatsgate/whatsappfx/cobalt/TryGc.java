@@ -22,6 +22,7 @@ public final class TryGc {
         GCS.put("zgc-soft64-max160", List.of("-XX:+UseZGC", "-Xmx160m", "-XX:SoftMaxHeapSize=64m", "-XX:ZUncommitDelay=1"));
         var g1 = List.of("-XX:+UseG1GC", "-XX:ParallelGCThreads=2", "-XX:ConcGCThreads=1", "-XX:MarkStackSize=64K", "-XX:MinHeapFreeRatio=10", "-XX:MaxHeapFreeRatio=30");
         GCS.put("g1-tuned", g1);
+        for (var s : List.of(15, 60)) GCS.put("g1-" + s + "s", java.util.stream.Stream.concat(g1.stream(), java.util.stream.Stream.of("-XX:G1PeriodicGCInterval=" + s * 1000)).toList());
         GCS.put("g1-tuned-1s", java.util.stream.Stream.concat(g1.stream(), java.util.stream.Stream.of("-XX:G1PeriodicGCInterval=1000")).toList());
         for (var most : List.of(96, 128, 200)) GCS.put("serial-" + most, List.of("-XX:+UseSerialGC", "-Xmx" + most + "m"));
     }
@@ -53,6 +54,7 @@ public final class TryGc {
             command.remove(at);
             command.addAll(at, GCS.get(name));
             command.add(1, "-Xms8m");
+            if (System.getProperty("after") != null) command.add(1, "-Xlog:gc:file=gc-" + name + ".log");
             try (var one = new Lines("java", command, Map.of("WA_STANDIN", server.address, "WHATSAPPFX_DB_KEY", "5a".repeat(32)))) {
                 server.link("us", one);
                 var begin = System.nanoTime();
