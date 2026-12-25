@@ -27,6 +27,7 @@ final class Session {
     private final Wishes wishes;
     final Path spool;
     final Media media;
+    private final Traffic traffic = new Traffic();
     final Calls calls = new Calls(this);
     final boolean callsLive;
 
@@ -226,7 +227,10 @@ final class Session {
         made.store().addListener((LinkedHistoryListener) new History(this)::part);
         var settings = new Settings(this);
         made.addNodeReceivedListener((_, stanza) -> stanza(settings, stanza));
-        made.addNodeSentListener((_, stanza) -> { if (stanza.hasDescription("call")) shape(stanza, true); });
+        made.addNodeSentListener((_, stanza) -> {
+            traffic.sent(stanza);
+            if (stanza.hasDescription("call")) shape(stanza, true);
+        });
         made.store().addListener((LinkedSettingListener) settings::changed);
         calls.talks.listen(made);
         made.store().addListener((LinkedMessageStoreListener) (stanza, _, plaintext) -> {
@@ -381,6 +385,7 @@ final class Session {
     }
 
     private void stanza(Settings settings, Stanza stanza) {
+        traffic.received(stanza);
         if (stanza.hasDescription("failure") || stanza.hasDescription("stream:error")) ending = Ending.of(stanza);
         if (stanza.hasDescription("call") || stanza.hasDescription("ack") && "call".equals(stanza.getAttributeAsString("class", ""))) shape(stanza, false);
         if (stanza.hasDescription("call")) calls.heard(stanza);

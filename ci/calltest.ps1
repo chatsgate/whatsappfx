@@ -105,7 +105,7 @@ if (-not $placed.callId) { throw "call-place failed: $($placed | ConvertTo-Json 
 $id = $placed.callId
 "call $id, $($placed.phase)"
 try {
-    Start-Sleep -Seconds 3
+    Start-Sleep -Seconds 1
     $answered = $null
     # Only the call just placed, and only if the callee's connector says it rings from one of this app's numbers (--own-only):
     # a stranger's call ringing at the same moment is refused by the app before anything is sent.
