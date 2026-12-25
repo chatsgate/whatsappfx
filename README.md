@@ -15,6 +15,11 @@ Many numbers, each in its own colour and its own window. A fraction of the memor
 
 > **Please read before you link a number.** WhatsappFx is an independent open-source project. It is **not affiliated with, endorsed by or connected to WhatsApp or Meta**; "WhatsApp" is their trademark. It is an *unofficial* client: it joins your account as a linked device through [whatsmeow], a reverse-engineered implementation of the WhatsApp protocol, not through any API WhatsApp offers. **Using an unofficial client is against WhatsApp's terms and your number can be restricted or banned for it.** Use it with a number you can afford to lose, link only accounts that are yours, keep your activity human (never bulk, never unsolicited, never fast loops of messages), and treat every automation you connect as a way to get banned if it misbehaves. Read *Staying on the right side of WhatsApp* below.
 
+## New in 0.3.16
+
+- **Less memory while a chat window is open.** The list of messages used to prepare over 200 empty rows in a large window, each with everything a message can show. Now a row is built only when it gets a message: with two windows open, about 50 MB less in use here.
+- The experimental connector written in Java now runs inside the app instead of beside it. It is not in this download, and nothing changes for your numbers.
+
 ## New in 0.3.15
 
 - **A call you place no longer rings on, on a device that woke up late.** If the other person has several devices and one of them, for example WhatsApp Desktop, only begins to ring after the call was answered or ended, it is now told to stop. Before, it could ring for many minutes.
