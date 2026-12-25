@@ -9,6 +9,11 @@ import java.util.*;
 /** The connector, logging in to the stand-in only: it cannot resolve any name but 127.0.0.1, and knows the stand-in's root key. */
 public final class MainAtStandIn {
     public static void main(String[] args) throws Exception {
+        closeOff();
+        Main.main(args);
+    }
+
+    static void closeOff() throws Exception {
         try {
             java.net.InetAddress.getByName("web.whatsapp.com");
             throw new IllegalStateException("this process could reach the real WhatsApp: start it with jdk.net.hosts.file");
@@ -25,7 +30,6 @@ public final class MainAtStandIn {
         System.setProperty("https.proxyPort", address[0]);
         Session.prepare = options -> options.proxy(WhatsAppClientProxy.ofHttp("127.0.0.1", Integer.parseInt(address[0]))).clientVersion(ClientAppVersion.of("2.3000.1"));
         Thread.ofPlatform().daemon().start(MainAtStandIn::loseWhenAsked);
-        Main.main(args);
     }
 
     /** A file "lose" in its home, with the address of a device: the encryption session with that device is gone, as after a damaged store. */

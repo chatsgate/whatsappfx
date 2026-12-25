@@ -98,13 +98,13 @@ public final class TrySize {
     }
 
     /** What Windows says: in use now, private, and the most there ever was. */
-    private static String memory(Lines one) throws Exception {
+    static String memory(Lines one) throws Exception {
         var ask = new ProcessBuilder("powershell", "-NoProfile", "-Command", "$p=Get-Process -Id " + one.process.pid()
                 + "; '{0:n0} MB in use, {1:n0} private, peak {2:n0} in use, {3:n0} private' -f ($p.WorkingSet64/1MB),($p.PrivateMemorySize64/1MB),($p.PeakWorkingSet64/1MB),($p.PeakPagedMemorySize64/1MB)").start();
         return new String(ask.getInputStream().readAllBytes()).strip();
     }
 
-    private static String part(int part, int chats, int parts) {
+    static String part(int part, int chats, int parts) {
         var out = new StringBuilder("{syncType:'" + (part == 0 ? "INITIAL_BOOTSTRAP" : "FULL") + "',chunkOrder:" + part + ",progress:" + 100 * (part + 1) / parts + ",conversations:[");
         for (var chat = 0; chat < chats; chat++) {
             var who = "8" + String.format("%014d", 1000 + part * chats + chat) + "@lid";
