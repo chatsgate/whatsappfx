@@ -483,3 +483,66 @@ func TestAskingForAKeyAgain(t *testing.T) {
 		t.Fatalf("%v", reg)
 	}
 }
+
+// 25 Dec: the callee's Desktop woke up 6 s after the phone had answered and rang on for 27 minutes.
+func TestADeviceThatBeginsToRingLateIsToldToStop(t *testing.T) {
+	phone, desktop := lidOf("222", 0), lidOf("222", 35)
+	call := func(r *holdRig, id string) *liveCall {
+		lc := &liveCall{call: &meowcaller.Call{}, out: true}
+		lc.taken.Store(true)
+		r.e.mu.Lock()
+		r.e.calls[id] = lc
+		r.e.mu.Unlock()
+		return lc
+	}
+	late := func(r *holdRig, id string, from types.JID, want bool, reason string) {
+		t.Helper()
+		if why, is := r.e.lateFor(id, from); is != want || is && why != reason {
+			t.Fatalf("%s: late %v %q, want %v %q", from, is, why, want, reason)
+		}
+	}
+	preaccept := func(r *holdRig, id string, from types.JID) {
+		r.e.peerPreaccepted(types.BasicCallMeta{CallID: id, From: from})
+	}
+	// A Call made in a test has the id "", so that is the id the engine files its end under.
+	r := newHoldRig(t)
+	lc := call(r, "")
+	preaccept(r, "", phone)
+	if !lc.ringing.Load() {
+		t.Fatal("a device in time did not make the call ring")
+	}
+	late(r, "", desktop, false, "")
+	lc.peerDevice.Store(&phone)
+	lc.peerAccepted.Store(true)
+	late(r, "", desktop, true, "accepted_elsewhere")
+	late(r, "", phone, false, "")
+	late(r, "", types.JID{User: "15557000000", Server: types.DefaultUserServer}, false, "") // the same phone by its number
+	r.e.ended(lc, "hung up here")
+	late(r, "", desktop, true, "accepted_elsewhere")
+
+	r = newHoldRig(t)
+	r.e.ended(call(r, ""), "hung up here")
+	late(r, "", desktop, true, "")
+
+	r = newHoldRig(t)
+	r.e.ended(call(r, ""), "rejected")
+	late(r, "", desktop, true, "rejected_elsewhere")
+
+	// A call that rang here is nobody's to stop, during it or after it, nor is one never heard of.
+	r = newHoldRig(t)
+	in := call(r, "")
+	in.out = false
+	late(r, "", desktop, false, "")
+	r.e.ended(in, "ended")
+	late(r, "", desktop, false, "")
+	late(r, "never", desktop, false, "")
+
+	// The event itself: a late device does not make an answered call ring again.
+	r = newHoldRig(t)
+	lc = call(r, "P9")
+	lc.peerDevice.Store(&phone)
+	preaccept(r, "P9", desktop)
+	if lc.ringing.Load() {
+		t.Fatal("a late device made an answered call ring")
+	}
+}

@@ -17,6 +17,7 @@ Many numbers, each in its own colour and its own window. A fraction of the memor
 
 ## New in 0.3.15
 
+- **A call you place no longer rings on, on a device that woke up late.** If the other person has several devices and one of them, for example WhatsApp Desktop, only begins to ring after the call was answered or ended, it is now told to stop. Before, it could ring for many minutes.
 - **Quitting is gentler.** The part of the app that talks to WhatsApp is now asked to finish and gets a moment to save, instead of being ended at once.
 - Groundwork for a connector written in Java (`connector-cobalt`), an experiment. It is not in the download and nothing changes for your numbers.
 

@@ -200,3 +200,51 @@ func devicesTerminate(callID string, to, creator types.JID, reason string, devic
 	}
 	return signaling.BuildTerminate(p), len(targets)
 }
+
+/*
+A device that was asleep (a WhatsApp Desktop that wakes up) gets the offer late, after the others were told, says
+<preaccept> and rings without end: on 2026-12-25 one woke up 6 s after the call was answered and rang for 27 minutes.
+So every device that begins to ring for a call placed here that was answered on another one, or is over, is told to stop.
+*/
+
+// Tells the device that sent this <preaccept> to stop ringing when it is too late, and says whether it was.
+func (e *callEngine) stopLate(m types.BasicCallMeta) bool {
+	why, late := e.lateFor(m.CallID, m.From)
+	if !late || e.cli == nil {
+		return late
+	}
+	n, _ := devicesTerminate(m.CallID, m.From.ToNonAD(), e.cli.Store.GetLID(), why, []types.JID{m.From}, types.EmptyJID)
+	n.Attrs["id"] = e.cli.GenerateMessageID()
+	go func() { // not on the thread that reads the events
+		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		defer cancel()
+		err := e.cli.DangerousInternals().SendNode(ctx, n)
+		logf("calls: %s device %d began to ring late: terminate %s (err=%v)", m.CallID, m.From.Device, firstNonEmpty(why, "(hung up)"), err)
+	}()
+	return true
+}
+
+// Whether a device that begins to ring now is too late, and the reason it is given.
+func (e *callEngine) lateFor(callID string, from types.JID) (string, bool) {
+	if from.IsEmpty() {
+		return "", false
+	}
+	if lc := e.get(callID); lc != nil {
+		if !lc.out {
+			return "", false
+		}
+		if _, group := lc.call.GroupState(); group {
+			return "", false // somebody was added: that person's devices are meant to ring
+		}
+		if d := lc.peerDevice.Load(); d != nil {
+			// By the device number alone: the same device may be named by its phone number once and by its LID once.
+			return "accepted_elsewhere", d.Device != from.Device
+		}
+		return "", lc.othersTold.Load() // being hung up at this moment
+	}
+	why, over := e.over.Load(callID)
+	if !over {
+		return "", false
+	}
+	return why.(string), true
+}

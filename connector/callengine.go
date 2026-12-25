@@ -64,6 +64,7 @@ type callEngine struct {
 	calls   map[string]*liveCall
 	placed  sync.Map                                  // call id -> chat, of the calls placed here
 	pending map[string]*pendingCall                   // incoming calls ringing here, kept from meowcaller until answered here
+	over    sync.Map                                  // call id -> why (the reason of a <terminate>), of the calls placed here that are over
 	offers  sync.Map                                  // call id -> types.BasicCallMeta of an incoming offer: where our accept and mute_v2 go
 	inner   []whatsmeow.EventHandlerWithSuccessStatus // meowcaller's own event handlers, behind the screen
 }
@@ -303,6 +304,15 @@ func (e *callEngine) ended(lc *liveCall, reason string) {
 		return
 	}
 	id := lc.call.ID()
+	why := ""
+	if lc.peerAccepted.Load() || lc.peerDevice.Load() != nil {
+		why = "accepted_elsewhere"
+	} else if strings.Contains(reason, "reject") {
+		why = "rejected_elsewhere"
+	}
+	if _, group := lc.call.GroupState(); lc.out && !group {
+		e.over.Store(id, why) // before the call is forgotten: a device can begin to ring for it later (stopLate)
+	}
 	e.mu.Lock()
 	if e.calls[id] == lc {
 		delete(e.calls, id)
@@ -321,10 +331,6 @@ func (e *callEngine) ended(lc *liveCall, reason string) {
 	// Placed here and ended before anyone picked up (a decline on the phone, the phone's own ring timeout, our
 	// limit): the callee's devices still ringing are told, or they ring on for minutes (callengine_ring.go).
 	if lc.out && !lc.peerAccepted.Load() && lc.call != nil && e.mc != nil {
-		why := ""
-		if strings.Contains(reason, "reject") {
-			why = "rejected_elsewhere"
-		}
 		go e.endOnDevices(lc, why, types.EmptyJID)
 	}
 	logf("calls: %s ended (%s): %s", id, direction(lc), reason)
