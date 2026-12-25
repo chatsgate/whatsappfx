@@ -396,6 +396,7 @@ public final class Hub implements CallerGate.Env {
         m.put("title", title());
         m.put("colour", colour());
         m.put("driveFolder", driveFolder());
+        if (config.quietTest()) m.put("quietTestMinutes", (config.quietTestUntil() - System.currentTimeMillis()) / 60_000 + 1);
         if (archive()) m.put("archive", true);
         m.put("connectorAlive", connector.alive());
         m.put("restarts", restarts);

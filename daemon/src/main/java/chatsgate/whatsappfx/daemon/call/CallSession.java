@@ -37,6 +37,9 @@ public interface CallSession {
 
     default boolean noSpeaker() { return false; }
 
+    /** Another microphone (or speaker) was chosen in the settings: a call with its sound open moves to it at once. Not on the FX thread. */
+    default void deviceChosen(boolean microphone) {}
+
     void mute(boolean on);
 
     void hangup();

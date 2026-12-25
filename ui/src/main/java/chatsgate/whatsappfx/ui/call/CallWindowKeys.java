@@ -32,6 +32,7 @@ final class CallWindowKeys {
                 .bind(KeyCode.F9, "Open the file", () -> { if (EmptyState.noKey(w.empty.kind, w.feed == null ? null : w.feed.problem())) w.manageKeys(); else CallFiles.open(w); })
                 .bind(KeyCode.F11, "Open with…", () -> { if (w.end.showing) CallFiles.choose(w); })
                 .bind(KeyCode.F10, "Delete audio", () -> { if (w.end.showing) w.end.deleteAudio(); })
+                .bind(KeyCode.F12, "Sound", () -> SoundMenu.show(w))
                 .bind(KeyCode.END, "Latest", w.view.follow::jump)
                 .bind(KeyCode.ESCAPE, "Minimise", () -> escape(w))
                 .hint("Up/Down", "Choose line").hint("Enter", "Edit").hint("U", "Undo");

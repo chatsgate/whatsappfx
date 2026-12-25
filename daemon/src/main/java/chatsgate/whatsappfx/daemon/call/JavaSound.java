@@ -4,6 +4,8 @@ import chatsgate.whatsappfx.core.Log;
 
 import javax.sound.sampled.*;
 
+import module java.base;
+
 /**
  * The PC's own microphone and speaker through javax.sound: no native code of ours, the same on Windows and macOS. A blank name is the
  * system default (on Windows the devices chosen in Sound settings); otherwise the devices whose name contains it. Each opens in a
@@ -11,23 +13,24 @@ import javax.sound.sampled.*;
  */
 final class JavaSound implements SoundDevices {
 
-    final String micName, speakerName;
+    /** Asked each time a device opens: a choice made in the settings counts at once. */
+    final Supplier<String> micName, speakerName;
 
-    JavaSound(String micName, String speakerName) {
-        this.micName = micName == null ? "" : micName;
-        this.speakerName = speakerName == null ? "" : speakerName;
+    JavaSound(Supplier<String> micName, Supplier<String> speakerName) {
+        this.micName = micName;
+        this.speakerName = speakerName;
     }
 
     @Override
     public PcmPort microphone(String callId, String peer) throws Exception {
-        var o = SoundOpen.open("microphone", micName, MixerDevice.all(TargetDataLine.class), MicPort.BUFFER_FRAMES);
+        var o = SoundOpen.open("microphone", micName.get(), MixerDevice.all(TargetDataLine.class), MicPort.BUFFER_FRAMES);
         Log.info("call " + callId + ": microphone " + o.describe());
         return new MicPort(o);
     }
 
     @Override
     public PcmPort speaker(String callId, String peer) throws Exception {
-        var o = SoundOpen.open("speaker", speakerName, MixerDevice.all(SourceDataLine.class), SpeakerPort.BUFFER_FRAMES);
+        var o = SoundOpen.open("speaker", speakerName.get(), MixerDevice.all(SourceDataLine.class), SpeakerPort.BUFFER_FRAMES);
         var room = SpeakerKind.loudspeaker(o.device, DefaultSpeaker::worn);
         Log.info("call " + callId + ": speaker " + o.describe() + (room ? ", plays into the room" : ", worn"));
         return new SpeakerPort(o, callId, room);
@@ -35,7 +38,8 @@ final class JavaSound implements SoundDevices {
 
     @Override
     public String describe() {
-        return "microphone " + (micName.isBlank() ? "system default" : "'" + micName + "'")
-                + ", speaker " + (speakerName.isBlank() ? "system default" : "'" + speakerName + "'");
+        return "microphone " + said(micName.get()) + ", speaker " + said(speakerName.get());
     }
+
+    static String said(String name) { return SoundOpen.isDefault(name) ? "system default" : "'" + name + "'"; }
 }

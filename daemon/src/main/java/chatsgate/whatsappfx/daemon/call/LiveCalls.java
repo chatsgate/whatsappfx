@@ -35,6 +35,11 @@ public final class LiveCalls {
         return LIVE.values().stream().filter(l -> l.session().phase().live()).map(l -> "a call with " + l.contact() + " (" + l.account() + ")").toList();
     }
 
+    /** Another microphone (or speaker) was chosen: every live call moves to it. */
+    public static void deviceChosen(boolean microphone) {
+        for (var s : LIVE.keySet()) Thread.ofVirtual().name("call-device-" + s.callId()).start(() -> s.deviceChosen(microphone));
+    }
+
     /** What a refused stop says, or null when nothing is live. */
     public static String refusal(String what) {
         if (!any()) return null;

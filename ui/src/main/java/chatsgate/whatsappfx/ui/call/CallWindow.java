@@ -211,7 +211,7 @@ public final class CallWindow {
     void refresh() {
         if (closed) return;
         var phase = session.phase();
-        ringback(phase == CallPhase.RINGING && stage.isShowing());
+        ringback(phase == CallPhase.RINGING && stage.isShowing() && !setup.quiet.getAsBoolean());
         if (phase == CallPhase.ENDED && end.at == 0) end.ended();
         var on = feed != null && feed.on() && phase.live();
         track.follow(phase, on);

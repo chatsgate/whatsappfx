@@ -63,9 +63,15 @@ public final class Config {
      * variable WHATSAPPFX_CALLS overrides it. Read at start.
      */
     String calls = "live";
-    /** Part of the name of the microphone and the speaker for calls; blank is the system default. A wrong name lists the right ones in wa.log. */
+    /**
+     * The microphone and the speaker for calls, and the device that rings and chimes, by name or a part of it; blank is the system
+     * default, which also stands in for one that is not connected. Chosen in Settings, Sound, or during a call (F12).
+     */
     String callMicrophone = "";
     String callSpeaker = "";
+    String ringDevice = "";
+    /** The quiet test (daemon.call.QuietTest) is on until then, in epoch milliseconds; 0 is off. */
+    long quietTestUntil = 0;
     /**
      * For trying calls with no one at the PC: a WAV the microphone plays over and over, and a WAV the other side is recorded to, in place
      * of the devices; {account} and {callid} are filled in. Blank (the default) is the device. WHATSAPPFX_CALL_MIC_WAV / WHATSAPPFX_CALL_SPEAKER_WAV win.
@@ -226,6 +232,17 @@ public final class Config {
         return v.equals("live") || v.equals("stub") ? v : "off";
     }
     public String callMicrophone() { return callMicrophone == null ? "" : callMicrophone.strip(); }
+    public synchronized void callMicrophone(String v) { callMicrophone = v == null ? "" : v.strip(); save(); }
+    public synchronized void callSpeaker(String v) { callSpeaker = v == null ? "" : v.strip(); save(); }
+    public String ringDevice() { return ringDevice == null ? "" : ringDevice.strip(); }
+    public synchronized void ringDevice(String v) { ringDevice = v == null ? "" : v.strip(); save(); }
+    public boolean quietTest() { return System.currentTimeMillis() < quietTestUntil; }
+    public long quietTestUntil() { return quietTest() ? quietTestUntil : 0; }
+    /** From now for so many hours, at most 12; 0 ends it. */
+    public synchronized void quietTest(int hours) {
+        quietTestUntil = hours <= 0 ? 0 : System.currentTimeMillis() + Math.min(hours, 12) * 3_600_000L;
+        save();
+    }
     public boolean callTranscription() { return callTranscription; }
     /** "live" or "after" (see {@code transcriptionWhen}); WHATSAPPFX_STT_WHEN wins. */
     public String transcriptionWhen() { return "after".equalsIgnoreCase(pick("WHATSAPPFX_STT_WHEN", transcriptionWhen)) ? "after" : "live"; }

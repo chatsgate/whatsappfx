@@ -48,6 +48,7 @@ public final class SettingsWindow {
         ATTACHMENTS("Attachments", "What was filed, and where"),
         GOOGLE("Google contacts", "Names from your address book"),
         CALLS("Calls and transcription", "Calls on this " + chatsgate.whatsappfx.wire.Os.DEVICE + ", transcription, keys"),
+        SOUND("Sound", "Microphone, speaker, ringing, quiet test"),
         AI("AI replies", "Drafts with a key of your own"),
         NOTIFICATIONS("Notifications", "Cards, balloons, sounds, calls"),
         GENERAL("General", "Theme, start at logon, add a number"),
@@ -202,6 +203,7 @@ public final class SettingsWindow {
             case ATTACHMENTS -> attachments(s, rows, list);
             case GOOGLE -> google(rows, list);
             case CALLS -> CallsSection.build(this, rows, list);
+            case SOUND -> SoundSection.build(this, rows, list);
             case AI -> AiSection.build(this, rows, list);
             case NOTIFICATIONS -> NotificationsSection.build(this, rows, list);
             case GENERAL -> general(s, rows, list);

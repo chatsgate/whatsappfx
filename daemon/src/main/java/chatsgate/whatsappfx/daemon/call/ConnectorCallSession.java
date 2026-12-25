@@ -89,6 +89,12 @@ final class ConnectorCallSession extends CallSessionBase {
         engine.async("call.mute", Map.of("callId", callId, "on", on));
     }
 
+    @Override
+    public void deviceChosen(boolean microphone) {
+        var a = audio;
+        if (a != null) a.reopen(microphone, false);
+    }
+
     void end(String reason) {
         var a = audio;
         if (a != null) a.stop();

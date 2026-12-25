@@ -8,6 +8,7 @@ import chatsgate.whatsappfx.daemon.ChatStates;
 import chatsgate.whatsappfx.daemon.Hub;
 import chatsgate.whatsappfx.daemon.Mutes;
 import chatsgate.whatsappfx.daemon.Pairs;
+import chatsgate.whatsappfx.daemon.call.QuietTest;
 
 import java.util.LinkedHashSet;
 import java.util.Map;
@@ -74,7 +75,8 @@ public final class Live {
             var incoming = !Boolean.TRUE.equals(bool(d, "fromMe")) && "live".equals(Json.str(d, "source"));
             var kind = Notable.of(d);
             // a muted chat counts its unread messages but raises no notice and no sound (index reads: not on the FX thread)
-            var tell = incoming && recentAndNew(d, fresh, System.currentTimeMillis() / 1000) && kind != Notable.QUIET && !Mutes.muted(hub, chat);
+            var tell = incoming && recentAndNew(d, fresh, System.currentTimeMillis() / 1000) && kind != Notable.QUIET && !Mutes.muted(hub, chat)
+                    && !QuietTest.covers(hub, chat) && !QuietTest.covers(hub, Json.str(d, "sender"));
             var from = tell ? Calls.callerName(hub, d) : null;
             var text = from == null ? null : kind == Notable.REACTION ? Notable.reaction(d) : preview(d);
             Platform.runLater(() -> {

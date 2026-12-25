@@ -16,13 +16,18 @@ final class CallAudio {
     static final long CHECK_NS = 20_000_000_000L;
     static final double EXACT_FPS = (double) PcmTap.SAMPLE_RATE / PcmTap.FRAME_SAMPLES;
 
+    static final int MIC_LOST_MAX = 3;
+
     final ConnectorCallSession call;
+    final SoundDevices devices;
     final Socket socket;
-    final PcmPort mic, speaker;
+    final ReentrantLock choosing = new ReentrantLock();
+    volatile PcmPort mic, speaker;
     final AtomicBoolean running = new AtomicBoolean(true);
 
-    CallAudio(ConnectorCallSession call, Socket socket, PcmPort mic, PcmPort speaker) {
+    CallAudio(ConnectorCallSession call, SoundDevices devices, Socket socket, PcmPort mic, PcmPort speaker) {
         this.call = call;
+        this.devices = devices;
         this.socket = socket;
         this.mic = mic;
         this.speaker = speaker;
@@ -37,7 +42,7 @@ final class CallAudio {
             socket.getOutputStream().write((token + "\n").getBytes(StandardCharsets.US_ASCII));
             var speaker = port(call.callId, false, () -> warm != null ? warm.get(10, TimeUnit.SECONDS) : devices.speaker(call.callId, call.peer));
             var mic = port(call.callId, true, () -> devices.microphone(call.callId, call.peer));
-            var a = new CallAudio(call, socket, mic, speaker);
+            var a = new CallAudio(call, devices, socket, mic, speaker);
             call.sound(mic, speaker);
             Thread.ofPlatform().daemon().priority(Thread.MAX_PRIORITY).name("call-mic-" + call.callId).start(a::sendMicrophone);
             Thread.ofPlatform().daemon().priority(Thread.MAX_PRIORITY).name("call-speaker-" + call.callId).start(a::playOtherSide);
@@ -62,6 +67,50 @@ final class CallAudio {
         }
     }
 
+    /**
+     * Moves the call to the microphone or speaker the settings name now: the new one opens first, then the old one closes. When the
+     * new one will not open, the old one stays, unless it is {@code broken}. A test call keeps its stand-ins.
+     */
+    void reopen(boolean microphone, boolean broken) {
+        choosing.lock();
+        try {
+            var was = microphone ? mic : speaker;
+            if (!running.get() || was.test()) return;
+            var now = port(call.callId, microphone, () -> microphone ? devices.microphone(call.callId, call.peer) : devices.speaker(call.callId, call.peer));
+            var keep = now instanceof NoDevice && !broken && !(was instanceof NoDevice);
+            synchronized (this) {
+                if (keep || !running.get()) {
+                    now.close();
+                    return;
+                }
+                if (microphone) mic = now;
+                else speaker = now;
+            }
+            was.close();
+            Log.info("call " + call.callId + ": " + (microphone ? "microphone" : "speaker") + (broken ? " was lost, opened again" : " changed") + " (" + devices.describe(call.peer) + ")");
+            call.sound(mic, speaker);
+        } finally {
+            choosing.unlock();
+        }
+    }
+
+    /** The next frame of whichever microphone the call has now; one that fails (unplugged) is opened again, or replaced, a few times. */
+    void microphoneFrame(byte[] f) throws IOException {
+        for (var lost = 0; ; ) {
+            var m = mic;
+            try {
+                m.frame(f);
+                return;
+            } catch (IOException | RuntimeException e) {
+                if (!running.get()) throw e;
+                if (m != mic) continue;
+                if (lost++ >= MIC_LOST_MAX) throw e;
+                reopen(true, true);
+                if (m == mic) throw e;
+            }
+        }
+    }
+
     void sendMicrophone() {
         var f = new byte[FRAME_BYTES];
         try {
@@ -70,7 +119,7 @@ final class CallAudio {
             var next = begun + CHECK_NS;
             var count = 0L;
             while (running.get()) {
-                mic.frame(f);
+                microphoneFrame(f);
                 if (call.muted()) Arrays.fill(f, (byte) 0);
                 out.write(f);
                 call.frame(PcmDirection.LOCAL, f);
@@ -123,7 +172,9 @@ final class CallAudio {
             socket.close();
         } catch (IOException ignored) {
         }
-        mic.close();
-        speaker.close();
+        synchronized (this) {
+            mic.close();
+            speaker.close();
+        }
     }
 }

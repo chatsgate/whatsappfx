@@ -38,6 +38,8 @@ final class WavSpeakerPort implements PcmPort {
         bytes += pcm.length;
     }
 
+    @Override public boolean test() { return true; }
+
     @Override
     public synchronized void close() {
         if (!ch.isOpen()) return;

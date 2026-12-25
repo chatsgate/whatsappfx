@@ -15,6 +15,8 @@ import chatsgate.whatsappfx.daemon.Accounts;
 import chatsgate.whatsappfx.daemon.Hub;
 import chatsgate.whatsappfx.daemon.WaRules;
 import chatsgate.whatsappfx.daemon.call.CallOps;
+import chatsgate.whatsappfx.daemon.call.CallSession;
+import chatsgate.whatsappfx.daemon.call.QuietTest;
 import chatsgate.whatsappfx.ui.call.CallWindow;
 import chatsgate.whatsappfx.ui.chat.ChatWindow;
 import chatsgate.whatsappfx.ui.chat.Live;
@@ -99,6 +101,9 @@ Tray.warn("Same phone number in two windows", h.title() + " and " + other.title(
             accounts.walletOpen(h);
         }
         cliOpen(getParameters().getRaw());
+        var quiet = QuietTest.hours(getParameters().getRaw());
+        if (quiet > 0) accounts.config.quietTest(quiet);
+        if (accounts.config.quietTest()) Log.info("quiet test: calls and messages between this app's own numbers make no sound and open nothing until " + SoundSection.until(accounts.config));
         if (getParameters().getRaw().contains("--background")) trimWhenHidden();
         else if (accounts.count() == 1) ChatWindow.show(accounts.primary());
         else Tray.chooseCentred();
@@ -140,6 +145,12 @@ Tray.warn("Same phone number in two windows", h.title() + " and " + other.title(
         return accounts.all().stream().filter(h -> h.account.equals(scopeAccount) || (h.ownUser() != null && ("+" + h.ownUser()).equals(scopeAccount))).findFirst().orElse(accounts.primary());
     }
 
+    private static boolean quietCall(Hub hub, CallSession s) {
+        if (!QuietTest.covers(hub, s.peer())) return false;
+        Log.info("call " + s.callId() + " (" + hub.account + "): quiet test, no window");
+        return true;
+    }
+
     /** What one number's events do in the app: its windows, its notices, its sound. Once per number, on the FX thread. */
     void wire(Hub hub) {
         hub.showHook = () -> Platform.runLater(() -> { Dock.front(); ChatWindow.show(hub); });
@@ -150,7 +161,8 @@ Tray.warn("Same phone number in two windows", h.title() + " and " + other.title(
         hub.onLinkLost = () -> Tray.linkLost(hub);
         hub.onCall = d -> { chatsgate.whatsappfx.ui.notify.Notices.call(hub, d); Live.callChanged(hub, chatsgate.whatsappfx.core.Json.str(d, "chat")); };
         // every call answered or placed here, from a card, the chats window or whatsappcli, gets its window: the microphone is never open unseen
-        hub.onCallSession = s -> { var who = CallOps.nameOf(hub, s.chat()); Platform.runLater(() -> CallWindow.show(hub, who, s)); };
+        // (a quiet test call opens none: it uses no microphone)
+        hub.onCallSession = s -> { if (quietCall(hub, s)) return; var who = CallOps.nameOf(hub, s.chat()); Platform.runLater(() -> CallWindow.show(hub, who, s)); };
         hub.testNoticeHook = kind -> Platform.runLater(() -> { if ("call".equals(kind)) Tray.testCall(hub); else Tray.testMessage(hub); });
         chatsgate.whatsappfx.daemon.CallVocabulary.warm(hub);
         Thread.ofVirtual().name("wa-warm").start(() -> hub.media.stats()); // the first attachment count takes seconds on a large account

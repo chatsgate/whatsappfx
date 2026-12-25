@@ -3,8 +3,10 @@ package chatsgate.whatsappfx.ui.notify;
 import com.google.gson.JsonObject;
 import javafx.application.Platform;
 import chatsgate.whatsappfx.core.Json;
+import chatsgate.whatsappfx.core.Log;
 import chatsgate.whatsappfx.daemon.Calls;
 import chatsgate.whatsappfx.daemon.Hub;
+import chatsgate.whatsappfx.daemon.call.QuietTest;
 
 import java.util.Set;
 
@@ -33,6 +35,10 @@ public final class Notices {
         if (callId == null || state == null) return;
         if (Calls.isIncomingOffer(data)) {
             if (hub.config.callNotice().equals("none")) return;
+            if (QuietTest.covers(hub, Json.str(data, "chat")) || QuietTest.covers(hub, Json.str(data, "sender"))) {
+                Log.info("call " + callId + " (" + hub.account + "): rings, quiet test: no card, no sound");
+                return;
+            }
             var name = Calls.callerName(hub, data);
             var chat = Json.str(data, "chat");
             var video = String.valueOf(Json.str(data, "text")).contains("video");

@@ -38,6 +38,8 @@ final class WavMicPort implements PcmPort {
         }
     }
 
+    @Override public boolean test() { return true; }
+
     @Override
     public void close() {
         closed = true;

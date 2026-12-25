@@ -9,17 +9,22 @@ final class OpenedLine<L> {
     final AudioFormat format;
     final String device;
     final boolean fallback;
+    /** Why it is another device than the one asked for. */
+    final String why;
 
-    OpenedLine(L line, AudioFormat format, String device, boolean fallback) {
+    OpenedLine(L line, AudioFormat format, String device, boolean fallback) { this(line, format, device, fallback, "the system default would not open"); }
+
+    OpenedLine(L line, AudioFormat format, String device, boolean fallback, String why) {
+        this.why = why;
         this.line = line;
         this.format = format;
         this.device = device;
         this.fallback = fallback;
     }
 
-    /** For the call window when the line is on another device than the default: "Microphone: CABLE Output (... would not open)". */
+    /** For the call window when the line is on another device than asked for: "Microphone: CABLE Output (... would not open)". */
     String notice(String what) {
-        return fallback ? what + ": " + device + " (the system default would not open)" : null;
+        return fallback ? what + ": " + device + " (" + why + ")" : null;
     }
 
     String describe() {

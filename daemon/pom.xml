@@ -69,7 +69,7 @@
                 <artifactId>maven-surefire-plugin</artifactId>
                 <configuration>
                     <environmentVariables>
-                        <WHATSAPPFX_HOME>${project.build.directory}/test-home</WHATSAPPFX_HOME>
+                        <WHATSAPPFX_HOME>${project.build.directory}/test-home-${surefire.forkNumber}</WHATSAPPFX_HOME>
                     </environmentVariables>
                 </configuration>
             </plugin>
