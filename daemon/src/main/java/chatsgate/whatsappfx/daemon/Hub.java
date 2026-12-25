@@ -4,6 +4,7 @@ import com.google.gson.JsonObject;
 import chatsgate.whatsappfx.core.Activity;
 import chatsgate.whatsappfx.core.Config;
 import chatsgate.whatsappfx.core.Connector;
+import chatsgate.whatsappfx.core.CobaltConnector;
 import chatsgate.whatsappfx.core.ConnectorConfig;
 import chatsgate.whatsappfx.core.IndexDb;
 import chatsgate.whatsappfx.core.Ingest;
@@ -145,6 +146,7 @@ public final class Hub implements CallerGate.Env {
         Thread.ofVirtual().name("wa-chats-warm").start(() -> ChatTallies.of(index.db()).pairs(index.db(), account));
         var stale = media.clearStaleQueued();
         if (stale > 0) Log.info(stale + " attachment(s) marked queued by a previous process reset to none");
+        TakeIn.once(account, this::onEvent);
         connector.start();
         health.start();
         Thread.ofVirtual().name("wa-journal-rescue").start(() -> JournalRescue.once(this));
@@ -396,6 +398,7 @@ public final class Hub implements CallerGate.Env {
         m.put("title", title());
         m.put("colour", colour());
         m.put("driveFolder", driveFolder());
+        if (CobaltConnector.has(account)) m.put("connector", "cobalt");
         if (config.quietTest()) m.put("quietTestMinutes", (config.quietTestUntil() - System.currentTimeMillis()) / 60_000 + 1);
         if (archive()) m.put("archive", true);
         m.put("connectorAlive", connector.alive());

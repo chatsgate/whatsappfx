@@ -81,7 +81,13 @@ public final class Connector {
         if (alive()) return;
         if (stopping) throw new IOException("connector is stopping");
         if (chatsgate.whatsappfx.wire.Os.MAC && exe != null) prepareForMac(exe);
-        var pb = new ProcessBuilder(command.get());
+        List<String> what;
+        try {
+            what = command.get();
+        } catch (RuntimeException e) {
+            throw new IOException(e.getMessage(), e);
+        }
+        var pb = new ProcessBuilder(what);
         pb.redirectErrorStream(false);
         // The session store's key, in this child's environment only. No key, no start: a connector
         // without it would open an empty plain store and ask to pair again.

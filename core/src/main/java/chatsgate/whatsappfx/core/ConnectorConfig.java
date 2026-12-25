@@ -31,7 +31,8 @@ public record ConnectorConfig(Path exe, String accountId, String deviceName, boo
 
     public List<String> command() {
         var c = new ArrayList<String>();
-        c.add(exe.toString());
+        if (CobaltConnector.has(accountId)) c.addAll(CobaltConnector.launch());
+        else c.add(exe.toString());
         c.add("--store");
         c.add(Paths2.sessionDb(accountId).toString());
         c.add("--spool");
