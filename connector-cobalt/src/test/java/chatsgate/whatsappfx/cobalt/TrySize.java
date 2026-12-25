@@ -90,7 +90,7 @@ public final class TrySize {
         var log = new StringBuffer();
         try (var other = TryTalk.connector("go", dir, "b", server, relay)) {
             server.link("anna", other);
-            new Conversation(server, new Phone(one, "us", "19990000001", 300), new Phone(other, "anna", "19990000002", 180), log).all(3);
+            new Conversation(server, new Phone(one, "us", "19990000001", 300), new Phone(other, "anna", "19990000002", 180), log, null).all(3);
         } catch (Exception failed) {
             System.out.println("the call of the training run: " + failed);
         }

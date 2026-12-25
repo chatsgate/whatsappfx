@@ -24,7 +24,21 @@ public final class MainAtStandIn {
         System.setProperty("https.proxyHost", "127.0.0.1"); // the page with the version number, too
         System.setProperty("https.proxyPort", address[0]);
         Session.prepare = options -> options.proxy(WhatsAppClientProxy.ofHttp("127.0.0.1", Integer.parseInt(address[0]))).clientVersion(ClientAppVersion.of("2.3000.1"));
+        Thread.ofPlatform().daemon().start(MainAtStandIn::loseWhenAsked);
         Main.main(args);
+    }
+
+    /** A file "lose" in its home, with the address of a device: the encryption session with that device is gone, as after a damaged store. */
+    private static void loseWhenAsked() {
+        var asked = Path.of(System.getProperty("user.home"), "lose");
+        try {
+            while (!Files.exists(asked)) Thread.sleep(100);
+            var device = com.github.auties00.cobalt.wire.core.jid.Jid.of(Files.readString(asked).strip());
+            var lost = Session.started.store().signalStore().removeSession(device.toSignalAddress());
+            Files.writeString(asked.resolveSibling("lost"), String.valueOf(lost));
+        } catch (Exception over) {
+            Out.log("lose: " + over);
+        }
     }
 
     /** The command that starts it, with a trust store holding the stand-in's certificate. */

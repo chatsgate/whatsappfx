@@ -100,7 +100,7 @@ public final class TryTalk {
             try {
                 server.link("us", a.connector);
                 server.link("anna", b.connector);
-                return new Conversation(server, a, b, log).all(SECONDS);
+                return new Conversation(server, a, b, log, kinds[1].equals("java") ? dir.resolve("b") : null).all(SECONDS);
             } finally {
                 a.connector.close();
                 b.connector.close();

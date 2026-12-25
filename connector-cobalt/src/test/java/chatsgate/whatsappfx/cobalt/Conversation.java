@@ -11,7 +11,11 @@ final class Conversation {
     private final StringBuffer log;
     private final Map<String, JsonObject> told = new LinkedHashMap<>();
 
-    Conversation(StandIn server, Phone a, Phone b, StringBuffer log) {
+    /** The folder of b when it can be made to lose its encryption session with a, else null. */
+    private final java.nio.file.Path loser;
+
+    Conversation(StandIn server, Phone a, Phone b, StringBuffer log, java.nio.file.Path loser) {
+        this.loser = loser;
         this.server = server;
         this.a = a;
         this.b = b;
@@ -33,7 +37,36 @@ final class Conversation {
             Thread.sleep(Integer.getInteger("ring", 500));
             a.connector.ok("call.hangup", "{callId:'" + id + "'}");
         });
+        lostKey();
         return told;
+    }
+
+    /** b has lost its session with a: it asks for the key of the call again, and can answer. */
+    private void lostKey() throws Exception {
+        if (broken || loser == null) return;
+        a.seen = a.connector.size();
+        b.seen = b.connector.size();
+        var id = "";
+        try {
+            java.nio.file.Files.writeString(loser.resolve("lose"), "800000000000001:1@lid");
+            for (var i = 0; i < 50 && !java.nio.file.Files.exists(loser.resolve("lost")); i++) Thread.sleep(100);
+            Thread.sleep(200);
+            var had = java.nio.file.Files.readString(loser.resolve("lost"));
+            id = a.connector.ok("call.place", "{to:'" + b.number + "@s.whatsapp.net'}").getAsJsonObject().get("callId").getAsString();
+            b.state(b.seen, "ringing");
+            Thread.sleep(2500);
+            b.connector.ok("call.accept", "{callId:'" + id + "'}");
+            a.state(a.seen, "connecting");
+            b.connector.ok("call.hangup", "{callId:'" + id + "'}");
+            a.state(a.seen, "ended");
+            log.append("lost key: answered, session was there before: ").append(had).append('\n');
+            TryBoth.same++;
+        } catch (Throwable error) {
+            TryBoth.different++;
+            log.append("STOPPED in lost key: ").append(error.toString().lines().findFirst().orElse("")).append('\n');
+            if (!id.isEmpty()) a.connector.ask("call.hangup", "{callId:'" + id + "'}");
+        }
+        Thread.sleep(400);
     }
 
     /** The one who did not pick up calls back: what was read of the unanswered calls, or not, must not make this one unreadable. */

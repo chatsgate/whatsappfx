@@ -19,6 +19,7 @@ import java.util.function.*;
 final class Session {
     /** Last word on a client before it is built; the tests point it at their own server with this. */
     static UnaryOperator<LinkedWhatsAppClientBuilder.Options.Web> prepare = options -> options;
+    static volatile Session started; // for tests, as prepare
     private static final long ACK_S = 5;
 
     /** What a new device tells the phone about itself while linking; it cannot be changed later without linking again. */
