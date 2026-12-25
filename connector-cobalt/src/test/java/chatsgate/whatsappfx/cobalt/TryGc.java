@@ -17,6 +17,7 @@ public final class TryGc {
         GCS.put("zgc", List.of("-XX:+UseZGC"));
         GCS.put("zgc-uncommit", List.of("-XX:+UseZGC", "-XX:ZUncommitDelay=5"));
         GCS.put("serial-small-headers", List.of("-XX:+UseSerialGC", "-XX:+UseCompactObjectHeaders"));
+        for (var most : List.of(96, 128, 200)) GCS.put("serial-" + most, List.of("-XX:+UseSerialGC", "-Xmx" + most + "m"));
     }
     private static final int PARTS = 24, CHATS = 100, EVERY_MS = 700;
     private static final Linker LINKER = Linker.nativeLinker();
@@ -63,7 +64,7 @@ public final class TryGc {
                     synchronized (one.all) { one.all.clear(); }
                 }
                 var to = seconds(begin);
-                Thread.sleep(15_000);
+                Thread.sleep(Integer.getInteger("after", 15_000));
                 watcher.interrupt();
                 watcher.join();
                 var all = List.copyOf(samples);
