@@ -7,18 +7,16 @@ import module java.base;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/** Several numbers in one Java: each looks like a process of its own. Against {@link FakeMany}, a real child with real pipes. */
+/** Several numbers share the connector inside the app: each looks like a process of its own. Against {@link FakeMany}. */
 @Timeout(60)
 class SharedJavaTest {
 
-    private static final List<String> LAUNCH = List.of("java", "-Dfile.encoding=UTF-8", "-cp", System.getProperty("java.class.path"), FakeMany.class.getName());
     private final List<Process> all = new ArrayList<>();
     private final Map<Process, BufferedReader> readers = new IdentityHashMap<>();
 
-    private Process open(String number) throws IOException { return open(number, false); }
-
-    private Process open(String number, boolean inside) throws IOException {
-        var p = SharedJava.open(LAUNCH, number, List.of("--store", number + ".db"), "key-" + number, inside);
+    private Process open(String number) throws IOException {
+        InsideJava.work = FakeMany::inside;
+        var p = SharedJava.open(number, List.of("--store", number + ".db"), "key-" + number);
         all.add(p);
         readers.put(p, p.inputReader(StandardCharsets.UTF_8));
         return p;
@@ -37,7 +35,7 @@ class SharedJavaTest {
     }
 
     @Test
-    void twoNumbersShareOneProcessAndNothingElse() throws Exception {
+    void twoNumbersShareTheConnectorAndNothingElse() throws Exception {
         var a = open("a");
         var b = open("b");
         var fromA = next(a).getAsJsonObject("data");
@@ -64,8 +62,8 @@ class SharedJavaTest {
     /** In the app's own JVM: closed and opened again alone, and one that does not close takes nobody with it. */
     @Test
     void insideTheAppNothingEndsButTheNumber() throws Exception {
-        var a = open("a", true);
-        var b = open("b", true);
+        var a = open("a");
+        var b = open("b");
         assertEquals(ProcessHandle.current().pid(), next(a).getAsJsonObject("data").get("pid").getAsLong());
         next(b);
         ask(b, "status");
@@ -73,7 +71,7 @@ class SharedJavaTest {
         a.destroy();
         assertTrue(a.waitFor(5, TimeUnit.SECONDS));
         assertNull(readers.get(a).readLine());
-        a = open("a", true);
+        a = open("a");
         next(a);
         ask(b, "deaf");
         b.destroy();
@@ -86,41 +84,16 @@ class SharedJavaTest {
     }
 
     @Test
-    void theJavaEndsWithItsLastNumberAndTheNextOneGetsANewOne() throws Exception {
-        var a = open("a");
-        var pid = next(a).getAsJsonObject("data").get("pid").getAsLong();
-        a.destroy();
-        assertTrue(a.waitFor(5, TimeUnit.SECONDS));
-        ProcessHandle.of(pid).ifPresent(java -> java.onExit().orTimeout(5, TimeUnit.SECONDS).join());
-        assertNotEquals(pid, next(open("a")).getAsJsonObject("data").get("pid").getAsLong());
-    }
-
-    @Test
-    void whenTheJavaDiesEveryNumberEnds() throws Exception {
+    void whenTheConnectorDiesEveryNumberEndsAndTheNextStartsItAnew() throws Exception {
         var a = open("a");
         var b = open("b");
         next(a);
         next(b);
         ask(a, "die");
-        assertEquals(7, a.waitFor());
-        assertEquals(7, b.waitFor());
+        assertEquals(1, a.waitFor());
+        assertEquals(1, b.waitFor());
         var back = open("b");
         assertEquals("ready", next(back).get("event").getAsString());
-    }
-
-    @Test
-    void oneThatDoesNotCloseEndsTheJava() throws Exception {
-        var a = open("a");
-        var b = open("b");
-        next(a);
-        next(b);
-        ask(b, "deaf");
-        b.destroy();
-        assertFalse(b.waitFor(500, TimeUnit.MILLISECONDS));
-        assertTrue(a.isAlive());
-        b.destroyForcibly();
-        assertTrue(b.waitFor(5, TimeUnit.SECONDS));
-        assertTrue(a.waitFor(5, TimeUnit.SECONDS), "started again by its own supervisor");
     }
 
     @Test

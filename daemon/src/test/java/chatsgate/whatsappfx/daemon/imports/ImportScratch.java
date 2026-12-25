@@ -14,8 +14,8 @@ import module java.base;
 
 /**
  * One scratch number in the test home's index, with a backup folder and an attachments folder of its own under {@code dir}, fed
- * the connector's import events for its made-up backup (connector/testdata/import-android.ndjson, written by the connector's own
- * test), so the two sides agree on the shape by reading one file.
+ * the connector's import events for its made-up backup (src/test/resources/import-android.ndjson, written by the reader in Go up to 0.3.16;
+ * AndroidBackupTest holds today's reader to it), so the two sides agree on the shape by reading one file.
  */
 final class ImportScratch {
 
@@ -44,7 +44,7 @@ final class ImportScratch {
 
     /** The golden events, the media folder in them made real: each file the backup holds is a four-byte stub. */
     List<JsonObject> events() throws IOException {
-        var golden = Path.of("..", "connector", "testdata", "import-android.ndjson");
+        var golden = Path.of("src", "test", "resources", "import-android.ndjson");
         var esc = DaemonClient.GSON.toJson(backup.toString());
         var out = new ArrayList<JsonObject>();
         for (var line : Files.readAllLines(golden, StandardCharsets.UTF_8)) {

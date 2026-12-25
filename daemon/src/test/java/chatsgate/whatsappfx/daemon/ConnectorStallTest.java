@@ -23,7 +23,7 @@ class ConnectorStallTest {
     Connector c;
 
     Connector connector(Consumer<JsonObject> handler, int capacity) throws IOException {
-        c = new Connector(null, FakeConnector::command, Map::of, "test", handler, exits::add, capacity);
+        c = new Connector(() -> new ProcessBuilder(FakeConnector.command()).start(), "test", handler, exits::add, capacity);
         c.start();
         c.call("ping", null, 30); // the child JVM is up
         return c;
@@ -103,7 +103,7 @@ class ConnectorStallTest {
     void aConnectorThatStopsAnsweringIsRestarted() throws Exception {
         var trouble = new AtomicReference<String>();
         var offline = new AtomicBoolean();
-        c = new Connector(null, FakeConnector::command, Map::of, "test", e -> { }, code -> { exits.add(code); restart(); }, 100);
+        c = new Connector(() -> new ProcessBuilder(FakeConnector.command()).start(), "test", e -> { }, code -> { exits.add(code); restart(); }, 100);
         c.start();
         c.call("ping", null, 30);
         var health = new ConnectorHealth(c, trouble::set, () -> offline.set(true), 1, 60);

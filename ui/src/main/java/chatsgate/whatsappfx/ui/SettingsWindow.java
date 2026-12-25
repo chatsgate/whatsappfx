@@ -233,7 +233,7 @@ public final class SettingsWindow {
         rows.add(row("Last heard", quiet == null ? "never" : StatusText.human(quiet) + " ago" + StatusText.warning(quiet), null, quiet != null && quiet > 5 * 86400));
         var restarts = num(s, "restarts");
         var alive = Boolean.TRUE.equals(s.get("connectorAlive"));
-        rows.add(row("Connector", alive ? "running" + ("cobalt".equals(s.get("connector")) ? " (in Java, on Cobalt: an experiment)" : "") + (restarts > 0 ? ", restarted " + restarts + " times" : "") : "DOWN", null, !alive));
+        rows.add(row("Connector", alive ? "running" + (restarts > 0 ? ", restarted " + restarts + " times" : "") : "DOWN", null, !alive));
         if (s.get("banReason") != null) rows.add(row("Banned", String.valueOf(s.get("banReason")), null, true));
         if (!linked) acts.add(new Act(KeyCode.F4, "Link this " + chatsgate.whatsappfx.wire.Os.DEVICE, () -> LinkWindow.show(hub)));
         else acts.add(new Act(KeyCode.F10, "Unlink this " + chatsgate.whatsappfx.wire.Os.DEVICE, this::forget));

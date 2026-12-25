@@ -11,8 +11,7 @@
     <packaging>pom</packaging>
 
     <description>Parent POM for whatsappfx: wire DTOs, journal and index core, daemon, agent CLI and
-        the desktop UI. The WhatsApp protocol itself lives in the Go connector under connector/,
-        built separately and driven as a child process.</description>
+        the desktop UI. The WhatsApp protocol itself is Cobalt's, wrapped in connector-cobalt.</description>
 
     <properties>
         <!-- The jars the cmdtools launchers run. Default: this build's own. A LIVE install passes -Dwa.ui.jar and -Dwa.cli.jar pointing at copies in
@@ -28,6 +27,8 @@
 
         <!-- ArcadeDB 26.x calls com.google.gson.Strictness, absent before 2.11. -->
         <gson.ver>2.14.0</gson.ver>
+        <!-- our fork of Cobalt, see connector-cobalt/pom.xml -->
+        <cobalt.ver>0.1.0-wfx1</cobalt.ver>
         <javalin.ver>6.3.0</javalin.ver>
         <picocli.ver>4.7.7</picocli.ver>
         <jackson.ver>2.21.2</jackson.ver>
@@ -79,6 +80,7 @@
 
     <modules>
         <module>wire</module>
+        <module>connector-cobalt</module>
         <module>core</module>
         <module>daemon</module>
         <module>cli</module>

@@ -4,7 +4,6 @@ import com.google.gson.JsonObject;
 import chatsgate.whatsappfx.core.Activity;
 import chatsgate.whatsappfx.core.Config;
 import chatsgate.whatsappfx.core.Connector;
-import chatsgate.whatsappfx.core.CobaltConnector;
 import chatsgate.whatsappfx.core.ConnectorConfig;
 import chatsgate.whatsappfx.core.IndexDb;
 import chatsgate.whatsappfx.core.Ingest;
@@ -182,7 +181,8 @@ public final class Hub implements CallerGate.Env {
         noteTrouble(name, data);
         try {
             switch (name) {
-                case "outdated", "connectfailure", "passkey" -> {
+                case "moving" -> Log.info("number " + account + ": its login is being taken over from the earlier connector");
+                case "outdated", "connectfailure", "passkey", "movefailed" -> {
                     connectedAt = 0;
                     Log.warn(problem);
                 }
@@ -327,7 +327,7 @@ public final class Hub implements CallerGate.Env {
         accounts.checkDuplicate(this);
     }
 
-    /** A dead connector is a restart, not a dead daemon: the Go one is a process of its own, the Java one closes and opens one number inside the app. */
+    /** A dead connector is a restart, not a dead daemon: it closes and opens one number inside the app. */
     private void onExit(int code) {
         connectedAt = 0;
         // 141 is SIGPIPE: it wrote into a pipe this side had closed
@@ -400,7 +400,6 @@ public final class Hub implements CallerGate.Env {
         m.put("title", title());
         m.put("colour", colour());
         m.put("driveFolder", driveFolder());
-        if (CobaltConnector.has(account)) m.put("connector", "cobalt");
         if (config.quietTest()) m.put("quietTestMinutes", (config.quietTestUntil() - System.currentTimeMillis()) / 60_000 + 1);
         if (archive()) m.put("archive", true);
         m.put("connectorAlive", connector.alive());

@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0
+         http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+    <parent>
+        <groupId>io.github.chatsgate</groupId>
+        <artifactId>whatsappfx-parent</artifactId>
+        <version>1.0</version>
+    </parent>
+    <artifactId>whatsappfx-connector</artifactId>
+    <packaging>jar</packaging>
+    <description>What speaks WhatsApp: Cobalt, spoken to in lines of JSON; and the reader of Android backups.</description>
+    <dependencies>
+        <dependency>
+            <!-- our fork, github.com/chatsgate/cobalt; built from the commit named in cobalt.commit by build-cobalt.ps1, it is not on Maven Central -->
+            <groupId>com.github.auties00</groupId>
+            <artifactId>cobalt-lib</artifactId>
+            <version>${cobalt.ver}</version>
+            <exclusions>
+                <!-- pictures of the first page of a PDF, only made when Cobalt re-encodes files, which plain mode does not -->
+                <exclusion><groupId>org.apache.pdfbox</groupId><artifactId>*</artifactId></exclusion>
+                <!-- a QR code in a terminal, a preview of a linked page: not used by the app -->
+                <exclusion><groupId>com.google.zxing</groupId><artifactId>javase</artifactId></exclusion>
+            </exclusions>
+        </dependency>
+        <dependency>
+            <!-- Cobalt names its classes when a client is made; the version of the app's linking picture -->
+            <groupId>com.google.zxing</groupId>
+            <artifactId>core</artifactId>
+            <version>3.5.3</version>
+        </dependency>
+        <dependency>
+            <groupId>com.google.code.gson</groupId>
+            <artifactId>gson</artifactId>
+            <version>${gson.ver}</version>
+        </dependency>
+        <dependency>
+            <!-- prints messages under WhatsApp's own names (messages.desc) -->
+            <groupId>com.google.protobuf</groupId>
+            <artifactId>protobuf-java</artifactId>
+            <version>3.25.8</version>
+        </dependency>
+        <dependency>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter</artifactId>
+            <version>5.11.4</version>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+</project>

@@ -1,5 +1,6 @@
 package chatsgate.whatsappfx.daemon.imports;
 
+import chatsgate.whatsappfx.android.AndroidBackup;
 import chatsgate.whatsappfx.core.Log;
 import chatsgate.whatsappfx.daemon.Hub;
 
@@ -50,15 +51,15 @@ public final class BackupImport {
         if (req.number() == null && hub.archive()) req.number(hub.ownUser());
     }
 
-    /** The whole import, on this thread: the reader's events into the sink, then the job's outcome. */
+    /** The whole import, on this thread: the backup's events into the sink, then the job's outcome. */
     static void run(ImportTarget t, ImportRequest req, String job) {
         var started = System.nanoTime();
         var sink = new ImportSink(t, req, job);
         String error = null;
         try {
-            var code = ImportReader.read(ImportReader.command(req), sink::accept);
+            AndroidBackup.read(req.from(), req.since(), req.number(), sink::accept);
             sink.flush();
-            if (code != 0 || sink.error != null) error = sink.error != null ? sink.error : "the backup reader stopped with code " + code;
+            error = sink.error;
         } catch (Exception e) {
             error = String.valueOf(e.getMessage());
             Log.error("import into " + t.account + " failed", e);

@@ -25,8 +25,7 @@
              this works from any build machine regardless of its own OS. -->
         <javafx.classifier>win</javafx.classifier>
         <speechfx.ver>0.3.0</speechfx.ver>
-        <!-- the connector a release jar carries, and the jar's name in a release; the mac-aarch64 profile changes both -->
-        <connector.file>wa-connector.exe</connector.file>
+        <!-- the jar's name in a release; the mac-aarch64 profile changes it -->
         <jr.jarname>whatsappfx</jr.jarname>
     </properties>
 
@@ -255,31 +254,10 @@
             <id>mac-aarch64</id>
             <properties>
                 <javafx.classifier>mac-aarch64</javafx.classifier>
-                <connector.file>wa-connector</connector.file>
                 <jr.jarname>whatsappfx-mac-aarch64</jr.jarname>
                 <jr.platforms>macos</jr.platforms>
                 <jr.macosArchitecture>arm64</jr.macosArchitecture>
             </properties>
-        </profile>
-        <!-- A release jar carries the Windows connector (built from connector/ by release.ps1: go build -o connector/wa-connector.exe), so the exe that fetched
-             the jar needs no zip: core.ConnectorProvision copies it into the data folder at start. Opt-in, so a build folder never ships a stale connector. -->
-        <profile>
-            <id>embed-connector</id>
-            <activation>
-                <property>
-                    <name>embedConnector</name>
-                </property>
-            </activation>
-            <build>
-                <resources>
-                    <resource><directory>${project.basedir}/src/main/resources</directory></resource>
-                    <resource>
-                        <directory>${project.basedir}/../connector</directory>
-                        <includes><include>${connector.file}</include></includes>
-                        <targetPath>connector</targetPath>
-                    </resource>
-                </resources>
-            </build>
         </profile>
         <profile>
             <id>jrexe</id>

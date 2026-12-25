@@ -34,7 +34,7 @@ public final class Move {
         var move = new WhatsmeowMove(new SessionBridge(bridge, plain ? null : key), folder, plain ? StoreCipher.NONE : StoreCipher.of(HexFormat.of().parseHex(key)));
         if (toCobalt) {
             Files.createDirectories(folder);
-            Files.writeString(idFile, move.toCobalt(go).toString());
+            FirstMove.keep(idFile, move.toCobalt(go).toString());
             return "the session is with Cobalt now";
         }
         if (!Files.exists(idFile)) throw new IOException("Cobalt has no session here: " + folder);

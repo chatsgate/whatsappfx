@@ -34,15 +34,6 @@ public final class Paths2 {
         return home().resolve("config.toml");
     }
 
-    public static Path connectorExe() {
-        return home().resolve("bin").resolve(connectorName());
-    }
-
-    /** The Go connector's file name: with .exe on Windows, without it elsewhere. */
-    public static String connectorName() {
-        return Os.WINDOWS ? "wa-connector.exe" : "wa-connector";
-    }
-
     /** The numbers, in the person's order: id, title and colour of each (AccountStore). */
     public static Path accountsFile() {
         return home().resolve("accounts.json");

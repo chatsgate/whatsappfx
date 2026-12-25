@@ -57,9 +57,18 @@ public final class Main {
     static void serve(Out out, Map<String, String> options, String key, Lines lines) throws Exception {
         var wishes = new Session.Wishes(options.getOrDefault("device-name", "whatsappfx"), !"false".equals(options.get("full-sync")),
                 Integer.parseInt(options.getOrDefault("sync-days", "3650")), Integer.parseInt(options.getOrDefault("quota-mb", "10240")));
-        var session = new Session(out, Session.folder(options.getOrDefault("store", "whatsmeow.db")), Path.of(options.getOrDefault("spool", "spool")), key == null || key.isEmpty() ? null : HexFormat.of().parseHex(key), wishes, live(options.get("calls")));
+        var store = Path.of(options.getOrDefault("store", "whatsmeow.db"));
+        key = key == null || key.isBlank() ? null : key.strip();
+        FirstMove.Failed failed = null;
+        try {
+            FirstMove.ensure(store, key, out);
+        } catch (FirstMove.Failed error) {
+            failed = error;
+        }
+        var session = new Session(out, store, Path.of(options.getOrDefault("spool", "spool")), key == null ? null : HexFormat.of().parseHex(key), wishes, live(options.get("calls")));
         Session.started.add(session);
         out.event("ready", session.status());
+        if (failed != null) out.event("movefailed", Out.of("text", failed.getMessage()));
         if (session.loggedIn() && !"false".equals(options.get("connect"))) Thread.startVirtualThread(session::connectUntilUp);
         try {
             pump(out, new Commands(session), lines);

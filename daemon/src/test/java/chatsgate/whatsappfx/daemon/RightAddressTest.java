@@ -19,7 +19,7 @@ class RightAddressTest {
     @BeforeAll
     static void start() throws Exception {
         hub = new Hub(new Accounts(Config.load()), new AccountSpec("ra" + System.nanoTime(), "Test", "#336699"),
-                (event, exit) -> new Connector(null, FakeConnector::command, Map::of, "ra", event, exit, 100));
+                (event, exit) -> new Connector(() -> new ProcessBuilder(FakeConnector.command()).start(), "ra", event, exit, 100));
         s = new Scratch(hub.account);
         s.text(PN, null, "p", true, T, "old");
         s.text(LID, PN, "l", true, T + 10, "new");

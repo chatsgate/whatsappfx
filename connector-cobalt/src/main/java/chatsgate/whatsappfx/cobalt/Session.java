@@ -47,12 +47,16 @@ final class Session {
     private volatile Ending ending;
     private volatile CompletableFuture<String> code;
 
-    Session(Out out, Path folder, Path spool, byte[] key, Wishes wishes, boolean callsLive) throws IOException {
+    private final Path goStore; // where the connector in Go kept the login, up to 0.3.16
+
+    Session(Out out, Path store, Path spool, byte[] key, Wishes wishes, boolean callsLive) throws IOException {
         this.out = out;
         this.traffic = new Traffic(out);
         this.wishes = wishes;
         this.callsLive = callsLive;
         this.spool = spool;
+        this.goStore = store;
+        var folder = folder(store.toString());
         this.media = new Media(this, spool);
         Files.createDirectories(folder);
         stores = key == null ? LinkedWhatsAppStoreFactory.persistent(folder) : LinkedWhatsAppStoreFactory.persistent(folder, key);
@@ -263,7 +267,7 @@ final class Session {
             paired = true;
             logoutReason = banReason = "";
             try {
-                Files.writeString(idFile, account.uuid().toString());
+                FirstMove.keep(idFile, account.uuid().toString());
             } catch (IOException error) {
                 out.note("the session's id could not be kept: " + error);
             }
@@ -319,6 +323,7 @@ final class Session {
         client = null;
         paired = up = false;
         try {
+            FirstMove.retire(goStore);
             Files.deleteIfExists(idFile);
         } catch (IOException error) {
             out.note("the old id could not be removed: " + error);

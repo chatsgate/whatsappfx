@@ -8,17 +8,15 @@ import java.io.IOException;
 import java.io.OutputStreamWriter;
 import java.io.Writer;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.Path;
-import java.util.List;
 import java.util.Map;
 import java.util.concurrent.*;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.Consumer;
-import java.util.function.Supplier;
 
 /**
- * The Go connector as a child process, spoken to in NDJSON over its stdin and stdout.
+ * What speaks WhatsApp for one number, spoken to in NDJSON as if it were a child process. It is Cobalt, in the app's own JVM ({@link InsideJava});
+ * a test may put a real child in its place.
  *
  * <p>Everything protocol-shaped lives on the far side of this pipe and everything policy-shaped on
  * this side. The cost of that split is this class; the benefit is that a crash in the WhatsApp stack
@@ -30,9 +28,10 @@ import java.util.function.Supplier;
  */
 public final class Connector {
 
-    private final Path exe;
-    private final Supplier<List<String>> command;
-    private final Supplier<Map<String, String>> env;
+    /** Opens the number, or starts the child of a test. */
+    public interface Start { Process process() throws IOException; }
+
+    private final Start start;
     private final Consumer<Integer> onExit;
     private final String name;
     /** Where the events go; its numbers are in the number's status. */
@@ -65,15 +64,21 @@ public final class Connector {
     private volatile boolean hookInstalled;
 
     public Connector(ConnectorConfig cfg, Consumer<JsonObject> onEvent, Consumer<Integer> onExit) {
-        this(cfg.exe(), cfg::command, () -> Map.of("WHATSAPPFX_DB_KEY", KeyStore.keyHex()), cfg.accountId(), onEvent, onExit, ConnectorEvents.CAPACITY);
+        this(() -> SharedJava.open(cfg.accountId(), cfg.args(), key()), cfg.accountId(), onEvent, onExit, ConnectorEvents.CAPACITY);
     }
 
-    /** Any child that speaks the protocol: the real connector, or a test's stand-in. {@code exe} may be null. */
-    public Connector(Path exe, Supplier<List<String>> command, Supplier<Map<String, String>> env, String name,
-                     Consumer<JsonObject> onEvent, Consumer<Integer> onExit, int eventCapacity) {
-        this.exe = exe;
-        this.command = command;
-        this.env = env;
+    /** The login's key. No key, no start: without it the connector would find an empty plain store and ask to link again. */
+    private static String key() throws IOException {
+        try {
+            return KeyStore.keyHex();
+        } catch (RuntimeException e) {
+            throw new IOException("session key unavailable: " + e.getMessage(), e);
+        }
+    }
+
+    /** Anything that speaks the protocol: the real connector, or a test's stand-in. */
+    public Connector(Start start, String name, Consumer<JsonObject> onEvent, Consumer<Integer> onExit, int eventCapacity) {
+        this.start = start;
         this.name = name;
         this.onExit = onExit;
         this.events = new ConnectorEvents("wa-events-" + name, onEvent, eventCapacity);
@@ -83,29 +88,7 @@ public final class Connector {
     public synchronized void start() throws IOException {
         if (alive()) return;
         if (stopping) throw new IOException("connector is stopping");
-        if (chatsgate.whatsappfx.wire.Os.MAC && exe != null) prepareForMac(exe);
-        List<String> what;
-        try {
-            what = command.get();
-        } catch (RuntimeException e) {
-            throw new IOException(e.getMessage(), e);
-        }
-        // The session store's key, in this child's environment only. No key, no start: a connector
-        // without it would open an empty plain store and ask to pair again.
-        Map<String, String> given;
-        try {
-            given = env.get();
-        } catch (RuntimeException e) {
-            throw new IOException("session key unavailable: " + e.getMessage(), e);
-        }
-        Process p;
-        if (CobaltConnector.launches(what)) { // all numbers on Java share one process; the key goes with the opening, no other number sees it
-            p = SharedJava.open(what.subList(0, 2), name, what.subList(2, what.size()), given.get("WHATSAPPFX_DB_KEY"));
-        } else {
-            var pb = new ProcessBuilder(what);
-            pb.environment().putAll(given);
-            p = pb.start();
-        }
+        var p = start.process();
         in = new BufferedWriter(new OutputStreamWriter(p.getOutputStream(), StandardCharsets.UTF_8));
         proc = p;
         startedAt = System.currentTimeMillis();
@@ -119,19 +102,6 @@ public final class Connector {
         Thread.ofPlatform().daemon().name("wa-connector-out-" + name).start(() -> lines.readOut(p));
         Thread.ofPlatform().daemon().name("wa-connector-err-" + name).start(() -> lines.readErr(p));
         Thread.ofPlatform().daemon().name("wa-connector-wait-" + name).start(() -> awaitExit(p));
-    }
-
-    /**
-     * A connector that was downloaded or copied in carries the quarantine flag (Gatekeeper refuses to run it: "cannot be opened because the
-     * developer cannot be verified") and may have lost its execute bit. Both are put right, best-effort. Needs a Mac to prove.
-     */
-    private static void prepareForMac(Path exe) {
-        try {
-            exe.toFile().setExecutable(true);
-            new ProcessBuilder("xattr", "-d", "com.apple.quarantine", exe.toString()).redirectErrorStream(true).start().waitFor(5, TimeUnit.SECONDS);
-        } catch (Exception e) {
-            Log.warn("connector not prepared for macOS: " + e.getMessage());
-        }
     }
 
     public boolean alive() {

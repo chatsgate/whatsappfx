@@ -28,7 +28,7 @@ final class Lines implements AutoCloseable {
         Thread.ofVirtual().start(() -> read(process.getErrorStream(), line -> log.append(line).append('\n')));
     }
 
-    /** Every connector on Java in one process, as the app does it and with its own code (SharedJava): for one stand-in at a time. */
+    /** Every connector on Java in this very process, as the app does it and with its own code (SharedJava): for one stand-in at a time. */
     private static final boolean SHARE = Boolean.getBoolean("share");
     private static int numbers;
     private final boolean shared;
@@ -41,12 +41,20 @@ final class Lines implements AutoCloseable {
 
     private static synchronized Process share(List<String> command, Map<String, String> env) throws IOException {
         var main = command.indexOf(MainAtStandIn.class.getName());
-        var launch = new ArrayList<>(command.subList(0, main + 1));
-        env.forEach((name, value) -> launch.add(1, "-D" + name + "=" + value));
+        for (var word : command.subList(1, main)) if (word.startsWith("-D")) System.setProperty(word.substring(2, word.indexOf('=')), word.substring(word.indexOf('=') + 1));
+        env.forEach(System::setProperty);
         try {
-            var open = Class.forName("chatsgate.whatsappfx.core.SharedJava").getDeclaredMethod("open", List.class, String.class, List.class, String.class, boolean.class);
+            var core = "chatsgate.whatsappfx.core.";
+            var kind = Class.forName(core + "InsideJava$Work");
+            var work = Class.forName(core + "InsideJava").getDeclaredField("work");
+            work.setAccessible(true);
+            work.set(null, java.lang.reflect.Proxy.newProxyInstance(kind.getClassLoader(), new Class<?>[]{kind}, (_, _, given) -> {
+                MainAtStandIn.inside((InputStream) given[0], (PrintStream) given[1], (PrintStream) given[2]);
+                return null;
+            }));
+            var open = Class.forName(core + "SharedJava").getDeclaredMethod("open", String.class, List.class, String.class);
             open.setAccessible(true);
-            return (Process) open.invoke(null, launch, "n" + ++numbers, command.subList(main + 1, command.size()), env.get("WHATSAPPFX_DB_KEY"), Boolean.getBoolean("inside"));
+            return (Process) open.invoke(null, "n" + ++numbers, command.subList(main + 1, command.size()), env.get("WHATSAPPFX_DB_KEY"));
         } catch (ReflectiveOperationException error) {
             throw new IOException(error);
         }
