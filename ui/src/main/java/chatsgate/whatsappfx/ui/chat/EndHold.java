@@ -1,7 +1,6 @@
 package chatsgate.whatsappfx.ui.chat;
 
 import javafx.application.Platform;
-import javafx.scene.control.ListView;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.input.ScrollEvent;
@@ -16,12 +15,12 @@ final class EndHold {
     /** Layouts in a row in which the end was not reached before it is left alone. */
     static final int TRIES = 12;
 
-    final ListView<?> view;
+    final RowList<?> view;
     private final Runnable pulse = this::afterLayout;
     private boolean on, look;
     private int tries;
 
-    EndHold(ListView<?> view) {
+    EndHold(RowList<?> view) {
         this.view = view;
         view.sceneProperty().addListener((o, was, now) -> {
             if (was != null) was.removePostLayoutPulseListener(pulse);
@@ -51,14 +50,14 @@ final class EndHold {
     boolean held() { return on; }
 
     private void toEnd() {
-        if (view.getItems().isEmpty()) return;
-        view.scrollTo(view.getItems().size() - 1);
+        if (view.items.isEmpty()) return;
+        view.scrollTo(view.items.size() - 1);
         Platform.requestNextPulse();
     }
 
     private void afterLayout() {
-        if (!on && !look || view.getItems().isEmpty()) return;
-        var end = atEnd();
+        if (!on && !look || view.items.isEmpty()) return;
+        var end = view.atEnd();
         if (look) {
             look = false;
             on = end;
@@ -68,13 +67,5 @@ final class EndHold {
             return;
         }
         if (end) tries = 0;
-    }
-
-    /** The last message is whole above the lower edge; one taller than the view shows from its top. */
-    boolean atEnd() {
-        var f = Flows.flow(view);
-        var c = f == null ? null : f.getLastVisibleCell();
-        if (c == null || c.getIndex() < view.getItems().size() - 1) return false;
-        return c.getLayoutY() + c.getHeight() - f.getHeight() < 2 || c.getHeight() > f.getHeight() && c.getLayoutY() < 2;
     }
 }

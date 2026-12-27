@@ -3,8 +3,6 @@ package chatsgate.whatsappfx.ui.chat;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.control.Label;
-import javafx.scene.control.ListCell;
-import javafx.scene.control.ListView;
 import javafx.scene.layout.*;
 import javafx.scene.shape.SVGPath;
 
@@ -14,7 +12,7 @@ import javafx.scene.shape.SVGPath;
  * ("Edited" before it); a reply carries its quote; reactions hang off the bottom as a pill; a call is one row; a deleted message
  * says so. A day chip over the first message of a day.
  */
-final class MessageCell extends ListCell<Msg> {
+final class MessageCell extends Row<Msg> {
 
     final MessagePane pane;
     // the parts, made with the first message: the list fills its empty space with empty cells, hundreds of them, which show nothing (PRP 002R)
@@ -46,8 +44,6 @@ final class MessageCell extends ListCell<Msg> {
 
     MessageCell(MessagePane pane) {
         this.pane = pane;
-        setPrefWidth(0);
-        setText(null);
     }
 
     private void build() {
@@ -110,15 +106,14 @@ final class MessageCell extends ListCell<Msg> {
     }
 
     @Override
-    protected void updateItem(Msg m, boolean empty) {
-        super.updateItem(m, empty);
+    void show(Msg m) {
         if (root == null) {
-            if (empty || m == null) return;
+            if (m == null) return;
             build();
         }
         pick.clear();
         pick.msg = m;
-        if (empty || m == null) {
+        if (m == null) {
             setGraphic(null);
             return;
         }

@@ -28,18 +28,18 @@ public final class DraftShots {
         ChatShots.settle(h);
         fx(() -> { w(h).pane.compose.set("1\n2\n3\n4\n5\n6"); return null; });
         for (var i = 0; i < 3; i++) ChatShots.settle(h);
-        var last = fx(() -> Flows.lastVisible(w(h).pane.view) + " of " + (w(h).pane.items.size() - 1) + ", cut by " + Math.round(cut(w(h).pane.view)));
-        check(failed, "the newest message is still in view while writing: " + last, fx(() -> Flows.lastVisible(w(h).pane.view) == w(h).pane.items.size() - 1 && cut(w(h).pane.view) < 2));
+        var last = fx(() -> w(h).pane.view.lastVisible() + " of " + (w(h).pane.items.size() - 1) + ", cut by " + Math.round(cut(w(h).pane.view)));
+        check(failed, "the newest message is still in view while writing: " + last, fx(() -> w(h).pane.view.lastVisible() == w(h).pane.items.size() - 1 && cut(w(h).pane.view) < 2));
         // scrolling up near the top brings the page before, and what was on screen stays
         fx(() -> { w(h).pane.end.look(); w(h).pane.view.scrollTo(2); return null; });
         ChatShots.settle(h);
         var before = fx(() -> w(h).pane.items.size());
-        var top = fx(() -> w(h).pane.items.get(Flows.firstVisible(w(h).pane.view)).id());
+        var top = fx(() -> w(h).pane.items.get(w(h).pane.view.firstVisible()).id());
         fx(() -> { w(h).pane.nearTop(); return null; });
         for (var i = 0; i < 40 && fx(() -> w(h).pane.items.size()).equals(before); i++) Thread.sleep(100);
         for (var i = 0; i < 2; i++) ChatShots.settle(h);
         check(failed, "older messages came: " + before + " to " + fx(() -> w(h).pane.items.size()), fx(() -> w(h).pane.items.size()) > before);
-        check(failed, "the message at the top stayed there: " + top + " / " + fx(() -> w(h).pane.items.get(Flows.firstVisible(w(h).pane.view)).id()), top.equals(fx(() -> w(h).pane.items.get(Flows.firstVisible(w(h).pane.view)).id())));
+        check(failed, "the message at the top stayed there: " + top + " / " + fx(() -> w(h).pane.items.get(w(h).pane.view.firstVisible()).id()), top.equals(fx(() -> w(h).pane.items.get(w(h).pane.view.firstVisible()).id())));
         // whatever takes room or makes messages taller, the newest one stays whole in view
         fx(() -> { w(h).pane.compose.clear(); w(h).pane.end.hold(); w(h).pane.showContext("Replying to somebody"); return null; });
         end(h, failed, "a bar came");
@@ -50,11 +50,11 @@ public final class DraftShots {
         // but not for somebody who scrolled up
         fx(() -> { w(h).pane.end.look(); w(h).pane.view.scrollTo(40); return null; });
         ChatShots.settle(h);
-        var reading = fx(() -> Flows.firstVisible(w(h).pane.view));
+        var reading = fx(() -> w(h).pane.view.firstVisible());
         fx(() -> { w(h).pane.showContext(null); return null; });
         for (var i = 0; i < 3; i++) ChatShots.settle(h);
         // the list itself shifts by a part of a row when its height changes
-        check(failed, "somebody reading further up is left there: row " + reading + " then " + fx(() -> Flows.firstVisible(w(h).pane.view)), Math.abs(reading - fx(() -> Flows.firstVisible(w(h).pane.view))) <= 1);
+        check(failed, "somebody reading further up is left there: row " + reading + " then " + fx(() -> w(h).pane.view.firstVisible()), Math.abs(reading - fx(() -> w(h).pane.view.firstVisible())) <= 1);
         fx(() -> { w(h).ai.close(); w(h).stage.setHeight(640); w(h).pane.view.setStyle(""); return null; });
         ChatShots.settle(h);
         joined(h, b, failed);
@@ -86,15 +86,12 @@ public final class DraftShots {
 
     static void end(Hub h, List<String> failed, String when) throws Exception {
         for (var i = 0; i < 4; i++) ChatShots.settle(h);
-        var cut = fx(() -> Flows.lastVisible(w(h).pane.view) == w(h).pane.items.size() - 1 ? cut(w(h).pane.view) : 999.0);
+        var cut = fx(() -> w(h).pane.view.lastVisible() == w(h).pane.items.size() - 1 ? cut(w(h).pane.view) : 999.0);
         check(failed, "the newest message is whole in view when " + when + ": cut by " + Math.round(cut), cut < 2);
     }
 
     /** How much of the last row is under the lower edge. */
-    static double cut(javafx.scene.control.ListView<?> v) {
-        var c = Flows.flow(v).getLastVisibleCell();
-        return c == null ? 999 : c.getLayoutY() + c.getHeight() - Flows.flow(v).getHeight();
-    }
+    static double cut(RowList<?> v) { return v.cut(); }
 
     static void go(Hub h, String jid) throws Exception {
         fx(() -> { w(h).goTo(jid); return null; });

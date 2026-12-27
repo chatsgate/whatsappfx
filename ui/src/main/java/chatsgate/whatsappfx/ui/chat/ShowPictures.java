@@ -147,7 +147,7 @@ final class ShowPictures {
         for (var k = 0; k < members.size(); k++) {
             var m = members.get(k);
             if (m.pic() == null || !p.id().equals(m.pic().id()) || m.pic().file() != null || Objects.equals(m.pic().state(), p.state()) && p.file() == null) continue;
-            var atEnd = Flows.lastVisible(pane.view) >= items.size() - 1;
+            var atEnd = pane.view.lastVisible() >= items.size() - 1;
             members.set(k, m.copy().pic(p));
             items.set(i, row.album().isEmpty() ? members.getFirst() : row.copy().album(members).pic(members.getFirst().pic()));
             if (atEnd) pane.end.hold();

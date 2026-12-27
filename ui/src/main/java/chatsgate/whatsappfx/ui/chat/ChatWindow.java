@@ -119,7 +119,7 @@ public final class ChatWindow {
         ai = new AiPane(this);
         search.setPromptText("Search or start a new chat");
         search.textProperty().addListener((o, was, now) -> list.filter(now));
-        list.view.getSelectionModel().selectedItemProperty().addListener((o, was, now) -> {
+        list.view.selectedItemProperty().addListener((o, was, now) -> {
             if (now == null) return;
             if (now.is(pane.jid)) { pane.same(now); return; } // a live reload re-selects the same chat: not a read
             if (voice.active()) voice.cancel("Voice message deleted: another chat was opened");
@@ -449,7 +449,7 @@ public final class ChatWindow {
         else if ((c == KeyCode.UP || c == KeyCode.DOWN) && search.isFocused()) list.move(c == KeyCode.UP ? -1 : 1);
         else if (c == KeyCode.RIGHT && search.isFocused() && search.getText().isEmpty()) ChatActions.menuOfSelected(this);
         else if (c == KeyCode.LEFT && search.isFocused() && search.getText().isEmpty()) FilterMenu.show(this, frame.root.lookup("#more-filters"));
-        else if (c == KeyCode.PAGE_UP || c == KeyCode.PAGE_DOWN) { pane.end.look(); Flows.page(pane.view, c == KeyCode.PAGE_UP ? -1 : 1); }
+        else if (c == KeyCode.PAGE_UP || c == KeyCode.PAGE_DOWN) { pane.end.look(); pane.view.page(c == KeyCode.PAGE_UP ? -1 : 1); }
         else return;
         e.consume();
     }
