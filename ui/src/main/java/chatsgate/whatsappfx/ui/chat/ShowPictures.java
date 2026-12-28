@@ -214,6 +214,7 @@ final class ShowPictures {
     }
 
     void close() {
+        pane.closed = true;
         if (run != null) run.close();
         Thumbs.release();
     }
