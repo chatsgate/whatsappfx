@@ -27,7 +27,7 @@ class PhotosLeakTest {
         ChatShots.close(hub);
         assertEquals(Map.of(), held.held());
         System.out.println("decoded for 40 thrown past: " + n[0] + ", for 30 turned past: " + n[1]);
-        assertTrue(n[0] <= 25, "decoded while thrown past: " + n[0]);
+        assertTrue(n[0] <= 12, "decoded while thrown past: " + n[0]);
         assertTrue(n[1] <= 5, "decoded while turning: " + n[1]);
     }
 
@@ -38,7 +38,13 @@ class PhotosLeakTest {
         // thrown from the first to the last: those in between are asked for and gone again before their turn
         var from = Thumbs.DECODED.get();
         fx(() -> { w.pane.items.setAll(singles); w.pane.end.look(); w.pane.view.scrollTo(0); return null; });
+        // both decoders wait meanwhile, so the count does not hang on how fast this machine is
+        var go = new CountDownLatch(1);
+        for (var i = 0; i < 2; i++) Thumbs.DECODE.submit(() -> { go.await(); return null; });
+        Thread.sleep(1000);
+        from = Thumbs.DECODED.get();
         fx(() -> { for (var i = 0; i < 40; i++) { w.pane.view.layout(); w.pane.view.pixels(240); } return null; });
+        go.countDown();
         Thread.sleep(3000);
         var thrown = Thumbs.DECODED.get() - from;
         assertNotNull(fx(() -> cells(w).findFirst().orElseThrow().attach.picView.getImage()), "the photos stopped at are drawn");

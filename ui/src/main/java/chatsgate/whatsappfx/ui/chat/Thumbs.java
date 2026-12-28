@@ -26,7 +26,7 @@ final class Thumbs {
     static final long KEEP_BYTES = 24L << 20;
     /** How many were decoded since the start: a test counts them. */
     static final AtomicInteger DECODED = new AtomicInteger();
-    private static final ExecutorService DECODE = Executors.newFixedThreadPool(2, Thread.ofVirtual().name("wa-thumbs-", 0).factory());
+    static final ExecutorService DECODE = Executors.newFixedThreadPool(2, Thread.ofVirtual().name("wa-thumbs-", 0).factory());
     /** FX thread only. */
     static final Kept<Image> KEPT = new Kept<>(KEEP_BYTES, i -> (long) (i.getWidth() * i.getHeight() * 4));
 
