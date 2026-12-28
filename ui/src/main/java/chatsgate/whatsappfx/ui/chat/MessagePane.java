@@ -57,6 +57,8 @@ final class MessagePane {
     final VoiceBar voiceBar = new VoiceBar();
     final javafx.beans.property.BooleanProperty voiceOn = new javafx.beans.property.SimpleBooleanProperty();
     final HBox pill;
+    /** The window is gone: nobody waits for a picture any more. */
+    volatile boolean closed;
     final VBox node;
     String jid;
     /** Every address of the open chat's person ({@link ChatRow#jids}). */

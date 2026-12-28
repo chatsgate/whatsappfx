@@ -3,6 +3,7 @@ package chatsgate.whatsappfx.ui.chat;
 import chatsgate.whatsappfx.core.Log;
 import chatsgate.whatsappfx.ui.open.OpenMenu;
 import chatsgate.whatsappfx.ui.open.Opener;
+import javafx.animation.PauseTransition;
 import javafx.application.Platform;
 import javafx.geometry.Pos;
 import javafx.geometry.Side;
@@ -16,6 +17,7 @@ import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.layout.*;
 import javafx.stage.Stage;
+import javafx.util.Duration;
 
 import module java.base;
 
@@ -36,6 +38,13 @@ final class PhotoViewer {
     final Button withButton = button("Open with…  (W)", this::openWith);
     List<Msg> photos = List.of();
     int at;
+    /** One photo is decoded at a time: a held arrow key passed over many, all decoded at once, and filled the memory (PRP 002R). */
+    private static final Object ONE = new Object();
+    /** Counts the photos turned to; what was begun for an earlier one stops. */
+    private volatile int turn;
+    private long turned;
+    private double wide, high;
+    private final PauseTransition resized = new PauseTransition(Duration.millis(300));
     /** The file of the photo shown; null while it is on its way. */
     Path file;
 
@@ -63,7 +72,15 @@ final class PhotoViewer {
         scene.addEventFilter(KeyEvent.KEY_PRESSED, this::key);
         stage.setScene(scene);
         stage.initOwner(w.stage);
-        stage.setOnHidden(e -> { if (open == this) open = null; });
+        resized.setOnFinished(e -> larger());
+        stand.widthProperty().addListener(o -> resized.playFromStart());
+        stand.heightProperty().addListener(o -> resized.playFromStart());
+        stage.setOnHidden(e -> {
+            if (open == this) open = null;
+            turn++;
+            resized.stop();
+            view.setImage(null);
+        });
     }
 
     static void show(ChatWindow w, Msg clicked) {
@@ -117,6 +134,7 @@ final class PhotoViewer {
         var m = photos.get(at);
         var p = m.pic();
         file = null;
+        turn++; // a photo still on its way is not to appear over a video
         where.setText((at + 1) + " of " + photos.size());
         stage.setTitle((m.fromMe() ? "You" : m.who() == null ? "Photo" : m.who()) + "  ·  " + Times.day(m.ts()) + " " + Times.clock(m.ts()));
         view.setImage(p.thumb64() == null ? null : new Image(new ByteArrayInputStream(Base64.getDecoder().decode(p.thumb64()))));
@@ -125,19 +143,51 @@ final class PhotoViewer {
         caption.setManaged(caption.isVisible());
         if (!p.still()) { say("Video: O plays it"); return; }
         say(p.file() == null ? "Downloading…" : "");
+        load();
+    }
+
+    /** The window grew: the photo once more, sharp at the new size. */
+    private void larger() {
+        if (file != null && (width() > wide * 1.15 || height() > high * 1.15)) load();
+    }
+
+    private double width() { return Math.min(2400, Math.max(stand.getWidth(), 860) * scale()); }
+
+    private double height() { return Math.min(2400, Math.max(stand.getHeight(), 560) * scale()); }
+
+    private double scale() { return Math.clamp(stage.getOutputScaleX(), 1, 3); }
+
+    /** The photo as large as it is drawn. Turning fast, only the one stopped at is fetched and decoded. */
+    private void load() {
+        var m = photos.get(at);
+        var p = m.pic();
+        var mine = ++turn;
+        var now = System.nanoTime();
+        var fast = now - turned < 300_000_000L;
+        turned = now;
+        wide = width();
+        high = height();
+        int pw = (int) Math.ceil(wide), ph = (int) Math.ceil(high);
         Thread.ofVirtual().name("photo-view").start(() -> {
             try {
+                if (fast) Thread.sleep(120);
+                if (mine != turn) return;
                 var f = w.pane.show.source.fetch(p);
-                var img = Thumbs.decode(f, 2400, 2400);
+                Image img;
+                synchronized (ONE) {
+                    if (mine != turn) return;
+                    img = Thumbs.decode(f, pw, ph);
+                }
                 Platform.runLater(() -> {
-                    if (photos.get(at) != m) return;
+                    if (mine != turn) return;
                     file = f;
                     if (img != null) view.setImage(img);
+                    larger(); // it may have grown while the photo was on its way
                     say(img != null ? "" : "This picture cannot be drawn here: O opens it in its app");
                 });
             } catch (Exception e) {
                 Log.warn("photo not shown: " + e.getMessage());
-                Platform.runLater(() -> { if (photos.get(at) == m) say(e instanceof PicGone ? "No longer on WhatsApp" : "Could not be downloaded: " + e.getMessage()); });
+                Platform.runLater(() -> { if (mine == turn) say(e instanceof PicGone ? "No longer on WhatsApp" : "Could not be downloaded: " + e.getMessage()); });
             }
         });
     }

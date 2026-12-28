@@ -2,6 +2,7 @@ package chatsgate.whatsappfx.ui.chat;
 
 import chatsgate.whatsappfx.core.Log;
 import com.twelvemonkeys.imageio.plugins.webp.WebPImageReaderSpi;
+import chatsgate.whatsappfx.daemon.memory.FreeMemory;
 import javafx.application.Platform;
 import javafx.scene.image.Image;
 import javafx.scene.image.PixelFormat;
@@ -21,21 +22,38 @@ import module java.base;
  */
 final class Thumbs {
 
-    static final int KEEP = 32;
+    /** Decoded pictures kept, all windows together: some 40 of a bubble's size. */
+    static final long KEEP_BYTES = 24L << 20;
+    /** How many were decoded since the start: a test counts them. */
+    static final AtomicInteger DECODED = new AtomicInteger();
     private static final ExecutorService DECODE = Executors.newFixedThreadPool(2, Thread.ofVirtual().name("wa-thumbs-", 0).factory());
-    /** FX thread only; oldest first. */
-    private static final LinkedHashMap<String, Image> KEPT = new LinkedHashMap<>();
+    /** FX thread only. */
+    static final Kept<Image> KEPT = new Kept<>(KEEP_BYTES, i -> (long) (i.getWidth() * i.getHeight() * 4));
+
+    static { FreeMemory.CACHES.add(Thumbs::releaseNow); }
+
+    /** For the clean-up, on its own thread: the pictures are gone when it returns, so the collection after it finds them. */
+    private static void releaseNow() {
+        if (Platform.isFxApplicationThread()) { release(); return; }
+        var done = new CountDownLatch(1);
+        Platform.runLater(() -> { release(); done.countDown(); });
+        try { done.await(500, TimeUnit.MILLISECONDS); } catch (InterruptedException e) { Thread.currentThread().interrupt(); }
+    }
 
     private Thumbs() {}
 
-    /** {@code then} gets the picture on the FX thread, at once when it is kept, else when decoded; never when it cannot be read. FX thread. */
-    static void load(String file, int w, int h, Consumer<Image> then) {
+    /**
+     * {@code then} gets the picture on the FX thread, at once when it is kept, else when decoded; never when it cannot be read, or when
+     * {@code wanted} (asked on another thread, just before the work) says that nobody looks any more. FX thread.
+     */
+    static void load(String file, int w, int h, BooleanSupplier wanted, Consumer<Image> then) {
         var key = file + "@" + w + "x" + h;
-        var have = KEPT.remove(key);
-        if (have != null) { KEPT.put(key, have); then.accept(have); return; }
+        var have = KEPT.get(key);
+        if (have != null) { then.accept(have); return; }
         DECODE.submit(() -> {
+            if (!wanted.getAsBoolean()) return;
             var img = decode(Path.of(file), w, h);
-            if (img != null) Platform.runLater(() -> { keep(key, img); then.accept(img); });
+            if (img != null) Platform.runLater(() -> { KEPT.put(key, img); then.accept(img); });
         });
     }
 
@@ -44,13 +62,9 @@ final class Thumbs {
         KEPT.clear();
     }
 
-    private static void keep(String key, Image img) {
-        KEPT.put(key, img);
-        while (KEPT.size() > KEEP) KEPT.remove(KEPT.keySet().iterator().next());
-    }
-
     /** The picture fitted inside w x h (ratio kept), or null when the file cannot be read. Any thread. */
     static Image decode(Path f, int w, int h) {
+        DECODED.incrementAndGet();
         try {
             if (webp(f)) return webp(f, w, h);
             var img = new Image(f.toUri().toString(), w, h, true, true, false);
