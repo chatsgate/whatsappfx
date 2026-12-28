@@ -67,6 +67,7 @@ final class Thumbs {
         DECODED.incrementAndGet();
         try {
             if (webp(f)) return webp(f, w, h);
+            if (Heavy.is(f, w, h)) return fx(Heavy.still(f, w, h), w, h);
             var img = new Image(f.toUri().toString(), w, h, true, true, false);
             return img.isError() || img.getWidth() <= 0 ? null : img;
         } catch (Exception | LinkageError e) {
@@ -93,6 +94,11 @@ final class Thumbs {
         } finally {
             reader.dispose();
         }
+        return fx(src, w, h);
+    }
+
+    /** Fitted inside w x h, never larger than it is. */
+    private static Image fx(BufferedImage src, int w, int h) {
         var scale = Math.min(1.0, Math.min(w / (double) src.getWidth(), h / (double) src.getHeight()));
         var tw = Math.max(1, (int) Math.round(src.getWidth() * scale));
         var th = Math.max(1, (int) Math.round(src.getHeight() * scale));
