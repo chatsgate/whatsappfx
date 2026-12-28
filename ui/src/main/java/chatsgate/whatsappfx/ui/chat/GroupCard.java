@@ -59,7 +59,7 @@ final class GroupCard {
         window = w;
         this.jid = jid;
         groupName = shownName == null || shownName.isBlank() ? "Group" : shownName;
-        var avatar = new Avatar(96, w.data.pictures);
+        var avatar = new Avatar(140, w.data.pictures);
         avatar.set(groupName, jid, true);
         title.setText(groupName);
         title.getStyleClass().add("info-title");
