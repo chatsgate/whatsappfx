@@ -29,20 +29,22 @@ final class AiSection {
         var unsafe = AiKeys.unsafe();
         var has = AiKeys.has(p);
         if (unsafe != null) rows.add(row("Not possible on this system", unsafe, null, true));
-        else rows.add(row(has ? "On" : "Off until you enter a key", "In a chat, the button with the stars at the top (or its menu, AI reply) opens a pane where a draft is written for you. "
-                + "You read it, change it and press Send; nothing is ever sent by itself.", null, false));
-        rows.add(clickable(row("Provider: " + p.label, "Who writes the drafts. Each keeps its own key and model.", null, false), () -> provider(w)));
+        else rows.add(row(has ? "On" : "Off until you enter a key", "A draft is written for you; nothing is sent by itself",
+                "In a chat, the button with the stars at the top (or its menu, AI reply) opens a pane where a draft is written. You read it, change it and press Send.", null, false));
+        rows.add(clickable(row("Provider: " + p.label, "Who writes the drafts", "Each provider keeps its own key and model.", null, false), () -> provider(w)));
         if (p == AiProvider.OTHER) {
             var bad = AiTarget.addressProblem(c.aiAddress());
             rows.add(clickable(row("Address", (c.aiAddress().isBlank() ? "" : c.aiAddress() + ". ") + (bad == null ? "Any service with the same chat call as OpenAI's." : bad), null, bad != null), () -> address(w)));
             acts.add(new SettingsWindow.Act(KeyCode.F9, "Address", () -> address(w)));
         }
         rows.add(clickable(row("Model", t.model().isBlank() ? "None yet: enter the name your service gives it" : t.model() + (t.model().equals(p.model) ? " (the usual one)" : ""), null, t.model().isBlank()), () -> model(w)));
-        if (unsafe == null) rows.add(clickable(row("Key", has ? "Entered. It is kept protected by " + (chatsgate.whatsappfx.wire.Os.MAC ? "the Mac's Keychain" : "Windows for your user account") + " and is not shown again. A new one replaces it."
-                : "None yet." + (p.keysAt.isEmpty() ? "" : " You make one at " + p.keysAt + "; " + p.label + " may charge you for its use."), null, !has), () -> key(w)));
-        if (has) rows.add(clickable(row("Test", TESTED.getOrDefault(p, "One very small request, to see whether the key and the model work. No message goes with it."), null, false), () -> test(w)));
-        rows.add(clickable(row("Keep to this in every draft", c.aiInstruction().isBlank() ? "Nothing yet. For instance: Keep it short, answer in the language of the message." : c.aiInstruction(), null, false), () -> instruction(w)));
-        rows.add(row("What goes out", "Only when you ask for a draft: the last text messages of that one chat (now " + c.aiMessages() + ", changed in the pane), what you write in the pane, and the line above. "
+        if (unsafe == null) rows.add(clickable(row("Key", has ? "Entered" : "None yet." + (p.keysAt.isEmpty() ? "" : " Make one at " + p.keysAt),
+                has ? "It is kept protected by " + (chatsgate.whatsappfx.wire.Os.MAC ? "the Mac's Keychain" : "Windows for your user account") + " and is not shown again. A new one replaces it."
+                        : p.label + " may charge you for the key's use.", null, !has), () -> key(w)));
+        if (has) rows.add(clickable(row("Test", TESTED.getOrDefault(p, "One very small request; no message goes with it"), "To see whether the key and the model work.", null, false), () -> test(w)));
+        rows.add(clickable(row("Keep to this in every draft", c.aiInstruction().isBlank() ? "Nothing yet" : c.aiInstruction(), "For instance: Keep it short, answer in the language of the message.", null, false), () -> instruction(w)));
+        rows.add(row("What goes out", "Only when you ask: that chat's last " + c.aiMessages() + " messages and your note",
+                "The last text messages of that one chat (their number is changed in the pane), what you write in the pane, and the line above. "
                 + "People are called Me and Them, or Person 1, Person 2; photos, files, other chats and phone numbers stay here. Before the first time you are asked.", null, false));
         acts.add(new SettingsWindow.Act(KeyCode.F2, "Provider", () -> provider(w)));
         acts.add(new SettingsWindow.Act(KeyCode.F3, "Model", () -> model(w)));

@@ -26,19 +26,19 @@ final class NumberSection {
         var hub = w.hub;
         rows.add(SettingsWindow.clickable(SettingsWindow.row("Name", hub.title(), null, false), () -> rename(w)));
         var same = hub.accounts.duplicateOf(hub);
-        if (same != null) rows.add(SettingsWindow.row("Same phone number as " + same.title(), "Both windows are linked to +" + hub.ownUser() + ". That is only sensible for a test: on the command line the two can only be told apart with --account " + hub.account + " or --account " + same.account + ". Unlink one of them (the phone's Linked devices) and remove it here when the test is done.", null, true));
-        rows.add(SettingsWindow.row("Colour", Palette.nameOf(hub.colour()) + ". Its window, its notices and its taskbar icon wear it; no other number can wear the same.", swatches(w), false));
+        if (same != null) rows.add(SettingsWindow.row("Same phone number as " + same.title(), "Both windows are linked to +" + hub.ownUser(), "That is only sensible for a test: on the command line the two can only be told apart with --account " + hub.account + " or --account " + same.account + ". Unlink one of them (the phone's Linked devices) and remove it here when the test is done.", null, true));
+        rows.add(SettingsWindow.row("Colour", Palette.nameOf(hub.colour()), "Its window, its notices and its taskbar icon wear it; no other number can wear the same.", swatches(w), false));
         acts.add(new SettingsWindow.Act(KeyCode.F2, "Rename", () -> rename(w)));
-        rows.add(SettingsWindow.clickable(SettingsWindow.row("Short name", hub.shortName() + ". What 'whatsappcli --account' calls this number (so does its phone number).", null, false), () -> shortName(w)));
+        rows.add(SettingsWindow.clickable(SettingsWindow.row("Short name", hub.shortName(), "What 'whatsappcli --account' calls this number (so does its phone number).", null, false), () -> shortName(w)));
         acts.add(new SettingsWindow.Act(KeyCode.F5, "Short name", () -> shortName(w)));
         acts.add(new SettingsWindow.Act(KeyCode.F3, "Colour", () -> colours(w).show(w.stage, w.stage.getX() + 340, w.stage.getY() + 230)));
         var others = hub.accounts.all().stream().filter(h -> h != hub).toList();
         for (var h : others) rows.add(SettingsWindow.row(h.title(), Palette.nameOf(h.colour()) + "  ·  " + state(h), Look.swatch(h.colour(), 16), false));
         acts.add(new SettingsWindow.Act(KeyCode.F4, "Add another number", () -> add(w)));
-        rows.add(SettingsWindow.clickable(SettingsWindow.row("Add another number", "Another phone number gets its own window, name and colour, and is linked from that phone (Link a device).", null, false), () -> add(w)));
+        rows.add(SettingsWindow.clickable(SettingsWindow.row("Add another number", "Its own window, name and colour", "Another phone number is linked from that phone (Link a device).", null, false), () -> add(w)));
         if (others.isEmpty()) return;
         acts.add(new SettingsWindow.Act(KeyCode.F10, "Remove this number", () -> remove(w)));
-        rows.add(SettingsWindow.clickable(SettingsWindow.row("Remove this number", "Takes it off the list and stops it. Its messages and files stay on disk; it can be added back with the same key.", null, false), () -> remove(w)));
+        rows.add(SettingsWindow.clickable(SettingsWindow.row("Remove this number", "Its messages and files stay on disk", "Takes it off the list and stops it. It can be added back with the same key.", null, false), () -> remove(w)));
     }
 
     static String state(Hub h) {

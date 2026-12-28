@@ -44,25 +44,16 @@
 .head-status { -fx-text-fill: -c-dim; -fx-font-size: $t-small; }
 
 /* ---- pills ---- */
-.pill { -fx-background-radius: $r-full; -fx-border-radius: $r-full; -fx-border-width: 1; -fx-padding: 3 10 3 10; -fx-cursor: hand; }
-.pill-text { -fx-font-size: $t-small; }
-.pill-rec { -fx-background-color: -wa-no; -fx-border-color: rgba(234,0,56,0.44); }
-.pill-rec .pill-text { -fx-text-fill: -wa-no-text; }
+.pill { -fx-cursor: hand; }
+.pill-text { -fx-font-size: $t-small; -fx-text-fill: -c-dim; }
 .pill-rec .pill-dot { -fx-fill: #ff4d6d; }
-.pill-loc { -fx-background-color: -wa-loc; -fx-border-color: rgba(227,179,65,0.44); }
-.pill-loc .pill-text { -fx-text-fill: -wa-loc-text; }
 .pill-loc .pill-dot { -fx-fill: #e3b341; }
-.pill-off { -fx-background-color: -c-panel; -fx-border-color: -c-panel-line; }
-.pill-off .pill-text { -fx-text-fill: -c-dim; }
 .pill-off .pill-dot { -fx-fill: -c-dim; }
-.pill-start { -fx-background-color: rgba(83,189,235,0.12); -fx-border-color: rgba(83,189,235,0.45); }
-.pill-start .pill-text { -fx-text-fill: -c-info-ink; }
 .pill-start .pill-dot { -fx-fill: -c-info; }
-.pill-saved { -fx-background-color: -wa-ok; -fx-border-color: rgba(33,192,99,0.40); }
-.pill-saved .pill-text { -fx-text-fill: -wa-ok-text; }
-.pill-aud { -fx-background-color: -c-panel; -fx-border-color: -c-panel-line; -fx-cursor: default; }
-.pill-aud .pill-text { -fx-text-fill: -c-ink-3; }
+.pill-saved .pill-dot { -fx-fill: -wa-accent; }
+.pill-aud { -fx-cursor: default; }
 .pill-aud .pill-dot { -fx-fill: #ff6b81; }
+.pill.recording .pill-dot { -fx-fill: #ff6b81; }
 
 /* ---- strips under the header ---- */
 .banner { -fx-background-color: -wa-warn; -fx-padding: 8 12 8 12; -fx-border-color: transparent transparent rgba(227,179,65,0.35) transparent; -fx-border-width: 0 0 1 0; }

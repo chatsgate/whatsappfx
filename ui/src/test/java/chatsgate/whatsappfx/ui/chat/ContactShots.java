@@ -47,5 +47,21 @@ public final class ContactShots {
         return fx(() -> card.notes.getText());
     }
 
+    /** The group card with made-up members, as WhatsApp's answer would fill it. */
+    public static Image group(Hub h) throws Exception {
+        var card = fx(() -> { var c = new GroupCard(ChatWindow.current(h), "15550100077-1@g.us", "Weekend trip"); c.stage.show(); return c; });
+        for (var i = 0; i < 60 && !fx(() -> card.note.getText()).contains("could not be asked"); i++) Thread.sleep(100);
+        fx(() -> {
+            card.fill(com.google.gson.JsonParser.parseString("{\"name\":\"Weekend trip\",\"topic\":\"Plans for the hills. Bring a torch.\",\"iAmAdmin\":true,\"members\":["
+                    + "{\"jid\":\"a\",\"phone\":\"15550100001\",\"name\":\"Asha\",\"admin\":true},{\"jid\":\"b\",\"phone\":\"15550100032\",\"name\":\"Ben\"},"
+                    + "{\"jid\":\"c\",\"phone\":\"15550100044\",\"me\":true}]}").getAsJsonObject());
+            return null;
+        });
+        Thread.sleep(200);
+        var shot = fx(() -> { var r = card.stage.getScene().getRoot(); r.applyCss(); r.layout(); return card.stage.getScene().snapshot(null); });
+        fx(() -> { card.stage.close(); return null; });
+        return shot;
+    }
+
     public static void close() throws Exception { fx(() -> { card.stage.close(); return null; }); }
 }

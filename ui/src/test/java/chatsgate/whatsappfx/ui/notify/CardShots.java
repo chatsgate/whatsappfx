@@ -32,7 +32,7 @@ public final class CardShots {
         stack.getChildren().add(m.node);
         var scene = new Scene(stack);
         scene.setFill(Color.web(Theme.role(Palette.COLOURS.getFirst(), "cardStack")));
-        scene.getStylesheets().add(Cards.class.getResource("cards.css").toExternalForm());
+        scene.getStylesheets().addAll(chatsgate.whatsappfx.ui.theme.Scale.sheets("notify/cards.css"));
         stack.applyCss();
         stack.layout();
         var img = scene.snapshot(null);
@@ -58,7 +58,7 @@ public final class CardShots {
         stack.getChildren().addAll(c.node, m.node, w.node);
         var scene = new Scene(stack);
         scene.setFill(Color.web(Theme.role(Palette.COLOURS.getFirst(), "cardStack")));
-        scene.getStylesheets().add(Cards.class.getResource("cards.css").toExternalForm());
+        scene.getStylesheets().addAll(chatsgate.whatsappfx.ui.theme.Scale.sheets("notify/cards.css"));
         stack.applyCss();
         stack.layout();
         var img = scene.snapshot(null);

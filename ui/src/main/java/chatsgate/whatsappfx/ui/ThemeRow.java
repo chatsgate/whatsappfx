@@ -24,7 +24,7 @@ final class ThemeRow {
         trailing.setAlignment(Pos.CENTER_RIGHT);
         trailing.setFillHeight(false);
         trailing.setMinWidth(Region.USE_PREF_SIZE);
-        rows.add(SettingsWindow.row("Theme", "Dark or light, for every window and every number. It changes at once.", trailing, false));
+        rows.add(SettingsWindow.row("Theme", "Dark or light, for every window", "For every window and every number. It changes at once.", trailing, false));
         acts.add(new SettingsWindow.Act(KeyCode.F6, "Dark / Light", () -> { Theme.toggle(); w.say("Theme: " + Theme.label() + "."); w.refresh(); }));
     }
 

@@ -30,9 +30,9 @@ class SoundSectionTest {
         c.quietTest(0);
         fx(() -> { SettingsWindow.show(hub); SettingsWindow.window(hub).choose(SettingsWindow.Section.SOUND); return null; });
         var text = text(hub);
-        assertTrue(text.contains("Microphone (Example USB), for calls and voice messages"), text);
-        assertTrue(text.contains("System default, for calls"), text);
-        assertTrue(text.contains("Desk speaker (Example), not connected now: the system default is used"), text);
+        assertTrue(text.contains("Microphone (Example USB)"), text);
+        assertTrue(text.contains("System default"), text);
+        assertTrue(text.contains("Desk speaker (Example), not connected: the system default is used"), text);
         shot(hub, "sound-light");
         press(hub, KeyCode.F6);
         assertTrue(c.quietTest() && Config.load().quietTest(), "on, and kept across a restart");

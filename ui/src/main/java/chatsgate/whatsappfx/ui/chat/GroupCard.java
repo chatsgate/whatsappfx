@@ -23,7 +23,7 @@ import javafx.stage.Stage;
 import module java.base;
 
 /**
- * One group's info: its name, its members (name, number, admin) and, for an admin of the group, adding a person by number and
+ * One group's info, in the contact card's shape: its picture (a click or F8 opens it in full size), its name, its members (name, number, admin) and, for an admin of the group, adding a person by number and
  * removing a member. WhatsApp decides who may: a number that is not an admin sees the members and nothing else. Adding or
  * removing is seen by everybody in the group, so a removal asks first. Esc closes; Delete removes the chosen member;
  * Enter in the number box adds that number; F6 goes to the number box.
@@ -49,23 +49,25 @@ final class GroupCard {
     final HBox adminRow = new HBox(8, number, add, remove);
     boolean iAmAdmin;
     String groupName;
+    final CardPicture picture;
 
     /** FX thread. {@code jid} is the group (ends in @g.us). */
     static void show(ChatWindow w, String jid, String name) {
         new GroupCard(w, jid, name).stage.show();
     }
 
-    private GroupCard(ChatWindow w, String jid, String shownName) {
+    GroupCard(ChatWindow w, String jid, String shownName) {
         window = w;
         this.jid = jid;
         groupName = shownName == null || shownName.isBlank() ? "Group" : shownName;
-        var avatar = new Avatar(140, w.data.pictures);
+        var avatar = new Avatar(160, w.data.pictures);
         avatar.set(groupName, jid, true);
         title.setText(groupName);
         title.getStyleClass().add("info-title");
         title.setWrapText(true);
         sub.getStyleClass().add("info-dim");
         topic.setWrapText(true);
+        topic.setTextAlignment(javafx.scene.text.TextAlignment.CENTER);
         note.setWrapText(true);
         members.setPlaceholder(new Label("No members shown yet."));
         members.setPrefHeight(260);
@@ -84,10 +86,13 @@ final class GroupCard {
         number.setOnAction(e -> addNumber());
         adminRow.setVisible(false);
         adminRow.managedProperty().bind(adminRow.visibleProperty());
-        var close = new Button(Keys.label("Close", "Esc"));
-        close.setFocusTraversable(false);
-        close.setOnAction(e -> stage.close());
-        var root = new VBox(10, avatar, title, sub, topic, members, adminRow, note, close);
+        var head = new VBox(6, avatar, title, sub);
+        head.setAlignment(Pos.TOP_CENTER);
+        var list = new VBox(members);
+        list.getStyleClass().add("info-rows");
+        VBox.setVgrow(members, Priority.ALWAYS);
+        VBox.setVgrow(list, Priority.ALWAYS);
+        var root = new VBox(16, head, topic, list, adminRow, note);
         root.setAlignment(Pos.TOP_CENTER);
         root.setPadding(new Insets(20));
         root.getStyleClass().add("win-body");
@@ -100,11 +105,13 @@ final class GroupCard {
         Look.dress(w.hub, stage, framed, () -> "Group info", true);
         stage.setOnHidden(e -> stage.setScene(null));
         ask(null);
+        picture = new CardPicture(w, jid, avatar, note, "No picture to open: this group shows none, or WhatsApp could not be asked.");
     }
 
     private void key(KeyEvent e) {
         if (e.getCode() == KeyCode.ESCAPE) stage.close();
         else if (e.getCode() == KeyCode.F6 && iAmAdmin) number.requestFocus();
+        else if (e.getCode() == KeyCode.F8) picture.open();
         else if (e.getCode() == KeyCode.DELETE && !number.isFocused() && iAmAdmin) removeChosen();
         else return;
         e.consume();
@@ -133,7 +140,7 @@ final class GroupCard {
         });
     }
 
-    private void fill(JsonObject info) {
+    void fill(JsonObject info) {
         var name = Json.str(info, "name");
         if (name != null && !name.isBlank()) { groupName = name; title.setText(name); }
         var text = Json.str(info, "topic");

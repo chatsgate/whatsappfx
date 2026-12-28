@@ -22,7 +22,7 @@
     -fx-font-size: $t-label; -fx-padding: 0 14 0 42; -fx-background-radius: $r-full; -fx-pref-height: 38; -fx-min-height: 38;
 }
 .search-box:focused { -fx-border-color: -wa-accent; -fx-border-radius: $r-full; -fx-border-width: 0 0 2 0; }
-.filter-chip { -fx-background-color: -wa-frame-chip; -fx-text-fill: -wa-frame-muted; -fx-background-radius: $r-full; -fx-padding: 4 12 4 12; -fx-font-size: $t-label; -fx-cursor: hand; }
+.filter-chip { -fx-background-color: -wa-frame-chip; -fx-text-fill: -wa-frame-muted; -fx-background-radius: $r-full; -fx-padding: 4 10 4 10; -fx-font-size: $t-label; -fx-cursor: hand; }
 .filter-chip:hover { -fx-background-color: -wa-frame-hover; }
 .filter-chip.on { -fx-background-color: -wa-chip-on; -fx-text-fill: -wa-chip-on-text; -fx-font-weight: bold; }
 .new-chat-button {
@@ -280,4 +280,5 @@
 .round-action { -fx-background-color: -wa-chip; -fx-background-radius: $r-full; }
 .round-action:hover { -fx-background-color: -wa-chip, -wa-hover; }
 .info-rows { -fx-padding: 12 0 12 0; -fx-border-color: -wa-line transparent -wa-line transparent; -fx-border-width: 1 0 1 0; }
+.info-rows .list-view { -fx-background-color: transparent; }
 .ai-what { -fx-text-fill: -wa-link; -fx-font-size: $t-small; -fx-padding: 2 0 2 0; }

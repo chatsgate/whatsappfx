@@ -37,8 +37,7 @@ final class ContactCard {
     final Label note = new Label("Asking WhatsApp …");
     final Label title = new Label(), number = new Label();
     final Avatar avatar;
-    /** The full-size picture on disk, once fetched. */
-    java.nio.file.Path picture;
+    final CardPicture picture;
     final TextField newName = new TextField();
     final HBox naming = new HBox(8, newName, button("Save on the phone", "Enter", this::save), button("Cancel", "Esc", this::stopNaming));
     final Button save = button("", "F5", this::startNaming);
@@ -65,9 +64,6 @@ final class ContactCard {
         name = known != null ? known : phone != null ? "+" + phone : "Unknown person";
         avatar = new Avatar(160, w.data.pictures);
         avatar.set(name, jid, false);
-        avatar.getStyleClass().add("info-picture");
-        avatar.setOnMouseClicked(e -> openPicture());
-        Tips.on(avatar, "Open the picture in its full size", "F8");
         number.getStyleClass().add("info-dim");
         number.setText(phone != null ? "+" + phone : "");
         title.setText(name);
@@ -120,7 +116,7 @@ final class ContactCard {
             stage.setScene(null);
         });
         ask();
-        fetchPicture(false);
+        picture = new CardPicture(w, jid, avatar, note, "No picture to open: this person shows none, or WhatsApp could not be asked.");
     }
 
     /** A round action with its word under it, as WhatsApp's own contact card has them. */
@@ -144,35 +140,6 @@ final class ContactCard {
         window.placeCall();
     }
 
-    /**
-     * The picture as large as WhatsApp keeps it: fetched once when the card opens to show it sharp, and on a click opened in the
-     * program the system uses for pictures. With no larger one, the small one that is on disk is opened.
-     */
-    private void fetchPicture(boolean open) {
-        window.data.io.submit(() -> {
-            var path = "";
-            try {
-                var reply = window.hub.connector.call("profile.picture", Map.of("jid", jid, "full", true), 60);
-                if (reply.get("ok").getAsBoolean() && reply.getAsJsonObject("result").has("path")) path = reply.getAsJsonObject("result").get("path").getAsString();
-            } catch (Exception e) {
-                Log.warn("full picture not read: " + e.getMessage());
-            }
-            var file = path.isEmpty() ? null : java.nio.file.Path.of(path);
-            var img = file == null || !java.nio.file.Files.isRegularFile(file) ? null : new javafx.scene.image.Image(file.toUri().toString(), 480, 480, true, true, false);
-            Platform.runLater(() -> {
-                if (img != null && !img.isError()) { picture = file; avatar.sharper(img); }
-                if (!open) return;
-                if (picture != null) chatsgate.whatsappfx.ui.open.Opener.open(window.hub.config, picture, t -> Platform.runLater(() -> note.setText(t)));
-                else note.setText("No picture to open: this person shows none, or WhatsApp could not be asked.");
-            });
-        });
-    }
-
-    private void openPicture() {
-        if (picture != null) chatsgate.whatsappfx.ui.open.Opener.open(window.hub.config, picture, t -> Platform.runLater(() -> note.setText(t)));
-        else fetchPicture(true);
-    }
-
     private static Button button(String text, String key, Runnable run) {
         var b = new Button(Keys.label(text, key));
         b.setTooltip(Tips.of(Keys.tip(text, key)));
@@ -191,7 +158,7 @@ final class ContactCard {
         else if (e.getCode() == KeyCode.F5) startNaming();
         else if (e.getCode() == KeyCode.F6) notes.requestFocus();
         else if (e.getCode() == KeyCode.F7 && !"off".equals(window.hub.config.callsMode()) && !window.hub.archive()) call();
-        else if (e.getCode() == KeyCode.F8) openPicture();
+        else if (e.getCode() == KeyCode.F8) picture.open();
         else return;
         e.consume();
     }

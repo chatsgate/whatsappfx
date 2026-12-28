@@ -226,8 +226,8 @@ public final class CallWindow {
         for (var p : new Pill[]{header.transcribing, layout.transcribing})
             p.set(indicator.text(setup.who, narrow), indicator.style, indicator.dot, indicator.dot && phase.live());
         var audio = setup.audio.recording() && phase == CallPhase.ACTIVE;
-        header.audio(audio, narrow);
-        layout.audio.set(audio ? "Audio recorded" : "", "pill-aud", true, false);
+        CallHeader.audio(header.transcribing, header.audio, audio, narrow);
+        CallHeader.audio(layout.transcribing, layout.audio, audio, false);
         banner.show(on && phase == CallPhase.ACTIVE, on ? feed.engine() : LiveEngine.CLOUD, on ? feed.trouble() : null, on && feed.enhancing(), setup.audio.recording());
         emptyState(phase, on);
         arrange();

@@ -46,7 +46,7 @@ public final class LinkWindow {
     final Label code = codeLabel();
     /** Why this number cannot connect, over the card; hidden while nothing is wrong. */
     final Label trouble = label("", "trouble");
-    final Button getCode = new Button("Get code   Enter");
+    final Button getCode = new Button();
     boolean byPhone;
     String shownQr, shownCode;
     long qrAskedAt, codeAskedAt;
@@ -78,7 +78,7 @@ public final class LinkWindow {
         phone.setPromptText("Phone number, with country code");
         phone.setPrefWidth(340);
         phone.setMinWidth(340);
-        getCode.getStyleClass().add("go-button");
+        getCode.getStyleClass().addAll("primary", "go-button");
         getCode.setFocusTraversable(false);
         getCode.setOnAction(e -> getCode());
         phone.setOnAction(e -> getCode());
@@ -123,8 +123,8 @@ public final class LinkWindow {
         scene.getStylesheets().setAll(chatsgate.whatsappfx.ui.theme.Scale.sheets("link/link.css"));
         keys.on(scene, stage);
         stage.setScene(scene);
-        Look.dress(hub, stage, framed, () -> "Link " + hub.title() + " to WhatsApp", false,
-                () -> { logo.setImage(AccountBrand.of(hub).icon()); brandName.setText(hub.accounts.count() > 1 ? "WhatsappFx  ·  " + hub.title() : "WhatsappFx"); root.setStyle("-link-accent: " + Look.hex(javafx.scene.paint.Color.web(hub.colour())) + "; -link-ink: " + Look.hex(javafx.scene.paint.Color.web(hub.colour()).deriveColor(0, 1, 0.75, 1)) + ";"); });
+        Look.dress(hub, stage, framed, () -> "Link " + hub.title() + " to WhatsApp", true,
+                () -> { logo.setImage(AccountBrand.of(hub).icon()); brandName.setText(hub.accounts.count() > 1 ? "WhatsappFx  ·  " + hub.title() : "WhatsappFx"); });
         render();
         stage.showingProperty().addListener((o, was, now) -> { if (now) tick(); });
         var ticker = Executors.newSingleThreadScheduledExecutor(Thread.ofPlatform().daemon().name("wa-link-refresh").factory());
@@ -155,6 +155,7 @@ public final class LinkWindow {
     }
 
     void render() {
+        getCode.setText(Keys.label("Get code", "Enter"));
         left.getChildren().clear();
         right.getChildren().clear();
         right.setAlignment(Pos.CENTER);
