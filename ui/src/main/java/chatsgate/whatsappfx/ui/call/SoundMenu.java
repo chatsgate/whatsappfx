@@ -25,6 +25,7 @@ final class SoundMenu {
             Platform.runLater(() -> {
                 if (w.closed) return;
                 var m = menu(c, mics, speakers);
+                m.setStyle(chatsgate.whatsappfx.ui.theme.Theme.css(w.setup.colour));
                 m.show(w.stage, w.stage.getX() + 24, w.stage.getY() + w.stage.getHeight() / 3);
             });
         });

@@ -1,5 +1,6 @@
 package chatsgate.whatsappfx.ui.chat;
 
+import chatsgate.whatsappfx.ui.Tips;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.layout.StackPane;
@@ -96,7 +97,7 @@ public final class Icons {
         b.setMinSize(40, 40);
         b.setPrefSize(40, 40);
         b.setMaxSize(40, 40);
-        if (tip != null) javafx.scene.control.Tooltip.install(b, new javafx.scene.control.Tooltip(tip));
+        if (tip != null) Tips.on(b, tip);
         return b;
     }
 }

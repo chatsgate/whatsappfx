@@ -1,5 +1,6 @@
 package chatsgate.whatsappfx.ui.chat;
 
+import chatsgate.whatsappfx.ui.Tips;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.TraversalDirection;
@@ -28,10 +29,10 @@ final class AiView {
         close.setAccessibleText("Close the AI pane");
         less.setAccessibleText("Send fewer messages");
         more.setAccessibleText("Send more messages");
-        less.setTooltip(new Tooltip("Fewer messages (at least 5)"));
-        more.setTooltip(new Tooltip("More messages (at most 50)"));
-        put.setTooltip(new Tooltip("The draft goes to the box under the chat; nothing is sent"));
-        undo.setTooltip(new Tooltip("Back to the draft that the last one replaced"));
+        less.setTooltip(Tips.of("Fewer messages (at least 5)"));
+        more.setTooltip(Tips.of("More messages (at most 50)"));
+        put.setTooltip(Tips.of("The draft goes to the box under the chat; nothing is sent"));
+        undo.setTooltip(Tips.of("Back to the draft that the last one replaced"));
         var group = new ToggleGroup();
         group.getToggles().addAll(answer, write);
         group.selectedToggleProperty().addListener((o, was, now) -> { if (now == null) was.setSelected(true); });

@@ -1,5 +1,6 @@
 package chatsgate.whatsappfx.ui.chat;
 
+import chatsgate.whatsappfx.ui.Tips;
 import chatsgate.whatsappfx.daemon.Hub;
 import chatsgate.whatsappfx.ui.theme.Theme;
 import javafx.geometry.Pos;
@@ -33,7 +34,7 @@ final class NumberBadge {
         box.setMinSize(size, size);
         box.setPrefSize(size, size);
         box.setMaxSize(size, size);
-        Tooltip.install(box, new Tooltip(t + (hub.ownUser() == null ? "  (not linked)" : "  +" + hub.ownUser()) + (current ? "  (this window)" : "  (F4: next number)")));
+        Tips.on(box, t + (hub.ownUser() == null ? "  (not linked)" : "  +" + hub.ownUser()) + (current ? "  (this window)" : "  (F4: next number)"));
         box.setOnMouseClicked(e -> jump.run());
         return box;
     }

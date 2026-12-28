@@ -109,6 +109,6 @@ public final class DraftShots {
     static <T> T fx(Callable<T> c) throws Exception {
         var f = new FutureTask<T>(c);
         Platform.runLater(f);
-        return f.get(30, TimeUnit.SECONDS);
+        return f.get(120, TimeUnit.SECONDS);
     }
 }

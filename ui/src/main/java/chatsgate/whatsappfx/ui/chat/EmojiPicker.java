@@ -76,7 +76,7 @@ final class EmojiPicker extends VBox {
             var t = new StackPane(picture(icons.get(i), 22));
             t.getStyleClass().add("emoji-tab");
             t.setPadding(new Insets(3, 6, 3, 6));
-            Tooltip.install(t, new Tooltip(i == 0 ? "Recent" : EmojiData.CATEGORIES.get(i - 1)));
+            Tips.on(t, i == 0 ? "Recent" : EmojiData.CATEGORIES.get(i - 1));
             t.setOnMouseClicked(e -> { tab = at; search.clear(); fill(); search.requestFocus(); });
             tabs.getChildren().add(t);
         }

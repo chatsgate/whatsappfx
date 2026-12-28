@@ -57,7 +57,7 @@ final class NumberSection {
             var other = w.hub.accounts.all().stream().filter(h -> h != w.hub && hex.equals(h.colour())).findFirst().orElse(null);
             if (hex.equals(w.hub.colour())) { dot.setStroke(Color.web(chatsgate.whatsappfx.ui.theme.Theme.role(w.hub.colour(), "text"))); dot.setStrokeWidth(2.5); }
             if (other != null) dot.setOpacity(0.25);
-            Tooltip.install(dot, new Tooltip(Palette.NAMES.get(i) + (other != null ? "  (" + other.title() + ")" : hex.equals(w.hub.colour()) ? "  (this one)" : "")));
+            Tips.on(dot, Palette.NAMES.get(i) + (other != null ? "  (" + other.title() + ")" : hex.equals(w.hub.colour()) ? "  (this one)" : ""));
             dot.setStyle("-fx-cursor: hand;");
             dot.setOnMouseClicked(e -> choose(w, hex));
             box.getChildren().add(dot);

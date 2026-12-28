@@ -51,7 +51,7 @@ final class PicBar {
         action.setMnemonicParsing(false);
         always.getStyleClass().add("pics-always");
         always.setMnemonicParsing(false);
-        always.setTooltip(new Tooltip("Always show the pictures of this chat when it opens. Untick to stop; the chat's menu has it too."));
+        always.setTooltip(Tips.of("Always show the pictures of this chat when it opens. Untick to stop; the chat's menu has it too."));
         var group = new Group(icon);
         for (var r : new Region[]{action, always, progress}) r.setMinWidth(Region.USE_PREF_SIZE);
         node = new HBox(10, group, text, progress, action, always);

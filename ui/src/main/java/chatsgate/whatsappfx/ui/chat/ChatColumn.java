@@ -1,5 +1,6 @@
 package chatsgate.whatsappfx.ui.chat;
 
+import chatsgate.whatsappfx.ui.Tips;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
@@ -46,7 +47,7 @@ final class ChatColumn {
             filters.add(chip);
         }
         var others = new Label("▾");
-        javafx.scene.control.Tooltip.install(others, new javafx.scene.control.Tooltip("Archived chats and lists (Left in the empty search box)"));
+        Tips.on(others, "Archived chats and lists (Left in the empty search box)");
         others.setId("more-filters");
         others.getStyleClass().add("filter-chip");
         others.setMnemonicParsing(false);

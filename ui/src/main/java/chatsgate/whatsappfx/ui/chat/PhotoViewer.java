@@ -1,5 +1,8 @@
 package chatsgate.whatsappfx.ui.chat;
 
+import chatsgate.whatsappfx.ui.Look;
+import chatsgate.whatsappfx.ui.Keys;
+import chatsgate.whatsappfx.ui.Tips;
 import chatsgate.whatsappfx.core.Log;
 import chatsgate.whatsappfx.ui.open.OpenMenu;
 import chatsgate.whatsappfx.ui.open.Opener;
@@ -59,13 +62,13 @@ final class PhotoViewer {
         caption.getStyleClass().add("photo-caption");
         var root = new VBox(stand, caption, row);
         root.getStyleClass().add("photo-root");
-        var framed = chatsgate.whatsappfx.ui.Look.bar(stage, root, false);
+        var framed = Look.bar(stage, root, false);
         var scene = new Scene(framed, 900, 712);
         scene.getStylesheets().setAll(chatsgate.whatsappfx.ui.theme.Scale.sheets("chat/chat.css"));
         scene.addEventFilter(KeyEvent.KEY_PRESSED, this::key);
         stage.setScene(scene);
         stage.initOwner(w.stage);
-        chatsgate.whatsappfx.ui.Look.dress(w.hub, stage, framed, stage::getTitle, true);
+        Look.dress(w.hub, stage, framed, stage::getTitle, true);
         stage.setOnHidden(e -> { if (open == this) open = null; });
     }
 
@@ -159,6 +162,7 @@ final class PhotoViewer {
     void openWith() {
         if (file == null) return;
         var menu = new ContextMenu();
+        menu.setStyle(chatsgate.whatsappfx.ui.theme.Theme.css(w.hub.colour()));
         menu.getItems().addAll(OpenMenu.items(w.pane.data.hub.config, stage, file, t -> Platform.runLater(() -> say(t)), false));
         menu.show(withButton, Side.TOP, 0, 0);
     }
@@ -182,8 +186,8 @@ final class PhotoViewer {
     }
 
     private static Button button(String text, String key, Runnable action) {
-        var b = new Button(chatsgate.whatsappfx.ui.Keys.label(text, key));
-        b.setTooltip(chatsgate.whatsappfx.ui.Tips.of(chatsgate.whatsappfx.ui.Keys.tip(text.length() > 1 ? text : "Left".equals(key) ? "Previous" : "Next", key)));
+        var b = new Button(Keys.label(text, key));
+        b.setTooltip(Tips.of(Keys.tip(text.length() > 1 ? text : "Left".equals(key) ? "Previous" : "Next", key)));
         b.setMnemonicParsing(false);
         if (text.length() == 1) b.getStyleClass().add("glyph");
         b.setFocusTraversable(false);

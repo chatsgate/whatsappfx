@@ -1,5 +1,6 @@
 package chatsgate.whatsappfx.ui.chat;
 
+import chatsgate.whatsappfx.ui.Tips;
 import chatsgate.whatsappfx.daemon.Queries;
 import javafx.application.Platform;
 import javafx.geometry.Insets;
@@ -50,9 +51,9 @@ final class ChatFind {
         field.addEventFilter(KeyEvent.KEY_PRESSED, this::key);
         count.getStyleClass().add("find-count");
         var up = button("↑", () -> step(-1));
-        up.setTooltip(new javafx.scene.control.Tooltip("Newer match (Up)"));
+        up.setTooltip(Tips.of("Newer match (Up)"));
         var down = button("↓", () -> step(1));
-        down.setTooltip(new javafx.scene.control.Tooltip("Older match (Enter or Down)"));
+        down.setTooltip(Tips.of("Older match (Enter or Down)"));
         var grow = new Region();
         HBox.setHgrow(field, Priority.ALWAYS);
         var esc = button("Esc", this::close);
