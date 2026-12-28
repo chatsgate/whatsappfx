@@ -1,5 +1,6 @@
 package chatsgate.whatsappfx.ui.chat;
 
+import chatsgate.whatsappfx.ui.theme.Scale;
 import javafx.scene.control.Label;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
@@ -31,7 +32,7 @@ final class QuoteBox extends HBox {
     void set(Msg m) {
         var you = "You".equals(m.quoteWho());
         var colour = you ? "-wa-accent-ink" : Avatar.COLORS[Math.floorMod(String.valueOf(m.quoteWho()).hashCode(), Avatar.COLORS.length)];
-        bar.setStyle("-fx-background-color: " + colour + "; -fx-background-radius: 4 0 0 4;");
+        bar.setStyle("-fx-background-color: " + colour + "; -fx-background-radius: " + Scale.of("r-s") + " 0 0 " + Scale.of("r-s") + ";");
         who.setText(m.quoteWho() == null || m.quoteWho().isBlank() ? "Message" : m.quoteWho());
         who.setStyle("-fx-text-fill: " + colour + ";");
         var text = m.quoteText() == null || m.quoteText().isBlank() ? null : chatsgate.whatsappfx.ui.format.WhatsappFormat.oneLine(m.quoteText());

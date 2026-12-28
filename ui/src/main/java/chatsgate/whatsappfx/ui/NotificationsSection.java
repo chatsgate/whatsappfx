@@ -40,8 +40,9 @@ final class NotificationsSection {
             add(w, rows, acts, NUMBER_KEYS[i], PARTS[i][1] + ", " + w.hub.title(), "For this number only", !c.notifyOffFor(account, part),
                     () -> c.notifyOffFor(account, part, !c.notifyOffFor(account, part)));
         }
-        rows.add(row("Incoming calls: " + c.callNoticeLabel(), "F9 steps through the three. With nothing, answer on the phone; a missed call still shows in its chat.", calls(w, c), false));
-        acts.add(new SettingsWindow.Act(KeyCode.F9, "Incoming calls", () -> { c.nextCallNotice(); w.refresh(); }));
+        Runnable next = () -> { c.nextCallNotice(); w.refresh(); };
+        rows.add(SettingsWindow.clickable(row("Incoming calls: " + c.callNoticeLabel(), "{F9 steps|A click steps} through the three. With nothing, answer on the phone; a missed call still shows in its chat.", calls(w, c), false), next));
+        acts.add(new SettingsWindow.Act(KeyCode.F9, "Incoming calls", next));
     }
 
     static void add(SettingsWindow w, List<Node> rows, List<SettingsWindow.Act> acts, KeyCode key, String title, String sub, boolean on, Runnable flip) {

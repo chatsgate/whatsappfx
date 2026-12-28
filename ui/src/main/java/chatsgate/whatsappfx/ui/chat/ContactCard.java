@@ -2,7 +2,9 @@ package chatsgate.whatsappfx.ui.chat;
 
 import chatsgate.whatsappfx.core.Log;
 import chatsgate.whatsappfx.daemon.Contacts;
-import chatsgate.whatsappfx.ui.theme.Theme;
+import chatsgate.whatsappfx.ui.Keys;
+import chatsgate.whatsappfx.ui.Look;
+import chatsgate.whatsappfx.ui.Tips;
 import com.google.gson.JsonObject;
 import javafx.animation.PauseTransition;
 import javafx.application.Platform;
@@ -35,8 +37,8 @@ final class ContactCard {
     final Label note = new Label("Asking WhatsApp …");
     final Label title = new Label();
     final TextField newName = new TextField();
-    final HBox naming = new HBox(8, newName, button("Save on the phone  Enter", this::save), button("Cancel  Esc", this::stopNaming));
-    final Button save = button("", this::startNaming);
+    final HBox naming = new HBox(8, newName, button("Save on the phone", "Enter", this::save), button("Cancel", "Esc", this::stopNaming));
+    final Button save = button("", "F5", this::startNaming);
     final TextArea notes = new TextArea();
     final PauseTransition typed = new PauseTransition(Duration.millis(800));
     String kept = "";
@@ -61,7 +63,7 @@ final class ContactCard {
         var avatar = new Avatar(96, w.data.pictures);
         avatar.set(name, jid, false);
         title.setText(name);
-        title.setStyle("-fx-font-size: 20px; -fx-font-weight: bold;");
+        title.getStyleClass().add("info-title");
         title.setWrapText(true);
         grid.setHgap(14);
         grid.setVgap(8);
@@ -79,24 +81,25 @@ final class ContactCard {
         notes.setPrefRowCount(4);
         typed.setOnFinished(e -> keepNotes());
         notes.textProperty().addListener((o, was, now) -> typed.playFromStart());
-        var notesTitle = new Label("Notes, only on this computer  F6");
-        notesTitle.setStyle("-fx-opacity: 0.7;");
+        var notesTitle = new Label(Keys.label("Notes, only on this computer", "F6"));
+        notesTitle.getStyleClass().add("info-dim");
         var notesBox = new VBox(6, notesTitle, notes);
-        var buttons = new FlowPane(8, 8, save, button("Copy number  F2", this::copyNumber), button("Copy all  F3", this::copyAll),
-                button("Message  F4", this::message), button("Close  Esc", stage::close));
+        var buttons = new FlowPane(8, 8, save, button("Copy number", "F2", this::copyNumber), button("Copy all", "F3", this::copyAll),
+                button("Message", "F4", this::message), button("Close", "Esc", stage::close));
         buttons.setAlignment(Pos.CENTER);
         var root = new VBox(14, avatar, title, naming, grid, notesBox, note, buttons);
         root.setAlignment(Pos.TOP_CENTER);
         root.setFocusTraversable(true);
         stage.setOnShown(e -> root.requestFocus()); // not the note: a key pressed by habit would be written into it
         root.setPadding(new Insets(20));
-        root.setStyle(Theme.css(w.hub.colour()));
-        var scene = new Scene(root, 520, 620);
+        root.getStyleClass().add("win-body");
+        var framed = Look.bar(stage, root, false);
+        var scene = new Scene(framed, 520, 640);
+        scene.getStylesheets().setAll(chatsgate.whatsappfx.ui.theme.Scale.sheets("chat/chat.css"));
         scene.addEventFilter(KeyEvent.KEY_PRESSED, this::key);
         stage.initOwner(w.stage);
-        stage.setTitle("Contact info");
         stage.setScene(scene);
-        chatsgate.whatsappfx.ui.Popups.closeWith(stage);
+        Look.dress(w.hub, stage, framed, () -> "Contact info", true);
         stage.setOnHidden(e -> {
             typed.stop();
             keepNotes();
@@ -105,8 +108,9 @@ final class ContactCard {
         ask();
     }
 
-    private static Button button(String text, Runnable run) {
-        var b = new Button(text);
+    private static Button button(String text, String key, Runnable run) {
+        var b = new Button(Keys.label(text, key));
+        b.setTooltip(Tips.of(Keys.tip(text, key)));
         b.setMinWidth(Region.USE_PREF_SIZE);
         b.setFocusTraversable(false);
         b.setOnAction(e -> run.run());
@@ -195,12 +199,13 @@ final class ContactCard {
     }
 
     private void fill() {
-        save.setText((facts.get(ContactFacts.SAVED) == null ? "Save contact" : "Rename") + "  F5");
+        save.setText(Keys.label(facts.get(ContactFacts.SAVED) == null ? "Save contact" : "Rename", "F5"));
+        save.getTooltip().setText(Keys.tip(facts.get(ContactFacts.SAVED) == null ? "Save contact" : "Rename", "F5"));
         grid.getChildren().clear();
         var row = 0;
         for (var f : facts.entrySet()) {
             var label = new Label(f.getKey());
-            label.setStyle("-fx-opacity: 0.7;");
+            label.getStyleClass().add("info-dim");
             label.setMinWidth(Region.USE_PREF_SIZE);
             var value = new Label(f.getValue());
             value.setWrapText(true);

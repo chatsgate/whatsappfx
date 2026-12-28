@@ -1,5 +1,7 @@
 package chatsgate.whatsappfx.ui.chat;
 
+import chatsgate.whatsappfx.ui.Tips;
+import chatsgate.whatsappfx.ui.Keys;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Group;
@@ -24,7 +26,7 @@ final class PicBar {
     /** Material's "image" icon. */
     static final String PICTURE = "M21 19V5c0-1.1-.9-2-2-2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2zM8.5 13.5l2.5 3.01L14.5 12l4.5 6H5l3.5-4.5z";
 
-    final Label text = new Label(), key = new Label(KEY);
+    final Label text = new Label(), key = Keys.cap(KEY);
     final ProgressBar progress = new ProgressBar(0);
     final Button action = new Button();
     final CheckBox always = new CheckBox("Always");
@@ -39,10 +41,9 @@ final class PicBar {
         text.getStyleClass().add("pics-text");
         text.setMinWidth(0);
         text.setMaxWidth(Double.MAX_VALUE);
-        text.setTooltip(new Tooltip(KEY + " downloads them into the attachments folder, three at a time, and shows each in its message. Expired: WhatsApp"
+        text.setTooltip(Tips.of(KEY + " downloads them into the attachments folder, three at a time, and shows each in its message. Expired: WhatsApp"
                 + " no longer has the file. Over the limit: bigger than the attachments limit of Settings; a click on one opens it anyway. Failed: " + KEY + " tries again."));
         HBox.setHgrow(text, Priority.ALWAYS);
-        key.getStyleClass().add("fkey-key");
         progress.getStyleClass().add("pics-progress");
         progress.setPrefWidth(110);
         action.getStyleClass().add("pics-action");

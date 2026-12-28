@@ -28,7 +28,7 @@ final class Legend {
         actions.put(key, action);
         if (label == null) return this;
         var k = new Label(key == KeyCode.ESCAPE ? "Esc" : key.getName());
-        k.getStyleClass().add("fkey-key");
+        k.getStyleClass().add("key-cap");
         var l = new Label(label);
         l.getStyleClass().add("fkey-label");
         k.setMinWidth(javafx.scene.layout.Region.USE_PREF_SIZE);

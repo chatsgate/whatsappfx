@@ -7,8 +7,6 @@ import chatsgate.whatsappfx.daemon.transcribe.KeyTest;
 import javafx.application.Platform;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
-import javafx.scene.control.ChoiceDialog;
-import javafx.scene.control.TextInputDialog;
 import javafx.scene.input.KeyCode;
 
 import module java.base;
@@ -48,20 +46,20 @@ final class CallsSection {
         }
         var live = !"off".equals(c.callsMode());
         var forced = System.getenv("WHATSAPPFX_CALLS") != null && !System.getenv("WHATSAPPFX_CALLS").isBlank();
-        rows.add(SettingsWindow.clickable(row("Calls on this " + chatsgate.whatsappfx.wire.Os.DEVICE, (live ? "On: one-to-one voice calls ring here, F7 on the call card answers, F7 in a chat calls. Group and video calls stay on the phone."
+        rows.add(SettingsWindow.clickable(row("Calls on this " + chatsgate.whatsappfx.wire.Os.DEVICE, (live ? "On: one-to-one voice calls ring here, {F7 on the call card answers, F7 in a chat calls|the call card answers, the phone in a chat's header calls}. Group and video calls stay on the phone."
                 : "Off: every call is left to the phone, and this " + chatsgate.whatsappfx.wire.Os.DEVICE + " sends nothing for calls.") + (forced ? " Set by WHATSAPPFX_CALLS for this run." : " A change takes effect when WhatsappFx starts again."),
                 toggle(live, () -> calls(w, live)), !live), () -> calls(w, live)));
         var after = c.transcribeAfter();
         rows.add(SettingsWindow.clickable(row("Transcription: " + (!c.callTranscription() ? "off" : after ? "after the call" : "live"),
-                (!c.callTranscription() ? "Off; F6 in a call window still turns live transcription on for that call. F3 (or a click) goes to live, then after the call, then off."
-                : after ? "After the call: nothing appears during the call; when it ends, the recording is transcribed sentence by sentence by Groq and the transcript is saved with it. The call is recorded for this even when Call recording is off, and that copy is then removed. F6 in a call window still turns live transcription on for that call. F3 (or a click) goes to off."
-                : "Live: the words appear in the call window as they are spoken, for every call answered or placed here. F3 (or a click) goes to after the call.")
+                (!c.callTranscription() ? "Off; {F6 in a call window|the call window} still turns live transcription on for that call. {F3 (or a click)|A click} goes to live, then after the call, then off."
+                : after ? "After the call: nothing appears during the call; when it ends, the recording is transcribed sentence by sentence by Groq and the transcript is saved with it. The call is recorded for this even when Call recording is off, and that copy is then removed. {F6 in a call window|The call window} still turns live transcription on for that call. {F3 (or a click)|A click} goes to off."
+                : "Live: the words appear in the call window as they are spoken, for every call answered or placed here. {F3 (or a click)|A click} goes to after the call.")
                 + (after ? "" : " The audio of both sides goes to Deepgram for the live text and each sentence to Groq for a second pass, with the names below so they are spelled right" + (c.transcriptionVerbatim() ? " (used only where it says nearly the same words; transcriptionVerbatim in the settings file)" : "") + ".")
                 + " The text is kept in the transcripts folder and beside the recording. Laws in many places require telling the other person.",
                 toggle(c.callTranscription(), () -> flip(w, () -> cycle(w))), false), () -> flip(w, () -> cycle(w))));
         rows.add(SettingsWindow.clickable(row("Call recording", (c.callAudioRecord() ? "On" : "Off") + ": both voices of every call answered or placed here, filed with the chat's attachments next to the transcript, whether or not it is transcribed. 'whatsappcli call-audio delete' removes recordings later; transcripts stay. Laws in many places require telling the other person.",
                 toggle(c.callAudioRecord(), () -> flip(w, () -> c.callAudioRecord(!c.callAudioRecord()))), false), () -> flip(w, () -> c.callAudioRecord(!c.callAudioRecord()))));
-        rows.add(SettingsWindow.clickable(row("Correct transcripts by hand", (c.transcriptCorrections() ? "On" : "Off") + ": F7 in the call window lets you fix the words of a line; the machine's own text is kept beside yours.",
+        rows.add(SettingsWindow.clickable(row("Correct transcripts by hand", (c.transcriptCorrections() ? "On" : "Off") + ": {F7 in the call window|the call window} lets you fix the words of a line; the machine's own text is kept beside yours.",
                 toggle(c.transcriptCorrections(), () -> flip(w, () -> c.transcriptCorrections(!c.transcriptCorrections()))), false), () -> flip(w, () -> c.transcriptCorrections(!c.transcriptCorrections()))));
         rows.add(SettingsWindow.clickable(row("Language", LANGUAGES.getOrDefault(c.transcriptionLanguage(), c.transcriptionLanguage()) + ". Auto lets both services find it, also when a call mixes languages.", null, false), () -> language(w)));
         var names = c.transcriptionVocabulary();
@@ -74,7 +72,7 @@ final class CallsSection {
             rows.add(SettingsWindow.clickable(row(p.equals("deepgram") ? "Deepgram: the live text" : "Groq: the second pass (and the live text when Deepgram fails)",
                     "Keys: " + line + (test == null ? "" : ". Last test: " + test), null, line.startsWith("no ")), () -> test(w)));
         }
-        rows.add(SettingsWindow.clickable(row("Keys folder", KeyFiles.folder(c) + ". The speechfx key files every speech tool of this " + chatsgate.whatsappfx.wire.Os.DEVICE + " shares. F9 opens speechfx's key manager on them: add a key, switch one off or on, remove one; a key is never shown.", null, false), () -> manageKeys(w)));
+        rows.add(SettingsWindow.clickable(row("Keys folder", KeyFiles.folder(c) + ". The speechfx key files every speech tool of this " + chatsgate.whatsappfx.wire.Os.DEVICE + " shares. {F9 opens|A click opens} speechfx's key manager on them: add a key, switch one off or on, remove one; a key is never shown.", null, false), () -> manageKeys(w)));
         acts.add(new SettingsWindow.Act(KeyCode.F2, "Calls on/off", () -> calls(w, live)));
         acts.add(new SettingsWindow.Act(KeyCode.F3, "Transcription: off / live / after", () -> flip(w, () -> cycle(w))));
         acts.add(new SettingsWindow.Act(KeyCode.F4, "Recording on/off", () -> flip(w, () -> c.callAudioRecord(!c.callAudioRecord()))));
@@ -136,22 +134,14 @@ final class CallsSection {
 
     static void language(SettingsWindow w) {
         var c = w.hub.config;
-        var d = new ChoiceDialog<>(LANGUAGES.getOrDefault(c.transcriptionLanguage(), LANGUAGES.get("auto")), LANGUAGES.values());
-        d.initOwner(w.stage);
-        d.setTitle("Language of calls");
-        d.setHeaderText("Up and Down choose, Enter sets it, Esc leaves it as it is.");
-        d.showAndWait().ifPresent(label -> LANGUAGES.forEach((code, l) -> { if (l.equals(label)) c.transcriptionLanguage(code); }));
+        Ask.over(w.stage, "Calls").head("Language of calls").yes("Set").chosen(LANGUAGES.getOrDefault(c.transcriptionLanguage(), LANGUAGES.get("auto")), LANGUAGES.values()).ifPresent(label -> LANGUAGES.forEach((code, l) -> { if (l.equals(label)) c.transcriptionLanguage(code); }));
         w.refresh();
     }
 
     static void names(SettingsWindow w) {
         var c = w.hub.config;
-        var d = new TextInputDialog(String.join(", ", c.transcriptionVocabulary()));
-        d.initOwner(w.stage);
-        d.setTitle("Names to spell right");
-        d.setHeaderText("Names and words, separated by commas (people, places, terms of your own). Enter saves, Esc leaves them as they are.");
-        d.getEditor().setPrefColumnCount(48);
-        d.showAndWait().ifPresent(v -> c.transcriptionVocabulary(Arrays.stream(v.split(",")).map(String::strip).filter(s -> !s.isEmpty()).distinct().toList()));
+        Ask.over(w.stage, "Calls").head("Names to spell right").text("Names and words, separated by commas: people, places, terms of your own.")
+                .yes("Save").width(560).typed(String.join(", ", c.transcriptionVocabulary()), 52, false).ifPresent(v -> c.transcriptionVocabulary(Arrays.stream(v.split(",")).map(String::strip).filter(s -> !s.isEmpty()).distinct().toList()));
         w.refresh();
     }
 

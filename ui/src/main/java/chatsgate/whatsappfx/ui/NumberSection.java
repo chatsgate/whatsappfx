@@ -90,11 +90,8 @@ final class NumberSection {
     }
 
     static void rename(SettingsWindow w) {
-        var d = new TextInputDialog(w.hub.title());
-        d.initOwner(w.stage);
-        d.setTitle("Name this number");
-        d.setHeaderText("What you call this number: shown in its window, in the tray and on its notices");
-        d.showAndWait().map(String::strip).filter(n -> !n.isBlank()).ifPresent(n -> {
+        Ask.over(w.stage, "This number").head("Name this number").text("What you call it: shown in its window, in the tray and on its notices.")
+                .yes("Save").typed(w.hub.title(), 28, false).map(String::strip).filter(n -> !n.isBlank()).ifPresent(n -> {
             try {
                 w.hub.accounts.update(w.hub, n, null, null);
                 w.say("Named " + n + ".");
@@ -106,11 +103,8 @@ final class NumberSection {
     }
 
     static void shortName(SettingsWindow w) {
-        var d = new TextInputDialog(w.hub.shortName());
-        d.initOwner(w.stage);
-        d.setTitle("Short name");
-        d.setHeaderText("What the command line calls this number (whatsappcli --account <this>): 1 to 16 lower-case letters, digits or dashes");
-        d.showAndWait().map(String::strip).filter(n -> !n.isBlank()).ifPresent(n -> {
+        Ask.over(w.stage, "This number").head("Short name").text("What the command line calls this number (whatsappcli --account <this>): 1 to 16 lower-case letters, digits or dashes.")
+                .yes("Save").typed(w.hub.shortName(), 20, false).map(String::strip).filter(n -> !n.isBlank()).ifPresent(n -> {
             try {
                 w.hub.accounts.update(w.hub, null, null, n);
                 w.say("Short name: " + n + ".");
@@ -123,11 +117,8 @@ final class NumberSection {
 
     static void add(SettingsWindow w) {
         if (w.hub.accounts.count() >= Accounts.MAX) { w.say("At most " + Accounts.MAX + " numbers."); return; }
-        var d = new TextInputDialog("");
-        d.initOwner(w.stage);
-        d.setTitle("Add another number");
-        d.setHeaderText("What do you call it? (for instance Work). It opens in its own window, to be linked from that phone.");
-        d.showAndWait().map(String::strip).filter(n -> !n.isBlank()).ifPresent(n -> {
+        Ask.over(w.stage, "Numbers").head("Add another number").text("What do you call it? For instance Work. It opens in its own window, to be linked from that phone.")
+                .yes("Add").typed("", 28, false).map(String::strip).filter(n -> !n.isBlank()).ifPresent(n -> {
             w.say("Adding " + n + " …");
             Thread.ofVirtual().start(() -> {
                 try {
@@ -146,7 +137,7 @@ final class NumberSection {
         var now = System.currentTimeMillis();
         if (now - w.removeAsked > 5000) {
             w.removeAsked = now;
-            w.say("Press F10 (or click the row) again within five seconds to remove " + w.hub.title() + " from the list. Its messages and files stay on disk.");
+            w.say(Keys.say("Press F10 (or click the row)", "Click the row") + " again within five seconds to remove " + w.hub.title() + " from the list. Its messages and files stay on disk.");
             return;
         }
         w.removeAsked = 0;

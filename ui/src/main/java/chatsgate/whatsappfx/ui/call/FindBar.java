@@ -1,5 +1,7 @@
 package chatsgate.whatsappfx.ui.call;
 
+import chatsgate.whatsappfx.ui.Tips;
+import chatsgate.whatsappfx.ui.Keys;
 import javafx.geometry.Pos;
 import javafx.scene.control.Label;
 import javafx.scene.control.TextField;
@@ -35,13 +37,15 @@ final class FindBar {
         var down = button("↓", () -> step(1));
         var grow = new Region();
         HBox.setHgrow(grow, Priority.ALWAYS);
-        var copyKey = new Label("F8");
-        copyKey.getStyleClass().add("call-key");
-        var copyButton = new HBox(5, copyKey, new Label("Copy"));
+        var copyButton = new HBox(5, Keys.cap("F8"), new Label("Copy"));
+        Tips.on(copyButton, "Copy the transcript", "F8");
         copyButton.getStyleClass().add("tbtn");
         copyButton.setAlignment(Pos.CENTER);
         copyButton.setOnMouseClicked(e -> copy.run());
-        var esc = button("Esc", this::close);
+        var esc = button("✕", this::close);
+        esc.setTooltip(Tips.of(Keys.tip("Close", "Esc")));
+        up.setTooltip(Tips.of(Keys.tip("Earlier match", "Up")));
+        down.setTooltip(Tips.of(Keys.tip("Next match", "Enter or Down")));
         node = new HBox(8, CallIcons.of("search", 16, Color.web("#aebac1"), "ink-3"), field, count, up, down, grow, copyButton, esc);
         node.getStyleClass().add("find");
         node.setAlignment(Pos.CENTER_LEFT);

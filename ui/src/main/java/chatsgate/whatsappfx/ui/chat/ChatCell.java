@@ -1,5 +1,6 @@
 package chatsgate.whatsappfx.ui.chat;
 
+import chatsgate.whatsappfx.ui.theme.Scale;
 import javafx.application.Platform;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
@@ -35,7 +36,7 @@ final class ChatCell extends Row<ChatRow> {
         HBox.setHgrow(snippet, Priority.ALWAYS);
         var top = new HBox(8, name, time);
         top.setAlignment(Pos.CENTER_LEFT);
-        pin.getChildren().setAll(Emoji.texts("📌", "-fx-font-size: 12px;"));
+        pin.getChildren().setAll(Emoji.texts("📌", Scale.SMALL));
         pin.setMinWidth(Region.USE_PREF_SIZE);
         tags.getStyleClass().add("list-tag");
         tags.setMaxWidth(110);
@@ -58,7 +59,7 @@ final class ChatCell extends Row<ChatRow> {
             return;
         }
         avatar.set(row.name, row.jid, row.group);
-        name.set(row.name, "-fx-font-size: 15px;");
+        name.set(row.name, Scale.TITLE);
         time.setText(Times.list(row.lastTs));
         var waiting = row.unread > 0 || row.marked;
         time.getStyleClass().remove("chat-time-unread");
@@ -71,7 +72,7 @@ final class ChatCell extends Row<ChatRow> {
         tags.setManaged(!row.lists.isEmpty());
         pin.setVisible(row.pinned > 0);
         pin.setManaged(row.pinned > 0);
-        snippet.set(row.line(), "-fx-fill: -wa-frame-muted; -fx-font-size: 13.5px;");
+        snippet.set(row.line(), "-fx-fill: -wa-frame-muted; " + Scale.LABEL);
         if (!row.asked) fetchSnippet(row);
         setGraphic(root);
     }
@@ -82,7 +83,7 @@ final class ChatCell extends Row<ChatRow> {
         data.snippets.execute(() -> {
             row.snippet = data.snippet(row.jid);
             Platform.runLater(() -> {
-                if (getItem() == row) snippet.set(row.line(), "-fx-fill: -wa-frame-muted; -fx-font-size: 13.5px;");
+                if (getItem() == row) snippet.set(row.line(), "-fx-fill: -wa-frame-muted; " + Scale.LABEL);
                 // the cell that asked was meant for another row by now (the list makes and drops cells as it first sizes itself): the
                 // one that shows this row asked no more, and stayed blank until the next refresh
                 else if (list != null) list.refresh(row);

@@ -1,5 +1,6 @@
 package chatsgate.whatsappfx.ui.chat;
 
+import chatsgate.whatsappfx.ui.theme.Scale;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.control.Label;
@@ -77,7 +78,7 @@ final class MessageCell extends Row<Msg> {
             ContactCard.show(w, m.sender(), m.who());
         });
         forwarded.getStyleClass().add("msg-forwarded");
-        spacer.setStyle("-fx-font-size: 11px; -fx-fill: transparent;");
+        spacer.setStyle(Scale.MICRO + " -fx-fill: transparent;");
         StackPane.setAlignment(body, Pos.TOP_LEFT);
         text.setAlignment(Pos.BOTTOM_RIGHT);
         bubble = new VBox(3, who, forwarded, quote, attach.pic, attach.card, album.node, call, text);
@@ -139,8 +140,8 @@ final class MessageCell extends Row<Msg> {
         var words = m.call() == null && m.text() != null && !m.text().isBlank();
         body.setVisible(words);
         body.setManaged(words);
-        if (m.deleted()) body.set("⊘  " + m.text(), "-fx-font-size: 14px; -fx-font-style: italic; -fx-fill: -wa-deleted-ink;", false);
-        else body.set(m.text(), "-fx-font-size: 14.2px;", true);
+        if (m.deleted()) body.set("⊘  " + m.text(), Scale.BODY + " -fx-font-style: italic; -fx-fill: -wa-deleted-ink;", false);
+        else body.set(m.text(), Scale.BODY, true);
         if (words) {
             var corner = (m.edited() ? "Edited " : "") + (m.starred() ? "★ " : "") + (m.id() == null ? "sending…" : Times.clock(Albums.members(m).getLast().ts()));
             spacer.setText("    " + corner.replace(' ', ' ') + " ");

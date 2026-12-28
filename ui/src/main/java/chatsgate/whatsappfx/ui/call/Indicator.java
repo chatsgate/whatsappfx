@@ -1,5 +1,7 @@
 package chatsgate.whatsappfx.ui.call;
 
+import chatsgate.whatsappfx.ui.Tips;
+import chatsgate.whatsappfx.ui.Keys;
 /**
  * The privacy indicator: whether this call is being written down, and by whom. {@code full} is the header pill's text (with the
  * contact for WAITING), {@code brief} the narrow window's; {@code style} the pill's colour; {@code live} pulses its dot and puts
@@ -29,5 +31,8 @@ enum Indicator {
         this.live = live;
     }
 
-    String text(String contact, boolean narrow) { return narrow ? brief : full.formatted(contact); }
+    String text(String contact, boolean narrow) {
+        var t = narrow ? brief : full.formatted(contact);
+        return Keys.shown() ? t : t.replace(" · F6", "");
+    }
 }

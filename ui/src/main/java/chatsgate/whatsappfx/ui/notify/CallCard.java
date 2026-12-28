@@ -1,5 +1,7 @@
 package chatsgate.whatsappfx.ui.notify;
 
+import chatsgate.whatsappfx.ui.Tips;
+import chatsgate.whatsappfx.ui.Keys;
 import javafx.animation.KeyFrame;
 import javafx.animation.PauseTransition;
 import javafx.animation.Timeline;
@@ -108,7 +110,7 @@ final class CallCard extends Card {
      * the chip stays dead for the first {@link #ARM_S} seconds, counting down, as an approval window does.
      */
     void offerAnswer() {
-        text.setText("Incoming WhatsApp call. F7 answers on this " + chatsgate.whatsappfx.wire.Os.DEVICE + " (use headphones), or pick up on your phone.");
+        text.setText("Incoming WhatsApp call. " + Keys.say("F7 answers", "Answer") + " on this " + chatsgate.whatsappfx.wire.Os.DEVICE + " (use headphones), or pick up on your phone.");
         action(KeyCode.F7, "Answer", "green", this::answerHere);
         var chip = (Button) chips.getChildren().getLast();
         chip.setDisable(true);
@@ -116,7 +118,7 @@ final class CallCard extends Card {
         for (var left = ARM_S; left >= 0; left--) {
             var n = left;
             arming.getKeyFrames().add(new KeyFrame(Duration.seconds(ARM_S - n), e -> {
-                chip.setText("F7  Answer" + (n > 0 ? " (" + n + ")" : ""));
+                chip.setText("Answer" + (n > 0 ? " (" + n + ")" : ""));
                 if (n == 0) { armed = true; chip.setDisable(false); }
             }));
         }
@@ -156,7 +158,7 @@ final class CallCard extends Card {
         var declined = "declined".equals(state) || "reject".equals(state); // a reject row is now a person's Decline on another device (a busy device's is "devreject")
         title.setText((answered ? "📞  Answered: " : declined ? "📞  Declined: " : "📞  Missed call: ") + name);
         text.setText(answered ? "The call was picked up on another device." : "You can still send a message from here.");
-        chips.getChildren().removeIf(n -> n instanceof Button b && (b.getText().startsWith("F4") || b.getText().startsWith("F6") || b.getText().startsWith("F7")));
+        chips.getChildren().removeIf(n -> n instanceof Button b && (b.getUserData() == KeyCode.F4 || b.getUserData() == KeyCode.F6 || b.getUserData() == KeyCode.F7));
         armed = false;
         actions.remove(KeyCode.F7);
         actions.remove(KeyCode.F4);

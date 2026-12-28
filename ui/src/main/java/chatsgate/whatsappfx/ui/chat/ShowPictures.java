@@ -1,5 +1,7 @@
 package chatsgate.whatsappfx.ui.chat;
 
+import chatsgate.whatsappfx.ui.Tips;
+import chatsgate.whatsappfx.ui.Keys;
 import javafx.application.Platform;
 import javafx.collections.ListChangeListener;
 
@@ -87,7 +89,7 @@ final class ShowPictures {
         if (jid == null) return;
         always.set(jid, v);
         if (!v) for (var j : pane.jids) always.set(j, false);
-        say.accept(v ? "Pictures are always shown in this chat" : "Pictures in this chat are shown when asked (" + PicBar.KEY + ")");
+        say.accept(v ? "Pictures are always shown in this chat" : "Pictures in this chat are shown when asked" + Keys.say(" (" + PicBar.KEY + ")", ""));
         if (v) show();
         refresh();
     }
@@ -168,7 +170,7 @@ final class ShowPictures {
         if (r.stopped != null) return "Pictures not downloaded: " + r.stopped;
         var s = r.done + (r.done == 1 ? " picture shown" : " pictures shown");
         if (r.gone > 0) s += ", " + r.gone + " no longer on WhatsApp";
-        if (r.failed > 0) s += ", " + r.failed + " could not be downloaded (" + PicBar.KEY + " tries again)";
+        if (r.failed > 0) s += ", " + r.failed + " could not be downloaded" + Keys.say(" (" + PicBar.KEY + " tries again)", "");
         return s;
     }
 

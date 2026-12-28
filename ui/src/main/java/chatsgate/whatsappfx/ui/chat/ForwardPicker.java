@@ -116,15 +116,15 @@ final class ForwardPicker {
     }
 
     void show() {
-        var scene = new Scene(root, 460, 640);
-        scene.getStylesheets().add(ChatWindow.class.getResource("chat.css").toExternalForm());
-        scene.getStylesheets().add(ChatWindow.class.getResource("forward.css").toExternalForm());
+        var framed = Look.bar(stage, root, true);
+        var scene = new Scene(framed, 460, 652);
+        scene.getStylesheets().setAll(chatsgate.whatsappfx.ui.theme.Scale.sheets("chat/chat.css", "chat/forward.css"));
         scene.addEventFilter(KeyEvent.KEY_PRESSED, keys::pressed);
         view.addEventFilter(KeyEvent.KEY_TYPED, keys::typedInList);
         stage.setScene(scene);
         stage.initOwner(w.stage);
         stage.initModality(Modality.WINDOW_MODAL);
-        Look.dress(w.hub, stage, root, this::title, true);
+        Look.dress(w.hub, stage, framed, this::title, true);
         stage.show();
         search.requestFocus();
         if (!shown.isEmpty()) view.getSelectionModel().select(0);

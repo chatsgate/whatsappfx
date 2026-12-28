@@ -1,5 +1,7 @@
 package chatsgate.whatsappfx.ui.call;
 
+import chatsgate.whatsappfx.ui.Tips;
+import chatsgate.whatsappfx.ui.Keys;
 import javafx.geometry.Pos;
 import javafx.scene.control.Label;
 import javafx.scene.control.TextArea;
@@ -24,7 +26,7 @@ final class EditMode {
     final Runnable redraw;
     final Consumer<String> saved;
     final HBox strip = new HBox(10);
-    final Label key = new Label("F7"), word = new Label("Editing"), help = new Label("Up / Down choose a line  ·  Enter edit  ·  Esc leave");
+    final Label key = Keys.cap("F7"), word = new Label("Editing"), help = new Label("Up / Down choose a line  ·  Enter edit  ·  Esc leave");
     boolean on;
     String editing;
     TextArea field;
@@ -36,12 +38,12 @@ final class EditMode {
         this.ctx = ctx;
         this.redraw = redraw;
         this.saved = saved;
-        key.getStyleClass().add("call-key");
         var button = new HBox(6, key, word);
         button.getStyleClass().add("tbtn");
         button.setAlignment(Pos.CENTER);
         button.setOnMouseClicked(e -> toggle());
-        help.getStyleClass().add("tool-help");
+        help.getStyleClass().addAll("tool-help", "key-hint");
+        Keys.show(help);
         strip.getChildren().addAll(button, help);
         strip.getStyleClass().add("tool");
         strip.setAlignment(Pos.CENTER_LEFT);

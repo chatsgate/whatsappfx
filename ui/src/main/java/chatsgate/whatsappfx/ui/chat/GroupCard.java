@@ -2,17 +2,16 @@ package chatsgate.whatsappfx.ui.chat;
 
 import chatsgate.whatsappfx.core.Json;
 import chatsgate.whatsappfx.core.Log;
-import chatsgate.whatsappfx.ui.theme.Theme;
+import chatsgate.whatsappfx.ui.Keys;
+import chatsgate.whatsappfx.ui.Look;
+import chatsgate.whatsappfx.ui.Tips;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import javafx.application.Platform;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Scene;
-import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
-import javafx.scene.control.ButtonBar;
-import javafx.scene.control.ButtonType;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListView;
 import javafx.scene.control.TextField;
@@ -46,7 +45,7 @@ final class GroupCard {
     final Label title = new Label(), sub = new Label(), topic = new Label(), note = new Label("Asking WhatsApp …");
     final ListView<Member> members = new ListView<>();
     final TextField number = new TextField();
-    final Button add = new Button("Add  Enter"), remove = new Button("Remove  Delete");
+    final Button add = new Button(Keys.label("Add", "Enter")), remove = new Button(Keys.label("Remove", "Delete"));
     final HBox adminRow = new HBox(8, number, add, remove);
     boolean iAmAdmin;
     String groupName;
@@ -63,9 +62,9 @@ final class GroupCard {
         var avatar = new Avatar(96, w.data.pictures);
         avatar.set(groupName, jid, true);
         title.setText(groupName);
-        title.setStyle("-fx-font-size: 20px; -fx-font-weight: bold;");
+        title.getStyleClass().add("info-title");
         title.setWrapText(true);
-        sub.setStyle("-fx-opacity: 0.7;");
+        sub.getStyleClass().add("info-dim");
         topic.setWrapText(true);
         note.setWrapText(true);
         members.setPlaceholder(new Label("No members shown yet."));
@@ -85,19 +84,20 @@ final class GroupCard {
         number.setOnAction(e -> addNumber());
         adminRow.setVisible(false);
         adminRow.managedProperty().bind(adminRow.visibleProperty());
-        var close = new Button("Close  Esc");
+        var close = new Button(Keys.label("Close", "Esc"));
         close.setFocusTraversable(false);
         close.setOnAction(e -> stage.close());
         var root = new VBox(10, avatar, title, sub, topic, members, adminRow, note, close);
         root.setAlignment(Pos.TOP_CENTER);
         root.setPadding(new Insets(20));
-        root.setStyle(Theme.css(w.hub.colour()));
-        var scene = new Scene(root, 520, 640);
+        root.getStyleClass().add("win-body");
+        var framed = Look.bar(stage, root, false);
+        var scene = new Scene(framed, 520, 660);
+        scene.getStylesheets().setAll(chatsgate.whatsappfx.ui.theme.Scale.sheets("chat/chat.css"));
         scene.addEventFilter(KeyEvent.KEY_PRESSED, this::key);
         stage.initOwner(w.stage);
-        stage.setTitle("Group info");
         stage.setScene(scene);
-        chatsgate.whatsappfx.ui.Popups.closeWith(stage);
+        Look.dress(w.hub, stage, framed, () -> "Group info", true);
         stage.setOnHidden(e -> stage.setScene(null));
         ask(null);
     }
@@ -171,14 +171,8 @@ final class GroupCard {
     }
 
     private boolean confirmRemove(Member m) {
-        var yes = new ButtonType("Remove", ButtonBar.ButtonData.OK_DONE);
-        var keep = new ButtonType("Cancel", ButtonBar.ButtonData.CANCEL_CLOSE);
-        var ask = new Alert(Alert.AlertType.CONFIRMATION, "", keep, yes);
-        ask.initOwner(stage);
-        ask.setTitle("Remove from group");
-        ask.setHeaderText("Remove " + m.shown().strip() + " from “" + groupName + "”?");
-        ask.setContentText("Everyone in the group is told that they were removed. Enter removes, Esc keeps.");
-        return ask.showAndWait().filter(b -> b == yes).isPresent();
+        return chatsgate.whatsappfx.ui.Ask.over(stage, "Remove from group").head("Remove " + m.shown().strip() + " from “" + groupName + "”?")
+                .text("Everyone in the group is told that they were removed.").danger("Remove").confirmed();
     }
 
     /** One write to the group, then the list is read again. Nothing is shown as done until WhatsApp has answered for each person. */

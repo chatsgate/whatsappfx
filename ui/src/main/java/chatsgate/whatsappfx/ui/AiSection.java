@@ -53,24 +53,23 @@ final class AiSection {
     }
 
     static void provider(SettingsWindow w) {
-        var d = new ChoiceDialog<>(AiTarget.of(w.hub.config).provider().label, Arrays.stream(AiProvider.values()).map(p -> p.label).toList());
-        ask(w, d, "Who writes the drafts", "Up and Down choose, Enter sets it, Esc leaves it as it is.")
+        Ask.over(w.stage, "AI replies").head("Who writes the drafts").yes("Set")
+                .chosen(AiTarget.of(w.hub.config).provider().label, Arrays.stream(AiProvider.values()).map(p -> p.label).toList())
                 .ifPresent(label -> Arrays.stream(AiProvider.values()).filter(p -> p.label.equals(label)).forEach(p -> w.hub.config.aiProvider(p.id)));
         w.refresh();
     }
 
     static void model(SettingsWindow w) {
         var t = AiTarget.of(w.hub.config);
-        var d = new TextInputDialog(t.model());
-        ask(w, d, "Model", "The model's name as " + t.label() + " writes it." + (t.provider().model.isEmpty() ? "" : " Blank goes back to " + t.provider().model + "."))
-                .ifPresent(m -> { w.hub.config.aiModel(t.provider().id, m.strip().equals(t.provider().model) ? "" : m); TESTED.remove(t.provider()); });
+        Ask.over(w.stage, "AI replies").head("Model").text("The model's name as " + t.label() + " writes it." + (t.provider().model.isEmpty() ? "" : " Blank goes back to " + t.provider().model + "."))
+                .yes("Set").typed(t.model(), 36, false).ifPresent(m -> { w.hub.config.aiModel(t.provider().id, m.strip().equals(t.provider().model) ? "" : m); TESTED.remove(t.provider()); });
         w.refresh();
     }
 
     /** Another address is another receiver: the key entered for the old one must not go to it. */
     static void address(SettingsWindow w) {
         var c = w.hub.config;
-        ask(w, new TextInputDialog(c.aiAddress()), "Address", "The base address of the service, such as https://ai.example.com/v1").map(String::strip).filter(a -> !a.equals(c.aiAddress())).ifPresent(a -> {
+        Ask.over(w.stage, "AI replies").head("Address").text("The base address of the service, such as https://ai.example.com/v1").yes("Set").typed(c.aiAddress(), 44, false).map(String::strip).filter(a -> !a.equals(c.aiAddress())).ifPresent(a -> {
             var bad = AiTarget.addressProblem(a);
             if (bad != null) { w.say(bad); return; }
             var had = AiKeys.has(AiProvider.OTHER);
@@ -78,26 +77,19 @@ final class AiSection {
             if (failed != null) { w.say("Address unchanged: " + failed); return; }
             c.aiAddress(a);
             TESTED.remove(AiProvider.OTHER);
-            w.say("Address set." + (had ? " The key was for the old address and is removed: enter the key for this one (F4)." : ""));
+            w.say("Address set." + (had ? " The key was for the old address and is removed: enter the key for this one" + Keys.say(" (F4).", ".") : ""));
         });
         w.refresh();
     }
 
     static void key(SettingsWindow w) {
         var p = AiTarget.of(w.hub.config).provider();
-        var box = new PasswordField();
-        box.setPrefColumnCount(40);
-        var d = new Dialog<String>();
-        d.getDialogPane().getButtonTypes().addAll(ButtonType.OK, ButtonType.CANCEL);
-        d.getDialogPane().setContent(box);
-        d.setResultConverter(b -> b == ButtonType.OK ? box.getText() : null);
-        d.setOnShown(e -> box.requestFocus());
-        ask(w, d, "Key for " + p.label, "Paste your key (a right click pastes too). Enter keeps it, Esc leaves things as they are.").ifPresent(k -> {
+        Ask.over(w.stage, "AI replies").head("Key for " + p.label).text("Paste your key (a right click pastes too). It is kept by the system's key store, not in a file.")
+                .yes("Keep").typed("", 44, true).ifPresent(k -> {
             var bad = AiKeys.put(p, k);
             TESTED.remove(p);
-            w.say(bad != null ? bad : "Key kept. F5 tests it.");
+            w.say(bad != null ? bad : Keys.say("Key kept. F5 tests it.", "Key kept. Test it next."));
         });
-        box.clear();
         w.refresh();
     }
 
@@ -111,9 +103,8 @@ final class AiSection {
     }
 
     static void instruction(SettingsWindow w) {
-        var d = new TextInputDialog(w.hub.config.aiInstruction());
-        d.getEditor().setPrefColumnCount(48);
-        ask(w, d, "Keep to this in every draft", "For instance: Keep it short, answer in the language of the message. Blank for nothing.").ifPresent(w.hub.config::aiInstruction);
+        Ask.over(w.stage, "AI replies").head("Keep to this in every draft").text("For instance: Keep it short, answer in the language of the message. Blank for nothing.")
+                .yes("Set").width(560).typed(w.hub.config.aiInstruction(), 52, false).ifPresent(w.hub.config::aiInstruction);
         w.refresh();
     }
 
@@ -125,12 +116,5 @@ final class AiSection {
             TESTED.put(t.provider(), said);
             Platform.runLater(() -> { w.say(said); w.refresh(); });
         });
-    }
-
-    private static <T> Optional<T> ask(SettingsWindow w, Dialog<T> d, String title, String words) {
-        d.initOwner(w.stage);
-        d.setTitle(title);
-        d.setHeaderText(words);
-        return d.showAndWait();
     }
 }

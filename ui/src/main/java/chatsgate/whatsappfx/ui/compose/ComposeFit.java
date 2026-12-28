@@ -1,5 +1,6 @@
 package chatsgate.whatsappfx.ui.compose;
 
+import chatsgate.whatsappfx.ui.theme.Scale;
 import javafx.application.Platform;
 import javafx.scene.Node;
 import javafx.scene.Parent;
@@ -76,7 +77,7 @@ final class ComposeFit {
     void below(double extra) {
         if (extra == this.extra && page.getStyle() != null && !page.getStyle().isEmpty()) return;
         this.extra = extra;
-        page.setStyle("-fx-padding: 6 4 " + (PAD + extra) + " 4; -fx-font-size: 14.5px;");
+        page.setStyle("-fx-padding: 6 4 " + (PAD + extra) + " 4; " + Scale.BODY);
     }
 
     void size(double h) {

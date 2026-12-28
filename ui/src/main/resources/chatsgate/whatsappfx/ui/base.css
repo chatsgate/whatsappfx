@@ -1,0 +1,114 @@
+/* What every window of the app shares (PRP 002W): the font, and the standard controls in the theme, so that nothing shows the
+   toolkit's grey look. Sizes, radii and shadows are names of the scale (theme/Scale.java puts the values in); colours are the
+   looked-up names Theme sets on a window's root (theme/Css.java). A window's own sheet comes after this one.
+   Shade has a meaning: flat is a surface; $raise-1 lies on a surface and can be pressed; $raise-2 floats over the window.
+   Hover is one step of tint, pressed two; the focus of the keyboard is a 2 px line in the number's colour. */
+.root { -fx-font-family: $font; -fx-font-size: $t-body; }
+.label { -fx-text-fill: -wa-text; }
+
+/* ---- the app's own bar (littlejlib vertbar) on a window or a dialog ---- */
+.vertbar { -vertbar-fg: -wa-text; }
+.vertbar-title { -fx-font-family: $font; -fx-font-size: $t-label; -fx-font-weight: bold; }
+.win-root { -fx-background-color: -wa-frame; }
+.win-body { -fx-background-color: -wa-chat-top; }
+.win-bar .window-button { -fx-min-height: 44px; -fx-pref-height: 44px; -fx-min-width: 44px; -fx-pref-width: 44px; }
+
+/* ---- buttons: plain, .primary (the one that goes on), .danger (cannot be undone), .quiet (no plate until the pointer is on it) ---- */
+.button, .toggle-button {
+    -fx-background-color: -wa-chip; -fx-background-insets: 0; -fx-background-radius: $r-m;
+    -fx-border-color: transparent; -fx-border-width: 2; -fx-border-radius: $r-m; -fx-border-insets: -2;
+    -fx-text-fill: -wa-text; -fx-font-size: $t-label; -fx-padding: 7 16 7 16; -fx-cursor: hand; -fx-graphic-text-gap: 8;
+}
+.button:hover, .toggle-button:hover { -fx-background-color: -wa-chip, -wa-hover; }
+.button:pressed, .button:armed, .toggle-button:pressed { -fx-background-color: -wa-chip, -wa-select; }
+.button:focus-visible, .toggle-button:focus-visible { -fx-border-color: -wa-accent; }
+.button:disabled, .toggle-button:disabled { -fx-opacity: 0.45; }
+.toggle-button:selected { -fx-background-color: -wa-chip-on; -fx-text-fill: -wa-chip-on-text; -fx-font-weight: bold; }
+.button.primary { -fx-background-color: -wa-accent; -fx-text-fill: -wa-on-accent; -fx-font-weight: bold; }
+.button.primary:hover { -fx-background-color: -wa-accent, rgba(255,255,255,0.14); }
+.button.primary:pressed, .button.primary:armed { -fx-background-color: -wa-accent, rgba(0,0,0,0.14); }
+.button.primary:focus-visible { -fx-border-color: -wa-text; }
+.button.danger { -fx-background-color: -wa-missed; -fx-text-fill: white; -fx-font-weight: bold; }
+.button.danger:hover { -fx-background-color: -wa-missed, rgba(255,255,255,0.14); }
+.button.danger:pressed, .button.danger:armed { -fx-background-color: -wa-missed, rgba(0,0,0,0.14); }
+.button.danger:focus-visible { -fx-border-color: -wa-text; }
+.button.quiet { -fx-background-color: transparent; }
+.button.quiet:hover { -fx-background-color: -wa-hover; }
+.button.quiet:pressed, .button.quiet:armed { -fx-background-color: -wa-select; }
+/* a key's name on a button or beside a word, shown only while the F-keys are shown (Keys.java) */
+.key-cap { -fx-background-color: -wa-fkey; -fx-background-radius: $r-s; -fx-text-fill: -wa-fkey-text; -fx-font-size: $t-micro; -fx-font-weight: bold; -fx-padding: 1 6 1 6; }
+.primary .key-cap { -fx-background-color: rgba(0,0,0,0.18); -fx-text-fill: -wa-on-accent; }
+.danger .key-cap { -fx-background-color: rgba(0,0,0,0.18); -fx-text-fill: white; }
+
+/* ---- where one types ---- */
+.text-field, .text-area, .password-field {
+    -fx-background-color: -wa-line, -wa-input; -fx-background-insets: 0, 1; -fx-background-radius: $r-m;
+    -fx-text-fill: -wa-text; -fx-prompt-text-fill: -wa-muted; -fx-highlight-fill: -wa-accent; -fx-highlight-text-fill: -wa-on-accent;
+    -fx-control-inner-background: -wa-input; -fx-font-size: $t-body; -fx-padding: 7 10 7 10;
+}
+.text-field:focused, .text-area:focused, .password-field:focused { -fx-background-color: -wa-accent, -wa-input; -fx-background-insets: 0, 2; }
+.text-area .content { -fx-background-color: transparent; -fx-padding: 0; }
+.text-area .scroll-pane, .text-area .scroll-pane > .viewport { -fx-background-color: transparent; }
+.check-box { -fx-text-fill: -wa-text; -fx-font-size: $t-label; -fx-cursor: hand; }
+.check-box .box { -fx-background-color: -wa-muted, -wa-pop; -fx-background-insets: 0, 1.5; -fx-background-radius: $r-s; -fx-padding: 3; }
+.check-box:selected .box { -fx-background-color: -wa-accent, -wa-accent; }
+.check-box .mark { -fx-background-color: transparent; }
+.check-box:selected .mark { -fx-background-color: -wa-on-accent; }
+.check-box:focus-visible .box { -fx-background-color: -wa-text, -wa-pop; }
+.check-box:focus-visible:selected .box { -fx-background-color: -wa-text, -wa-accent; }
+
+/* ---- lists and scrolling ---- */
+.list-view { -fx-background-color: transparent; -fx-background-insets: 0; -fx-padding: 0; -fx-control-inner-background: transparent; }
+.list-cell, .list-cell:odd { -fx-background-color: transparent; -fx-text-fill: -wa-text; -fx-padding: 7 12 7 12; -fx-background-radius: $r-m; }
+.list-cell:filled:hover { -fx-background-color: -wa-hover; }
+.list-cell:filled:selected, .list-view:focused .list-cell:filled:selected {
+    -fx-background-color: -wa-accent, -wa-pop-select; -fx-background-insets: 0, 0 0 0 3; -fx-text-fill: -wa-text;
+}
+.list-view .placeholder .label { -fx-text-fill: -wa-muted; }
+.scroll-pane, .scroll-pane > .viewport { -fx-background-color: transparent; -fx-background-insets: 0; -fx-padding: 0; }
+.scroll-pane > .corner { -fx-background-color: transparent; }
+.scroll-bar, .scroll-bar .track, .scroll-bar .track-background { -fx-background-color: transparent; -fx-background-insets: 0; }
+.scroll-bar:vertical { -fx-pref-width: 10; }
+.scroll-bar:horizontal { -fx-pref-height: 10; }
+.scroll-bar .thumb { -fx-background-color: -wa-scroll; -fx-background-insets: 2; -fx-background-radius: $r-s; }
+.scroll-bar .increment-button, .scroll-bar .decrement-button { -fx-padding: 0; -fx-pref-height: 0; -fx-pref-width: 0; -fx-opacity: 0; }
+.scroll-bar .increment-arrow, .scroll-bar .decrement-arrow { -fx-padding: 0; -fx-shape: ""; }
+.progress-bar .track { -fx-background-color: -wa-line; -fx-background-insets: 0; -fx-background-radius: $r-s; }
+.progress-bar .bar { -fx-background-color: -wa-accent; -fx-background-insets: 0; -fx-background-radius: $r-s; -fx-padding: 3; }
+.separator .line { -fx-border-color: -wa-line; }
+
+/* ---- what floats over the window: menus and tooltips ---- */
+.context-menu { -fx-background-color: -wa-pop-line, -wa-pop; -fx-background-insets: 0, 1; -fx-background-radius: $r-l; -fx-padding: 6 0 6 0; -fx-effect: $raise-2; }
+.context-menu .menu-item { -fx-padding: 7 24 7 16; }
+.context-menu .menu-item .label { -fx-text-fill: -wa-text; -fx-font-size: $t-body; }
+.context-menu .menu-item:focused { -fx-background-color: -wa-pop-select; }
+.context-menu .menu-item:disabled { -fx-opacity: 0.45; }
+.context-menu .separator { -fx-padding: 4 0 4 0; }
+.context-menu .separator .line { -fx-border-color: -wa-pop-line; }
+.tooltip {
+    -fx-background-color: -wa-text; -fx-text-fill: -wa-chat-top; -fx-background-radius: $r-m; -fx-padding: 6 10 6 10;
+    -fx-font-family: $font; -fx-font-size: $t-small; -fx-effect: $raise-1;
+}
+
+/* ---- a dialog of ours (Ask.java): a heading, what it means, what to type or choose, and the buttons at the right ---- */
+.ask-body { -fx-padding: 20 24 20 24; -fx-spacing: 12; }
+.ask-head { -fx-font-size: $t-title; -fx-font-weight: bold; }
+.ask-text { -fx-text-fill: -wa-muted; -fx-font-size: $t-label; }
+.ask-quote { -fx-background-color: -wa-hover; -fx-background-radius: $r-m; -fx-padding: 8 12 8 12; -fx-font-size: $t-label; }
+.ask-buttons { -fx-spacing: 8; -fx-padding: 8 0 0 0; -fx-alignment: center-right; }
+/* in a dialog the button Enter takes always shows it, however the focus came there */
+.ask-buttons .button:focused { -fx-border-color: -wa-text; }
+.ask-buttons .button { -fx-min-width: 88; }
+.ask-list { -fx-background-color: -wa-line, -wa-input; -fx-background-insets: 0, 1; -fx-background-radius: $r-m; -fx-padding: 4; }
+.ask-code { -fx-font-family: $mono; -fx-font-size: $t-title; }
+.ask-fact-name { -fx-text-fill: -wa-muted; -fx-font-size: $t-label; }
+.ask-fact { -fx-font-size: $t-label; -fx-font-weight: bold; }
+
+/* ---- a row of keys along the bottom of a window (KeyRow.java), shown only while the F-keys are shown ---- */
+.key-chip { -fx-cursor: hand; }
+.key-word { -fx-text-fill: -wa-muted; -fx-font-size: $t-small; }
+.key-chip:hover .key-word { -fx-text-fill: -wa-text; }
+.key-chip:hover .key-cap { -fx-background-color: -wa-accent; -fx-text-fill: -wa-on-accent; }
+
+/* an arrow or a cross written as a character: from the symbol font, so that it never comes out as a coloured emoji */
+.glyph, .close, .fb { -fx-font-family: $symbol; }

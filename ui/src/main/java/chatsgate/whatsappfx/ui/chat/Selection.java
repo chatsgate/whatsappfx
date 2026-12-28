@@ -1,5 +1,7 @@
 package chatsgate.whatsappfx.ui.chat;
 
+import chatsgate.whatsappfx.ui.Tips;
+import chatsgate.whatsappfx.ui.Keys;
 import chatsgate.whatsappfx.ui.theme.Theme;
 import javafx.beans.property.SimpleIntegerProperty;
 import javafx.geometry.Insets;
@@ -49,7 +51,8 @@ final class Selection {
         cancel.setOnMouseClicked(e -> cancel());
         count.getStyleClass().add("select-count");
         var hint = new Label("Space or a click ticks, arrows move");
-        hint.getStyleClass().add("select-hint");
+        hint.getStyleClass().addAll("select-hint", "key-hint");
+        Keys.show(hint);
         hint.setMinWidth(0);
         var grow = new Region();
         HBox.setHgrow(grow, Priority.ALWAYS);

@@ -6,7 +6,6 @@ import chatsgate.whatsappfx.daemon.call.QuietTest;
 import chatsgate.whatsappfx.daemon.call.SoundList;
 import javafx.application.Platform;
 import javafx.scene.Node;
-import javafx.scene.control.ChoiceDialog;
 import javafx.scene.input.KeyCode;
 
 import module java.base;
@@ -34,7 +33,7 @@ final class SoundSection {
         device(w, rows, acts, KeyCode.F4, "Ringing", "for incoming calls, the chime of a new message and the other short sounds", c.ringDevice(), speakers, v -> { c.ringDevice(v); Sound.sample(v); });
         var on = c.quietTest();
         Runnable quiet = () -> { quiet(c); w.refresh(); };
-        rows.add(clickable(row("Quiet test" + (on ? ": on until " + until(c) : ""), (on ? "Calls and messages between your own numbers here make no sound, use no microphone and open no window or card. F6 ends it."
+        rows.add(clickable(row("Quiet test" + (on ? ": on until " + until(c) : ""), (on ? "Calls and messages between your own numbers here make no sound, use no microphone and open no window or card. {F6 ends it.|A click ends it.}"
                 : "Off. For trying things out while you work: calls and messages between your own numbers here make no sound, use no microphone and open no window or card, for " + QuietTest.DEFAULT_HOURS + " hours.")
                 + " Everyone else reaches you as always.", toggle(on, quiet), on), quiet));
         acts.add(new Act(KeyCode.F6, "Quiet test on/off", quiet));
@@ -79,11 +78,7 @@ final class SoundSection {
                 var all = new LinkedHashSet<>(List.of(DEFAULT));
                 all.addAll(there);
                 var now = there.stream().filter(d -> !chosen.isBlank() && connected(chosen, List.of(d))).findFirst().orElse(DEFAULT);
-                var d = new ChoiceDialog<>(now, all);
-                d.initOwner(w.stage);
-                d.setTitle(title);
-                d.setHeaderText("Up and Down choose, Enter sets it, Esc leaves it as it is.");
-                d.showAndWait().ifPresent(v -> set.accept(v.equals(DEFAULT) ? "" : v));
+                Ask.over(w.stage, "Sound").head(title).yes("Set").width(520).chosen(now, all).ifPresent(v -> set.accept(v.equals(DEFAULT) ? "" : v));
                 w.refresh();
             });
         });

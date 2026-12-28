@@ -1,5 +1,6 @@
 package chatsgate.whatsappfx.ui.chat;
 
+import chatsgate.whatsappfx.ui.theme.Scale;
 import javafx.application.Platform;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
@@ -197,7 +198,7 @@ final class MessagePane {
         phone = row.group ? null : row.phone;
         name = row.name;
         avatar.set(row.name, row.jid, row.group);
-        title.set(row.name, "-fx-font-size: 16px;");
+        title.set(row.name, Scale.TITLE);
         sub.setText(row.group ? "group" : row.phone == null ? "" : "+" + row.phone);
     }
 

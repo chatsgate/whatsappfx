@@ -1,5 +1,6 @@
 package chatsgate.whatsappfx.ui.chat;
 
+import chatsgate.whatsappfx.ui.theme.Scale;
 import javafx.geometry.Pos;
 import javafx.geometry.Rectangle2D;
 import javafx.scene.Cursor;
@@ -72,7 +73,7 @@ final class AlbumView {
         }
         if (more > 0) {
             var label = new Label("+" + more);
-            label.setStyle("-fx-text-fill: white; -fx-font-size: 28px; -fx-background-color: rgba(0,0,0,0.45);");
+            label.setStyle("-fx-text-fill: white; -fx-background-color: rgba(0,0,0,0.45);" + Scale.DISPLAY);
             label.setMinSize(width, TILE);
             label.setAlignment(Pos.CENTER);
             tile.getChildren().add(label);

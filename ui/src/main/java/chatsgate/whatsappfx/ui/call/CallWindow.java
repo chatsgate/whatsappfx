@@ -1,5 +1,7 @@
 package chatsgate.whatsappfx.ui.call;
 
+import chatsgate.whatsappfx.ui.Tips;
+import chatsgate.whatsappfx.ui.Keys;
 import chatsgate.whatsappfx.daemon.transcribe.KeyFiles;
 import chatsgate.whatsappfx.ui.KeyHelp;
 import chatsgate.whatsappfx.core.Log;
@@ -70,7 +72,7 @@ public final class CallWindow {
         var w = OPEN.get(key(s));
         if (w == null) {
             w = new CallWindow(CallSetup.of(hub, who, s, hub.config.transcriptCorrections()), s);
-            Look.dress(hub, w.stage, w.layout.root, w::title, true);
+            Look.dress(hub, w.stage, w.stage.getScene().getRoot(), w::title, true);
         }
         w.present();
         Log.info("call " + s.callId() + " (" + hub.account + "): call window shown, " + s.phase().name().toLowerCase(Locale.ROOT));
@@ -85,7 +87,7 @@ public final class CallWindow {
         var w = OPEN.get(key(s));
         if (w == null) {
             w = new CallWindow(setup, s);
-            w.layout.root.setStyle(chatsgate.whatsappfx.ui.theme.Theme.css(setup.colour));
+            w.stage.getScene().getRoot().setStyle(chatsgate.whatsappfx.ui.theme.Theme.css(setup.colour));
             w.stage.setTitle(w.title());
         }
         w.present();
@@ -121,9 +123,10 @@ public final class CallWindow {
         if (s.video()) model.note(0, "Video comes later: this window shows the sound and the transcript only", true);
         var on = feed != null && feed.on();
         transcriptLayout = on;
-        var scene = new Scene(layout.root, on ? CallActions.SIZE[0] : CLASSIC_W, on ? CallActions.SIZE[1] : CLASSIC_H);
-        scene.getStylesheets().add(CallWindow.class.getResource("call.css").toExternalForm());
+        var scene = new Scene(Look.bar(stage, layout.root, false), on ? CallActions.SIZE[0] : CLASSIC_W, (on ? CallActions.SIZE[1] : CLASSIC_H) + 12);
+        scene.getStylesheets().setAll(chatsgate.whatsappfx.ui.theme.Scale.sheets("call/call.css"));
         scene.addEventFilter(KeyEvent.KEY_PRESSED, e -> CallWindowKeys.key(this, e));
+        Keys.watch(stage, () -> { Keys.sweep(scene.getRoot()); refresh(); });
         scene.widthProperty().addListener((o, was, now) -> arrange());
         stage.setScene(scene);
         stage.setMinWidth(320);

@@ -1,5 +1,7 @@
 package chatsgate.whatsappfx.ui.call;
 
+import chatsgate.whatsappfx.ui.Tips;
+import chatsgate.whatsappfx.ui.Keys;
 import javafx.geometry.Pos;
 import javafx.scene.control.Label;
 import javafx.scene.input.KeyCode;
@@ -21,7 +23,7 @@ final class CallKeys {
     List<String> shown = List.of();
 
     CallKeys() {
-        bar.getStyleClass().add("call-keys");
+        bar.getStyleClass().addAll("call-keys", "key-line");
         bar.setAlignment(Pos.CENTER);
     }
 
@@ -45,8 +47,7 @@ final class CallKeys {
         shown = texts;
         bar.getChildren().clear();
         for (var k : want) {
-            var key = new Label(k);
-            key.getStyleClass().add("call-key");
+            var key = Keys.cap(k);
             var l = new Label(labels.getOrDefault(k, ""));
             l.getStyleClass().add("call-key-label");
             var chip = new HBox(5, key, l);
@@ -55,6 +56,7 @@ final class CallKeys {
             code.ifPresent(c -> chip.setOnMouseClicked(e -> actions.get(c).run()));
             bar.getChildren().add(chip);
         }
+        Keys.show(bar);
     }
 
     /** Runs the action of a plain key (no Ctrl, Alt, Shift); true when it had one. */

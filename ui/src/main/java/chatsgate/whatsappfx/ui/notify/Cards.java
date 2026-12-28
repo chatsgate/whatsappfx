@@ -122,7 +122,7 @@ public final class Cards {
         var scene = new Scene(stack); // no explicit size: sizeToScene must follow the cards
         restyle(scene);
         chatsgate.whatsappfx.ui.theme.Theme.onChange(() -> { restyle(scene); for (var c : cards) c.restyle(); });
-        scene.getStylesheets().add(Cards.class.getResource("cards.css").toExternalForm());
+        scene.getStylesheets().setAll(chatsgate.whatsappfx.ui.theme.Scale.sheets("notify/cards.css"));
         // Only a click into a text box takes the keyboard. Taking it on every press changed the window's activation in the
         // middle of the click, and JavaFX then dropped the click: the close button and the chips did nothing (2026-10-27).
         scene.addEventFilter(MouseEvent.MOUSE_PRESSED, e -> {

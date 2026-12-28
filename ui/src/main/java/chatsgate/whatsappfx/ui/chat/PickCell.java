@@ -1,5 +1,6 @@
 package chatsgate.whatsappfx.ui.chat;
 
+import chatsgate.whatsappfx.ui.theme.Scale;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.control.CheckBox;
@@ -44,7 +45,7 @@ final class PickCell extends ListCell<ChatRow> {
         super.updateItem(row, empty);
         if (empty || row == null) { setGraphic(null); return; }
         avatar.set(row.name, row.jid, row.group);
-        name.set(row.name, "-fx-font-size: 15px;");
+        name.set(row.name, Scale.TITLE);
         sub.setText(row.group ? "Group" : row.phone == null ? "" : "+" + row.phone);
         paint();
         setGraphic(root);

@@ -121,7 +121,7 @@ final class TrayCard {
         root.setPadding(new Insets(PAD));
         var scene = new Scene(root);
         scene.setFill(Color.TRANSPARENT);
-        scene.getStylesheets().add(TrayCard.class.getResource("tray.css").toExternalForm());
+        scene.getStylesheets().setAll(chatsgate.whatsappfx.ui.theme.Scale.sheets("tray.css"));
         scene.setOnKeyPressed(e -> {
             switch (e.getCode()) {
                 case ESCAPE -> close();
@@ -168,7 +168,8 @@ final class TrayCard {
         card.getChildren().setAll(card.getChildren().getFirst());
         for (var m : list) card.getChildren().add(m instanceof SeparatorMenuItem ? line() : row(m));
         var legend = new Label("↑/↓ choose · F2 run · Esc close");
-        legend.getStyleClass().add("tray-legend");
+        legend.getStyleClass().addAll("tray-legend", "key-hint");
+        Keys.show(legend);
         card.getChildren().add(legend);
     }
 

@@ -1,5 +1,7 @@
 package chatsgate.whatsappfx.ui.chat;
 
+import chatsgate.whatsappfx.ui.Tips;
+import chatsgate.whatsappfx.ui.Keys;
 import javafx.application.Platform;
 import javafx.scene.Scene;
 import javafx.scene.control.ContextMenu;
@@ -185,8 +187,7 @@ public final class ChatWindow {
         frame.thickness(Theme.frameThickness());
 
         var scene = new Scene(frame.root, 1100, 740);
-        scene.getStylesheets().add(ChatWindow.class.getResource("chat.css").toExternalForm());
-        scene.getStylesheets().add(ChatWindow.class.getResource("forward.css").toExternalForm());
+        scene.getStylesheets().setAll(chatsgate.whatsappfx.ui.theme.Scale.sheets("chat/chat.css", "chat/forward.css"));
         scene.addEventFilter(KeyEvent.KEY_PRESSED, e -> { if (!keys.handle(e)) keys(e); });
         scene.addEventFilter(javafx.event.Event.ANY, e -> Activity.touch());
         stage.setScene(scene);
@@ -313,9 +314,9 @@ public final class ChatWindow {
         official.setOnAction(e -> openOfficial());
         var close = new MenuItem("Close the WhatsApp app");
         close.setOnAction(e -> closeOfficial());
-        var fkeys = new javafx.scene.control.CheckMenuItem("Show the F-keys at the bottom");
+        var fkeys = new javafx.scene.control.CheckMenuItem("Show the keys");
         fkeys.setSelected(hub.config.showKeys());
-        fkeys.setOnAction(e -> { hub.config.showKeys(fkeys.isSelected()); bottomChanged(); });
+        fkeys.setOnAction(e -> { hub.config.showKeys(fkeys.isSelected()); bottomChanged(); Keys.changed(); });
         var memory = new javafx.scene.control.CheckMenuItem("Show memory use at the bottom");
         memory.setSelected(hub.config.showMemory());
         memory.setOnAction(e -> { hub.config.showMemory(memory.isSelected()); bottomChanged(); });
@@ -334,7 +335,7 @@ public final class ChatWindow {
         refresh.setOnAction(e -> reload());
         var official = new MenuItem("Open this chat in the WhatsApp app");
         official.setOnAction(e -> openOfficial());
-        var pictures = new MenuItem(pane.show.running() ? "Stop showing pictures (" + PicBar.KEY + ")" : "Show pictures (" + PicBar.KEY + ")");
+        var pictures = new MenuItem((pane.show.running() ? "Stop showing pictures" : "Show pictures") + Keys.say(" (" + PicBar.KEY + ")", ""));
         pictures.setOnAction(e -> pane.show.toggle());
         var always = new javafx.scene.control.CheckMenuItem("Always show pictures in this chat");
         always.setSelected(pane.show.always.any(pane.jids));

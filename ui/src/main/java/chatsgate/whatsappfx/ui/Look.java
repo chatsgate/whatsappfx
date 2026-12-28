@@ -2,6 +2,12 @@ package chatsgate.whatsappfx.ui;
 
 import javafx.scene.Parent;
 import javafx.scene.image.Image;
+import javafx.scene.layout.Priority;
+import javafx.scene.layout.Region;
+import javafx.scene.layout.VBox;
+import javafx.stage.Window;
+import littlejlib.vertbar.VertBar;
+import chatsgate.whatsappfx.daemon.Palette;
 import javafx.scene.paint.Color;
 import javafx.stage.Stage;
 import javafx.stage.StageStyle;
@@ -14,15 +20,16 @@ import module java.base;
 
 /**
  * What tells one number's windows from another's, and what makes every window light or dark: the colours of the theme for the
- * number's colour ({@link Theme}) on the window's root, its name in the title, the taskbar icon repainted in its colour. The chats
- * window draws its own title bar (vertbar) in the number's wash; a dialog keeps the system title bar, painted in the theme by DWM
- * with the number's colour as its edge. A window is dressed once when it is made ({@link #dress}) and again whenever the person
+ * number's colour ({@link Theme}) on the window's root, its name in the title, the taskbar icon repainted in its colour. Every
+ * window and dialog has the app's own bar (vertbar) on the number's wash ({@link #bar}); one still left with the system title bar
+ * has it painted in the theme by DWM, with the number's colour as its edge. A window is dressed once when it is made ({@link #dress}) and again whenever the person
  * changes the name, the colour or the theme, while it is open.
  */
 public final class Look {
 
     private static final Map<Hub, List<Dressed>> OPEN = new ConcurrentHashMap<>();
     private static final Map<String, List<Image>> ICONS = new ConcurrentHashMap<>();
+    private static final String BAR = "whatsappfx.bar";
 
     static { Theme.onChange(Look::restyleAll); }
 
@@ -55,8 +62,47 @@ public final class Look {
         for (var h : OPEN.keySet()) restyle(h);
     }
 
+    /**
+     * The app's own bar over {@code content}, as the window's root: the icon and the title at the left, close at the right (a
+     * dialog has no minimise and maximise). Before the stage is shown; {@link #dress} then keeps the bar's title and icon. FX thread.
+     */
+    public static VBox bar(Stage stage, Region content, boolean dialog) {
+        stage.initStyle(StageStyle.EXTENDED);
+        var bar = new VertBar(stage);
+        bar.getStyleClass().add("win-bar");
+        if (dialog) for (var id : new String[]{"#vertbar-minimise", "#vertbar-maximise"}) {
+            var b = bar.lookup(id);
+            if (b != null && b.getParent() instanceof javafx.scene.layout.Pane p) p.getChildren().remove(b);
+        }
+        stage.titleProperty().subscribe(bar::title);
+        VBox.setVgrow(content, Priority.ALWAYS);
+        var root = new VBox(bar, content);
+        root.getStyleClass().add("win-root");
+        stage.getProperties().put(BAR, bar);
+        return root;
+    }
+
+    /** The number whose window {@code w} is, or belongs to (a dialog over it, a menu of it); null when it is nobody's. */
+    public static Hub hub(Window w) {
+        for (var x = w; x != null; x = Popups.owner(x))
+            for (var e : OPEN.entrySet()) for (var d : e.getValue()) if (d.stage() == x) return e.getKey();
+        return null;
+    }
+
+    /** The colour a window over {@code owner} wears: its number's, or the first of the palette when it is nobody's. */
+    public static String colour(Window owner) {
+        var h = hub(owner);
+        return h != null ? h.colour() : Palette.COLOURS.getFirst();
+    }
+
+    /** The small picture of a number for a bar: the app's mark in its colour. */
+    public static Image mark(Hub hub) {
+        return AccountBrand.of(hub).icons().header(28);
+    }
+
     private static void paint(Hub hub, Dressed d) {
         d.stage().setTitle(d.title().get());
+        if (d.stage().getProperties().get(BAR) instanceof VertBar bar) bar.icon(mark(hub));
         d.root().setStyle(style(hub));
         d.stage().getIcons().setAll(icons(hub));
         d.after().run();

@@ -1,5 +1,6 @@
 package chatsgate.whatsappfx.ui.chat;
 
+import chatsgate.whatsappfx.ui.theme.Scale;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.control.Button;
@@ -40,7 +41,7 @@ final class Attach {
         thumb.setFitWidth(64);
         thumb.setFitHeight(64);
         thumb.setPreserveRatio(true);
-        mark.setStyle("-fx-font-size: 34px;");
+        mark.setStyle(Scale.DISPLAY);
         name.getStyleClass().add("attach-name");
         hint.getStyleClass().add("attach-hint");
         var text = new VBox(2, name, hint);

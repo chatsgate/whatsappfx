@@ -193,7 +193,7 @@ warn(which + "WhatsApp unlinked this " + chatsgate.whatsappfx.wire.Os.DEVICE, "N
 
     static void testMessage(Hub hub) {
         chatsgate.whatsappfx.ui.notify.Notices.message(hub, "Test notification",
-                "This is how a new message appears. Type a reply in a real one; F5 opens the chat.", null);
+                "This is how a new message appears. Type a reply in a real one" + Keys.say("; F5 opens the chat.", "."), null);
         Sound.chime();
     }
 

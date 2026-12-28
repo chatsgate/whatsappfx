@@ -33,7 +33,7 @@ final class PhotoViewer {
     final ImageView view = new ImageView();
     final Label note = new Label(), where = new Label(), caption = new Label();
     final StackPane stand = new StackPane(view, note);
-    final Button withButton = button("Open with…  (W)", this::openWith);
+    final Button withButton = button("Open with…", "W", this::openWith);
     List<Msg> photos = List.of();
     int at;
     /** The file of the photo shown; null while it is on its way. */
@@ -47,22 +47,25 @@ final class PhotoViewer {
         view.fitHeightProperty().bind(stand.heightProperty());
         stand.setMinSize(0, 0);
         VBox.setVgrow(stand, Priority.ALWAYS);
-        note.setStyle("-fx-text-fill: white; -fx-background-color: rgba(0,0,0,0.65); -fx-padding: 6 12; -fx-background-radius: 8;");
+        note.getStyleClass().add("photo-note");
         StackPane.setAlignment(note, Pos.BOTTOM_CENTER);
-        where.setStyle("-fx-text-fill: #d1d7db;");
-        var row = new FlowPane(8, 8, button("◀  (Left)", () -> go(-1)), where, button("(Right)  ▶", () -> go(1)),
-                button("Open in app  (O)", this::external), withButton, button("Show in folder  (F)", this::reveal),
-                button("Reply  (R)", this::reply), button("More…  (M)", this::more), button("Close  (Esc)", stage::close));
+        where.getStyleClass().add("photo-where");
+        var row = new FlowPane(8, 8, button("◀", "Left", () -> go(-1)), where, button("▶", "Right", () -> go(1)),
+                button("Open in app", "O", this::external), withButton, button("Show in folder", "F", this::reveal),
+                button("Reply", "R", this::reply), button("More…", "M", this::more), button("Close", "Esc", stage::close));
         row.setAlignment(Pos.CENTER);
-        row.setStyle("-fx-padding: 10;");
+        row.getStyleClass().add("photo-row");
         caption.setWrapText(true);
-        caption.setStyle("-fx-text-fill: white; -fx-padding: 8 16 0 16;");
+        caption.getStyleClass().add("photo-caption");
         var root = new VBox(stand, caption, row);
-        root.setStyle("-fx-background-color: #0b141a;");
-        var scene = new Scene(root, 900, 700);
+        root.getStyleClass().add("photo-root");
+        var framed = chatsgate.whatsappfx.ui.Look.bar(stage, root, false);
+        var scene = new Scene(framed, 900, 712);
+        scene.getStylesheets().setAll(chatsgate.whatsappfx.ui.theme.Scale.sheets("chat/chat.css"));
         scene.addEventFilter(KeyEvent.KEY_PRESSED, this::key);
         stage.setScene(scene);
         stage.initOwner(w.stage);
+        chatsgate.whatsappfx.ui.Look.dress(w.hub, stage, framed, stage::getTitle, true);
         stage.setOnHidden(e -> { if (open == this) open = null; });
     }
 
@@ -178,9 +181,11 @@ final class PhotoViewer {
         if (m.actionable() && at != null) MessageMenu.of(w, m).show(w.pane.view, at.getX(), at.getY());
     }
 
-    private static Button button(String text, Runnable action) {
-        var b = new Button(text);
+    private static Button button(String text, String key, Runnable action) {
+        var b = new Button(chatsgate.whatsappfx.ui.Keys.label(text, key));
+        b.setTooltip(chatsgate.whatsappfx.ui.Tips.of(chatsgate.whatsappfx.ui.Keys.tip(text.length() > 1 ? text : "Left".equals(key) ? "Previous" : "Next", key)));
         b.setMnemonicParsing(false);
+        if (text.length() == 1) b.getStyleClass().add("glyph");
         b.setFocusTraversable(false);
         b.setOnAction(e -> action.run());
         return b;

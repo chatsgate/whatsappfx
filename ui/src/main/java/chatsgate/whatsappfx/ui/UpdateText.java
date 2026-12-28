@@ -76,12 +76,12 @@ final class UpdateText {
     /** Whether whatsappcli is the same build as the app: they are one release and are updated together. */
     static String cliSub(AppBuild b) {
         if (!b.fromExe()) return "whatsappcli.exe sits beside whatsappfx.exe; this run has no exe, so its version is not known.";
-        if (Os.MAC) return b.cliPresent() ? "Installed at " + b.cli() + ". F5 updates it with the app." : "Not installed: run 'whatsappfx install'.";
+        if (Os.MAC) return b.cliPresent() ? "Installed at " + b.cli() + Keys.text(". {F5 updates it|It is updated} with the app.") : "Not installed: run 'whatsappfx install'.";
         if (!b.cliPresent()) return "Not found beside whatsappfx.exe, in " + Path.of(b.exe()).getParent() + ". Install both from the same release.";
         if (b.cliVersion() == null) return "Its version could not be read.";
         if (b.cliVersion().equals(b.version())) return "The same build as the app.";
         if (b.cliVersion().equals(b.exeOnDisk())) return "The same build as the whatsappfx.exe installed beside it, which starts with the next restart (the app still runs " + b.version() + ").";
-        return "NOT the same build as the app (" + b.version() + ")" + (b.release() ? ": F5 updates both to the newest release." : ".");
+        return "NOT the same build as the app (" + b.version() + ")" + (b.release() ? Keys.text(": {F5 updates|Check for updates brings} both to the newest release.") : ".");
     }
 
     /** The line under the command line warns when it is missing or another build. */
@@ -94,7 +94,7 @@ final class UpdateText {
 
     /** About, the updates row. */
     static String updatesSub(AppBuild b) {
-        return b.release() ? "F5 checks for a newer release and installs it, for whatsappfx and whatsappcli (the new version starts next time). The tray menu has it too."
+        return b.release() ? Keys.text("{F5 checks|This checks}") + " for a newer release and installs it, for whatsappfx and whatsappcli (the new version starts next time). The tray menu has it too."
                 : "A development build does not update itself: build it again from the source, or install a release.";
     }
 }
