@@ -27,9 +27,9 @@ final class NumberBadge {
         box.getStyleClass().add("number-badge");
         box.setAlignment(Pos.CENTER);
         var radius = size / 2;
-        var disc = "linear-gradient(to bottom, " + r.get("accTop") + ", " + r.get("acc") + ")";
+        var disc = r.get("acc");
         box.setStyle(current
-                ? "-fx-background-color: -wa-text, -wa-frame, " + disc + "; -fx-background-insets: -4.5, -2, 0; -fx-background-radius: " + (radius + 4.5) + ", " + (radius + 2) + ", " + radius + ";"
+                ? "-fx-background-color: " + disc + ", -wa-frame, " + disc + "; -fx-background-insets: -4.5, -2.5, 0; -fx-background-radius: " + (radius + 4.5) + ", " + (radius + 2.5) + ", " + radius + ";"
                 : "-fx-background-color: " + disc + "; -fx-background-radius: " + radius + ";");
         box.setMinSize(size, size);
         box.setPrefSize(size, size);
