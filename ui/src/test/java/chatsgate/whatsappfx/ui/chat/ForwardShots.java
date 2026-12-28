@@ -115,8 +115,13 @@ public final class ForwardShots {
     // ---- the "Forward to" window
 
     static Scene picker() {
-        return Window.getWindows().stream().filter(x -> x.isShowing() && x.getScene() != null && x.getScene().getRoot().getStyleClass().contains("fwd-root"))
+        return Window.getWindows().stream().filter(x -> x.isShowing() && x.getScene() != null && x.getScene().getRoot().lookup(".fwd-root") != null)
                 .map(Window::getScene).findFirst().orElse(null);
+    }
+
+    /** What the window's bar says. */
+    public static String title() throws Exception {
+        return fx(() -> picker() != null && picker().getWindow() instanceof javafx.stage.Stage s ? s.getTitle() : null);
     }
 
     public static boolean pickerOpen() throws Exception {

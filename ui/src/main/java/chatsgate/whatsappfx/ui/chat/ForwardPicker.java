@@ -73,8 +73,6 @@ final class ForwardPicker {
         search.setPromptText("Search name or number");
         search.getStyleClass().add("search-box");
         search.textProperty().addListener((o, was, now) -> filter(now));
-        var head = new Label(title());
-        head.getStyleClass().add("fwd-head");
         var refused = items.stream().filter(i -> i.refused() != null).toList();
         var warn = new Label(refused.isEmpty() ? "" : refused.size() + (refused.size() == 1 ? " of them cannot go: " : " of them cannot go, as: ") + refused.getFirst().refused());
         warn.getStyleClass().add("fwd-warn");
@@ -84,7 +82,7 @@ final class ForwardPicker {
         section.getStyleClass().add("fwd-section");
         body = new VBox(8, FwdIcons.search(search), section, view);
         VBox.setVgrow(body, Priority.ALWAYS);
-        root = new VBox(10, head, warn, body, foot(), note);
+        root = new VBox(10, warn, body, foot(), note);
         root.getStyleClass().addAll("wa-root", "fwd-root");
         root.setPadding(new Insets(16, 18, 12, 18));
         note.getStyleClass().add("fwd-note");
@@ -161,7 +159,7 @@ final class ForwardPicker {
     }
 
     void hint() {
-        note.setText("Down: into the list   Space ticks   Enter forwards   Esc cancels");
+        note.setText(chatsgate.whatsappfx.ui.Keys.say("Down: into the list   Space ticks   Enter forwards   Esc cancels", ""));
     }
 
     void say(String text) {

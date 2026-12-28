@@ -24,7 +24,6 @@
 
 /* "Forward to" */
 .fwd-root { -fx-background-color: -wa-chat-top; }
-.fwd-head { -fx-font-size: $t-title; -fx-font-weight: bold; }
 .fwd-warn { -fx-text-fill: -wa-warn-text; -fx-background-color: -wa-warn; -fx-background-radius: $r-m; -fx-padding: 6 10 6 10; -fx-font-size: $t-small; }
 .fwd-section { -fx-text-fill: -wa-accent-ink; -fx-font-size: $t-label; -fx-font-weight: bold; -fx-padding: 4 0 0 4; }
 .fwd-list { -fx-background-color: transparent; -fx-background-insets: 0; -fx-padding: 0; -fx-control-inner-background: transparent; }

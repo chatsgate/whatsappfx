@@ -110,7 +110,7 @@ public final class ForwardPreview {
         ThemePreview.save(ChatShots.snap(h), "02-ticked-" + t);
         key(h, KeyCode.ENTER);
         check(t + ": Enter opens Forward to", waitPicker(true));
-        check(t + ": its title counts them: " + pick("fwd-head"), "Forward 3 messages to".equals(pick("fwd-head")));
+        check(t + ": its title counts them: " + title(), "Forward 3 messages to".equals(title()));
         check(t + ": recent chats first, the cursor on the first: " + rows(), rows().startsWith("[Asha], Ravi, Forward test"));
         ThemePreview.save(snap(), "03-picker-" + t);
         type("rav");
