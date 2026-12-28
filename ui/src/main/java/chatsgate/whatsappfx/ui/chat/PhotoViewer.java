@@ -77,7 +77,7 @@ final class PhotoViewer {
         scene.addEventFilter(KeyEvent.KEY_PRESSED, this::key);
         stage.setScene(scene);
         stage.initOwner(w.stage);
-        Look.dress(w.hub, stage, framed, stage::getTitle, true);
+        Look.dress(w.hub, stage, framed, stage::getTitle, true, () -> framed.setStyle(chatsgate.whatsappfx.ui.theme.Theme.css(w.hub.colour(), true)));
         resized.setOnFinished(e -> larger());
         stand.widthProperty().addListener(o -> resized.playFromStart());
         stand.heightProperty().addListener(o -> resized.playFromStart());

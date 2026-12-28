@@ -56,7 +56,8 @@ final class ChatFind {
         down.setTooltip(Tips.of("Older match (Enter or Down)"));
         var grow = new Region();
         HBox.setHgrow(field, Priority.ALWAYS);
-        var esc = button("Esc", this::close);
+        var esc = button("✕", this::close);
+        esc.setTooltip(Tips.of(chatsgate.whatsappfx.ui.Keys.tip("Close", "Esc")));
         node = new HBox(8, Icons.of("search", 16, "ink-muted"), field, count, down, up, grow, esc);
         node.getStyleClass().add("find");
         node.setAlignment(Pos.CENTER_LEFT);

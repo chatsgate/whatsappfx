@@ -194,6 +194,8 @@ public final class ChatWindow {
         stage.setMinWidth(760);
         stage.setMinHeight(480);
         Look.dress(hub, stage, frame.root, this::title, true, this::redressed);
+        Keys.strip(frame.root);
+        Keys.watch(stage, () -> { Keys.strip(frame.root); Keys.sweep(frame.root); });
         stage.setOnHidden(e -> release());
         hub.onProblem = () -> Platform.runLater(this::showProblem);
         showProblem();

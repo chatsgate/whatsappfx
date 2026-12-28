@@ -18,6 +18,8 @@ import module java.base;
 public final class Keys {
 
     private static final List<Runnable> WATCHERS = new CopyOnWriteArrayList<>();
+    private static final String STRIPPED = "whatsappfx.key-text";
+    private static final Pattern LEADING = Pattern.compile("((?:Shift\\+|Ctrl\\+|Alt\\+)?F\\d{1,2}) +(\\S.*)");
     private static final Pattern MARK = Pattern.compile("\\{([^{}|]*)\\|([^{}|]*)\\}");
     private static volatile Config config;
     private static volatile Boolean preview;
@@ -88,6 +90,28 @@ public final class Keys {
     public static void sweep(javafx.scene.Parent root) {
         for (var c : new String[]{".key-cap", ".key-line", ".key-hint"})
             for (var n : root.lookupAll(c)) if (!(n instanceof Label l) || !l.getText().isEmpty()) show(n);
+    }
+
+    /**
+     * For buttons that come from a library with the key written before the word ("F3 Dictate"): under {@code root} each shows the
+     * word alone while keys are hidden, and its tooltip names the key. A text the library sets later is treated the same.
+     */
+    public static void strip(javafx.scene.Parent root) {
+        for (var n : root.lookupAll(".button")) if (n instanceof javafx.scene.control.ButtonBase b) {
+            if (b.getProperties().putIfAbsent(STRIPPED, "") == null) b.textProperty().addListener((o, was, now) -> strip(b));
+            strip(b);
+        }
+    }
+
+    private static void strip(javafx.scene.control.ButtonBase b) {
+        var text = b.getText();
+        if (text == null) return;
+        var m = LEADING.matcher(text);
+        if (m.matches()) {
+            b.getProperties().put(STRIPPED, text);
+            if (b.getTooltip() == null) b.setTooltip(Tips.of(tip(m.group(2), m.group(1))));
+            if (!shown()) b.setText(m.group(2));
+        } else if (shown() && b.getProperties().get(STRIPPED) instanceof String full && full.endsWith(text) && !full.equals(text)) b.setText(full);
     }
 
     /** Shows or hides a node that exists only to name keys (a cap, a row of them), by the setting. */

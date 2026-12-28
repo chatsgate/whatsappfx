@@ -69,6 +69,11 @@ public final class Theme {
         return Css.style(roles(colour));
     }
 
+    /** As {@link #css(String)} in a given theme: the photo viewer is dark in both. */
+    public static String css(String colour, boolean isDark) {
+        return Css.style(roles(colour, isDark));
+    }
+
     /** What the number's colour looks like now: the sketch's colour of its palette slot (a colour of its own stays as it is). */
     public static String accent(String colour) {
         var i = slot(colour);

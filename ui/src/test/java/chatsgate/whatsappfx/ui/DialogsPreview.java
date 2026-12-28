@@ -61,6 +61,10 @@ public final class DialogsPreview {
             fx(() -> { CallsSection.language(w); CallsSection.names(w); return null; });
             fx(() -> { AiSection.provider(w); AiSection.model(w); AiSection.address(w); AiSection.key(w); AiSection.instruction(w); return null; });
             fx(() -> { w.stage.hide(); return null; });
+            var tip = fx(() -> { var t = Tips.of(Keys.tip("Search in this chat", "Shift+F2")); t.show(DialogShots.window(h).getScene().getRoot().lookup(".search-box"), 200, 200); return t; });
+            Thread.sleep(300);
+            ThemePreview.save(fx(() -> { var r = tip.getScene().getRoot(); r.applyCss(); r.layout(); return tip.getScene().snapshot(null); }), tag + " tooltip");
+            fx(() -> { tip.hide(); return null; });
             Thread.sleep(300);
             var open = fx(() -> javafx.stage.Window.getWindows().stream().filter(x -> x instanceof javafx.stage.Stage s && s.getScene() != null
                     && s.getScene().getRoot().lookup(".ask-body") != null).count());

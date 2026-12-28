@@ -5,8 +5,9 @@ import javafx.scene.control.Tooltip;
 import javafx.util.Duration;
 
 /**
- * The app's tooltip (PRP 002W): one look (base.css), one behaviour. It comes after half a second, stays while the pointer rests,
- * and wraps instead of running across the screen. Where a control has a key, its tooltip is the place that always names it
+ * The app's tooltip (PRP 002W): one look (base.css), one behaviour. It comes after half a second and wraps instead of running
+ * across the screen. How long it stays is left as JavaFX has it: its timer is shared by all tooltips, and while a long one still
+ * runs for a tooltip whose window has closed, no other tooltip appears. Where a control has a key, its tooltip is the place that always names it
  * ({@link Keys#tip}), whether the keys are shown on screen or not.
  */
 public final class Tips {
@@ -16,7 +17,6 @@ public final class Tips {
     public static Tooltip of(String words) {
         var t = new Tooltip(words);
         t.setShowDelay(Duration.millis(500));
-        t.setShowDuration(Duration.seconds(30));
         t.setWrapText(true);
         t.setMaxWidth(340);
         return t;
