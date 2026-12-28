@@ -44,7 +44,9 @@ final class CallCard extends Card {
         this.callId = callId;
         this.name = name;
         node.getStyleClass().add("call");
-        title.setText("📞  " + name);
+        title.setText(name);
+        title.setGraphic(chatsgate.whatsappfx.ui.chat.Icons.of("call", 14, "card-ink"));
+        title.setGraphicTextGap(8);
         text.setText("Incoming WhatsApp " + (video ? "video " : "") + "call. Pick up on your phone, or reply from here.");
         var group = chat != null && chat.endsWith("@g.us");
         reply.setPromptText("Decline with a message, Enter sends");
@@ -156,7 +158,7 @@ final class CallCard extends Card {
         Sound.play("call-end");
         var answered = "accept".equals(state);
         var declined = "declined".equals(state) || "reject".equals(state); // a reject row is now a person's Decline on another device (a busy device's is "devreject")
-        title.setText((answered ? "📞  Answered: " : declined ? "📞  Declined: " : "📞  Missed call: ") + name);
+        title.setText((answered ? "Answered: " : declined ? "Declined: " : "Missed call: ") + name);
         text.setText(answered ? "The call was picked up on another device." : "You can still send a message from here.");
         chips.getChildren().removeIf(n -> n instanceof Button b && (b.getUserData() == KeyCode.F4 || b.getUserData() == KeyCode.F6 || b.getUserData() == KeyCode.F7));
         armed = false;

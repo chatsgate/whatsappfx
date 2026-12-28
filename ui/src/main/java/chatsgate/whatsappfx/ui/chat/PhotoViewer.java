@@ -62,9 +62,9 @@ final class PhotoViewer {
         note.getStyleClass().add("photo-note");
         StackPane.setAlignment(note, Pos.BOTTOM_CENTER);
         where.getStyleClass().add("photo-where");
-        var row = new FlowPane(8, 8, button("◀", "Left", () -> go(-1)), where, button("▶", "Right", () -> go(1)),
-                button("Open in app", "O", this::external), withButton, button("Show in folder", "F", this::reveal),
-                button("Reply", "R", this::reply), button("More…", "M", this::more), button("Close", "Esc", stage::close));
+        var row = new FlowPane(8, 8, icon("left", "Previous", "Left", () -> go(-1)), where, icon("right", "Next", "Right", () -> go(1)),
+                icon("open", "Open in its app", "O", this::external), withButton, icon("folder", "Show in folder", "F", this::reveal),
+                icon("reply", "Reply", "R", this::reply), icon("more", "More: the message's menu", "M", this::more));
         row.setAlignment(Pos.CENTER);
         row.getStyleClass().add("photo-row");
         caption.setWrapText(true);
@@ -233,6 +233,16 @@ final class PhotoViewer {
         stage.close();
         var at = w.pane.view.localToScreen(w.pane.view.getWidth() / 2, w.pane.view.getHeight() / 3);
         if (m.actionable() && at != null) MessageMenu.of(w, m).show(w.pane.view, at.getX(), at.getY());
+    }
+
+    /** A button that is its icon; the word and the key are in its tooltip. */
+    private static Button icon(String name, String word, String key, Runnable action) {
+        var b = new Button(null, Icons.of(name, 20, "ink-text"));
+        b.getStyleClass().add("quiet");
+        b.setTooltip(Tips.of(Keys.tip(word, key)));
+        b.setFocusTraversable(false);
+        b.setOnAction(e -> action.run());
+        return b;
     }
 
     private static Button button(String text, String key, Runnable action) {

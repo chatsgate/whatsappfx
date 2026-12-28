@@ -40,7 +40,7 @@
 .chat-list .list-cell, .chat-list .list-cell:odd { -fx-padding: 1 8 1 8; }
 .chat-list .list-cell:filled:hover { -fx-background-color: -wa-frame-hover; -fx-background-insets: 1 8 1 8; -fx-background-radius: $r-m; }
 .chat-list .list-cell:filled:selected, .chat-list:focused .list-cell:filled:selected {
-    -fx-background-color: -wa-accent, -wa-frame-select; -fx-background-insets: 1 8 1 8, 1 8 1 11; -fx-background-radius: $r-m;
+    -fx-background-color: -wa-frame-select; -fx-background-insets: 1 8 1 8; -fx-background-radius: $r-m;
 }
 .msg-list .list-cell:filled:selected, .msg-list:focused .list-cell:filled:selected { -fx-background-color: transparent; }
 .msg-list .placeholder .label { -fx-text-fill: -wa-muted; -fx-font-size: $t-body; }
@@ -276,3 +276,8 @@
 .photo-note { -fx-text-fill: white; -fx-background-color: -wa-scrim; -fx-padding: 6 12 6 12; -fx-background-radius: $r-m; }
 .fkey .key-cap { -fx-background-color: -wa-frame-fkey; }
 .trouble { -fx-font-weight: bold; -fx-text-fill: -wa-danger-text; -fx-background-color: -wa-danger; -fx-padding: 8 20 8 20; }
+.info-picture { -fx-cursor: hand; }
+.round-action { -fx-background-color: -wa-chip; -fx-background-radius: $r-full; }
+.round-action:hover { -fx-background-color: -wa-chip, -wa-hover; }
+.info-rows { -fx-padding: 12 0 12 0; -fx-border-color: -wa-line transparent -wa-line transparent; -fx-border-width: 1 0 1 0; }
+.ai-what { -fx-text-fill: -wa-link; -fx-font-size: $t-small; -fx-padding: 2 0 2 0; }

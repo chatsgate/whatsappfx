@@ -158,7 +158,7 @@
 .strip-audio { -fx-fill: -c-dim; }
 .summary .strip-time { -fx-text-fill: -c-dim; -fx-font-size: $t-micro; }
 .actions { -fx-padding: 12 10 4 10; }
-.abtn { -fx-background-color: -c-panel-2; -fx-background-radius: $r-full; -fx-padding: 0 16 0 14; -fx-min-height: 48; -fx-cursor: hand; }
+.abtn { -fx-background-color: -c-panel-2; -fx-background-radius: $r-m; -fx-padding: 0 14 0 12; -fx-min-height: 40; -fx-cursor: hand; }
 .abtn .label { -fx-text-fill: -c-text; -fx-font-size: $t-label; }
 .abtn-p { -fx-background-color: -wa-accent; }
 .abtn-p .label { -fx-text-fill: -wa-on-accent; -fx-font-weight: bold; }

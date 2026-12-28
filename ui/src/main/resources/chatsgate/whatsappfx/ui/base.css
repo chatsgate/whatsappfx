@@ -62,7 +62,7 @@
 .list-cell, .list-cell:odd { -fx-background-color: transparent; -fx-text-fill: -wa-text; -fx-padding: 7 12 7 12; -fx-background-radius: $r-m; }
 .list-cell:filled:hover { -fx-background-color: -wa-hover; }
 .list-cell:filled:selected, .list-view:focused .list-cell:filled:selected {
-    -fx-background-color: -wa-accent, -wa-pop-select; -fx-background-insets: 0, 0 0 0 3; -fx-text-fill: -wa-text;
+    -fx-background-color: -wa-pop-select; -fx-background-insets: 0; -fx-text-fill: -wa-text;
 }
 .list-view .placeholder .label { -fx-text-fill: -wa-muted; }
 .scroll-pane, .scroll-pane > .viewport { -fx-background-color: transparent; -fx-background-insets: 0; -fx-padding: 0; }
@@ -112,3 +112,5 @@
 
 /* an arrow or a cross written as a character: from the symbol font, so that it never comes out as a coloured emoji */
 .glyph, .close, .fb { -fx-font-family: $symbol; }
+/* on a Mac the three buttons stay the coloured lights of the bar's own sheet */
+.win-bar .window-buttons.mac .window-button { -fx-min-height: 30px; -fx-pref-height: 30px; -fx-min-width: 32px; -fx-pref-width: 32px; }

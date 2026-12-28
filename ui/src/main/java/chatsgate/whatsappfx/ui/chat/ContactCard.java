@@ -26,7 +26,7 @@ import module java.base;
 /**
  * One person's card: picture, number, the names known and the about line, with copy, "message", saving or renaming on the phone and
  * a private note kept on this computer. F2 copies the number, F3 everything, F4 opens the chat, F5 saves or renames, F6 goes to the
- * note, Esc closes (or leaves the name).
+ * note, F7 calls, F8 opens the picture in its full size, Esc closes (or leaves the name).
  */
 final class ContactCard {
 
@@ -35,7 +35,10 @@ final class ContactCard {
     final String jid, name, phone;
     final GridPane grid = new GridPane();
     final Label note = new Label("Asking WhatsApp …");
-    final Label title = new Label();
+    final Label title = new Label(), number = new Label();
+    final Avatar avatar;
+    /** The full-size picture on disk, once fetched. */
+    java.nio.file.Path picture;
     final TextField newName = new TextField();
     final HBox naming = new HBox(8, newName, button("Save on the phone", "Enter", this::save), button("Cancel", "Esc", this::stopNaming));
     final Button save = button("", "F5", this::startNaming);
@@ -60,8 +63,13 @@ final class ContactCard {
         phone = jid.endsWith("@s.whatsapp.net") ? ChatData.digits(jid) : null;
         var known = shownName != null && !shownName.isBlank() ? shownName : People.name(jid);
         name = known != null ? known : phone != null ? "+" + phone : "Unknown person";
-        var avatar = new Avatar(96, w.data.pictures);
+        avatar = new Avatar(160, w.data.pictures);
         avatar.set(name, jid, false);
+        avatar.getStyleClass().add("info-picture");
+        avatar.setOnMouseClicked(e -> openPicture());
+        Tips.on(avatar, "Open the picture in its full size", "F8");
+        number.getStyleClass().add("info-dim");
+        number.setText(phone != null ? "+" + phone : "");
         title.setText(name);
         title.getStyleClass().add("info-title");
         title.setWrapText(true);
@@ -84,17 +92,23 @@ final class ContactCard {
         var notesTitle = new Label(Keys.label("Notes, only on this computer", "F6"));
         notesTitle.getStyleClass().add("info-dim");
         var notesBox = new VBox(6, notesTitle, notes);
-        var buttons = new FlowPane(8, 8, save, button("Copy number", "F2", this::copyNumber), button("Copy all", "F3", this::copyAll),
-                button("Message", "F4", this::message), button("Close", "Esc", stage::close));
-        buttons.setAlignment(Pos.CENTER);
-        var root = new VBox(14, avatar, title, naming, grid, notesBox, note, buttons);
+        var actions = new HBox(28, action("chat", "Message", "F4", this::message));
+        if (!"off".equals(w.hub.config.callsMode()) && !w.hub.archive()) actions.getChildren().add(action("call", "Call", "F7", this::call));
+        actions.getChildren().add(action("copy", "Copy number", "F2", this::copyNumber));
+        actions.setAlignment(Pos.CENTER);
+        var more = new HBox(8, save, button("Copy all", "F3", this::copyAll));
+        more.setAlignment(Pos.CENTER_LEFT);
+        var head = new VBox(6, avatar, title, number);
+        head.setAlignment(Pos.TOP_CENTER);
+        grid.getStyleClass().add("info-rows");
+        var root = new VBox(16, head, actions, naming, grid, more, notesBox, note);
         root.setAlignment(Pos.TOP_CENTER);
         root.setFocusTraversable(true);
         stage.setOnShown(e -> root.requestFocus()); // not the note: a key pressed by habit would be written into it
         root.setPadding(new Insets(20));
         root.getStyleClass().add("win-body");
         var framed = Look.bar(stage, root, false);
-        var scene = new Scene(framed, 520, 640);
+        var scene = new Scene(framed, 520, 700);
         scene.getStylesheets().setAll(chatsgate.whatsappfx.ui.theme.Scale.sheets("chat/chat.css"));
         scene.addEventFilter(KeyEvent.KEY_PRESSED, this::key);
         stage.initOwner(w.stage);
@@ -106,6 +120,57 @@ final class ContactCard {
             stage.setScene(null);
         });
         ask();
+        fetchPicture(false);
+    }
+
+    /** A round action with its word under it, as WhatsApp's own contact card has them. */
+    private static VBox action(String icon, String word, String key, Runnable run) {
+        var disc = Icons.button(icon, 22, "ink-text", Keys.tip(word, key));
+        disc.getStyleClass().add("round-action");
+        disc.setMinSize(48, 48);
+        disc.setPrefSize(48, 48);
+        disc.setMaxSize(48, 48);
+        disc.setOnMouseClicked(e -> run.run());
+        var l = new Label(Keys.label(word, key));
+        l.getStyleClass().add("info-dim");
+        var box = new VBox(6, disc, l);
+        box.setAlignment(Pos.TOP_CENTER);
+        return box;
+    }
+
+    /** Opens the chat and places the call from there, as F7 in a chat does. */
+    private void call() {
+        message();
+        window.placeCall();
+    }
+
+    /**
+     * The picture as large as WhatsApp keeps it: fetched once when the card opens to show it sharp, and on a click opened in the
+     * program the system uses for pictures. With no larger one, the small one that is on disk is opened.
+     */
+    private void fetchPicture(boolean open) {
+        window.data.io.submit(() -> {
+            var path = "";
+            try {
+                var reply = window.hub.connector.call("profile.picture", Map.of("jid", jid, "full", true), 60);
+                if (reply.get("ok").getAsBoolean() && reply.getAsJsonObject("result").has("path")) path = reply.getAsJsonObject("result").get("path").getAsString();
+            } catch (Exception e) {
+                Log.warn("full picture not read: " + e.getMessage());
+            }
+            var file = path.isEmpty() ? null : java.nio.file.Path.of(path);
+            var img = file == null || !java.nio.file.Files.isRegularFile(file) ? null : new javafx.scene.image.Image(file.toUri().toString(), 480, 480, true, true, false);
+            Platform.runLater(() -> {
+                if (img != null && !img.isError()) { picture = file; avatar.sharper(img); }
+                if (!open) return;
+                if (picture != null) chatsgate.whatsappfx.ui.open.Opener.open(window.hub.config, picture, t -> Platform.runLater(() -> note.setText(t)));
+                else note.setText("No picture to open: this person shows none, or WhatsApp could not be asked.");
+            });
+        });
+    }
+
+    private void openPicture() {
+        if (picture != null) chatsgate.whatsappfx.ui.open.Opener.open(window.hub.config, picture, t -> Platform.runLater(() -> note.setText(t)));
+        else fetchPicture(true);
     }
 
     private static Button button(String text, String key, Runnable run) {
@@ -125,6 +190,8 @@ final class ContactCard {
         else if (e.getCode() == KeyCode.F4) message();
         else if (e.getCode() == KeyCode.F5) startNaming();
         else if (e.getCode() == KeyCode.F6) notes.requestFocus();
+        else if (e.getCode() == KeyCode.F7 && !"off".equals(window.hub.config.callsMode()) && !window.hub.archive()) call();
+        else if (e.getCode() == KeyCode.F8) openPicture();
         else return;
         e.consume();
     }
@@ -209,6 +276,10 @@ final class ContactCard {
             label.setMinWidth(Region.USE_PREF_SIZE);
             var value = new Label(f.getValue());
             value.setWrapText(true);
+            if ("Phone".equals(f.getKey())) number.setText(f.getValue());
+            var same = number.getText().equals(title.getText());
+            number.setVisible(!same);
+            number.setManaged(!same);
             grid.addRow(row++, label, value);
         }
     }

@@ -115,9 +115,9 @@ final class Selection {
         var p = c.root.getPadding();
         c.root.setPadding(new Insets(p.getTop(), 0, p.getBottom(), 0));
         var row = (Region) c.tick.getParent();
-        row.setPadding(new Insets(0, MARGIN, 0, (on ? MARGIN - TICK : MARGIN) - (cursor ? 3 : 0)));
-        var band = isTicked ? 0.20 : cursor ? 0.09 : 0;
-        row.setStyle((band == 0 ? "" : "-fx-background-color: " + tint(band) + ";") + (cursor ? " -fx-border-color: " + tint(1) + "; -fx-border-width: 0 0 0 3;" : ""));
+        row.setPadding(new Insets(0, MARGIN, 0, on ? MARGIN - TICK : MARGIN));
+        var band = isTicked ? (cursor ? 0.32 : 0.20) : cursor ? 0.10 : 0;
+        row.setStyle(band == 0 ? "" : "-fx-background-color: " + tint(band) + ";");
     }
 
     /** The number's accent with some transparency, which a looked-up colour of the stylesheet cannot carry. */

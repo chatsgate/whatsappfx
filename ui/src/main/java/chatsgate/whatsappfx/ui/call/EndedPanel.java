@@ -35,10 +35,10 @@ final class EndedPanel {
         actions.setAlignment(Pos.CENTER);
     }
 
-    HBox button(String key, String word, boolean primary, Runnable r) {
+    HBox button(String key, String icon, String word, boolean primary, Runnable r) {
         var k = Keys.cap(key);
         var w = new Label(word);
-        var b = new HBox(6, k, w);
+        var b = new HBox(8, CallIcons.of(icon, 18, javafx.scene.paint.Color.GRAY, primary ? "ink-on-accent" : "ink-2"), w, k);
         b.getStyleClass().addAll("abtn", primary ? "abtn-p" : "abtn-plain");
         b.setAlignment(Pos.CENTER);
         b.setOnMouseClicked(e -> r.run());

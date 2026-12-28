@@ -7,7 +7,7 @@
 .settings-side { -fx-padding: 0 8 0 8; -fx-spacing: 2; }
 .side-item { -fx-padding: 8 16 8 16; -fx-background-radius: $r-m; -fx-cursor: hand; }
 .side-item:hover { -fx-background-color: -wa-hover; }
-.side-item.selected { -fx-background-color: -wa-accent, -wa-select; -fx-background-insets: 0, 0 0 0 3; -fx-background-radius: $r-m; }
+.side-item.selected { -fx-background-color: -wa-select; -fx-background-insets: 0; -fx-background-radius: $r-m; }
 .side-title { -fx-text-fill: -wa-text; -fx-font-size: $t-title; }
 .side-sub { -fx-text-fill: -wa-muted; -fx-font-size: $t-label; }
 

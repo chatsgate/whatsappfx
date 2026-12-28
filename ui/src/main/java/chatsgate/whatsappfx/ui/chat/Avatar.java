@@ -27,6 +27,7 @@ final class Avatar extends StackPane {
     private final ImageView photo = new ImageView();
     /** The chat this avatar is showing now; a picture that arrives for another one (the cell was reused) is ignored. */
     private String shown;
+    private boolean sharp;
 
     Avatar(double size, Pictures pictures) {
         this.size = size;
@@ -65,15 +66,23 @@ final class Avatar extends StackPane {
     }
 
     /** {@code label} is no longer drawn (the silhouette replaces the initials) and stays only so callers need not change. */
+    /** A sharper picture of the same person, once it has been fetched. */
+    void sharper(javafx.scene.image.Image img) {
+        sharp = true;
+        photo.setImage(img);
+        photo.setVisible(true);
+    }
+
     Avatar set(String label, String jid, boolean group) {
         shown = jid;
+        sharp = false;
         photo.setVisible(false);
         photo.setImage(null);
         person.setVisible(!group);
         people.setVisible(group);
         if (pictures != null && jid != null) {
             pictures.load(jid, img -> {
-                if (jid.equals(shown)) {
+                if (jid.equals(shown) && !sharp) {
                     photo.setImage(img);
                     photo.setVisible(true);
                 }

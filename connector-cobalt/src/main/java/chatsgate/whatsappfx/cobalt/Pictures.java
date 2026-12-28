@@ -31,10 +31,23 @@ final class Pictures {
 
     private static String name(String jid) { return jid.replaceAll("[:/\\\\@]", "_"); }
 
+    /** The picture in the size WhatsApp keeps it, for looking at it large: asked each time, kept beside the small one as <jid>-full.jpg. */
+    private JsonObject full(Jid jid, String base) throws Exception {
+        var phone = pn(session.store(), jid);
+        var answer = ask(phone.isEmpty() ? jid : Jid.of(phone), "", "image");
+        var picture = answer.getChild("picture").orElse(null);
+        var url = picture == null ? "" : picture.getAttributeAsString("url", "");
+        if ("error".equals(answer.getAttributeAsString("type", "")) || url.isEmpty()) return Out.of("path", "", "none", "notset");
+        var out = folder.resolve(base + "-full.jpg");
+        fetch(url, out);
+        return Out.of("path", out.toString(), "id", picture.getAttributeAsString("id", ""));
+    }
+
     JsonObject get(JsonObject args) throws Exception {
         var jid = Jid.of(Commands.need(args, "jid"));
         Files.createDirectories(folder);
         var base = name(text(args, "jid"));
+        if (yes(args, "full")) return full(jid, base);
         var none = folder.resolve(base + ".none");
         if (!yes(args, "force") && Files.exists(none) && Files.getLastModifiedTime(none).toInstant().isAfter(Instant.now().minus(NONE_FOR))) return Out.of("path", "", "none", Files.readString(none));
         Path have = null;
@@ -43,7 +56,7 @@ final class Pictures {
         }
         var id = have == null ? "" : have.getFileName().toString().substring(base.length() + 1).replaceFirst("\\.jpg$", "");
         var phone = pn(session.store(), jid); // WhatsApp answers for the number
-        var answer = ask(phone.isEmpty() ? jid : Jid.of(phone), id);
+        var answer = ask(phone.isEmpty() ? jid : Jid.of(phone), id, "preview");
         if ("error".equals(answer.getAttributeAsString("type", ""))) {
             var error = answer.getChild("error").orElse(answer);
             return switch (error.getAttributeAsInt("code", 0)) {
@@ -68,11 +81,11 @@ final class Pictures {
         return Out.of("path", out.toString(), "id", now);
     }
 
-    private synchronized Stanza ask(Jid whom, String have) throws InterruptedException {
+    private synchronized Stanza ask(Jid whom, String have, String size) throws InterruptedException {
         var wait = last + GAP_MS - System.currentTimeMillis();
         if (wait > 0) Thread.sleep(wait);
         last = System.currentTimeMillis();
-        var picture = new StanzaBuilder().description("picture").attribute("query", "url").attribute("type", "preview").attribute("id", have, !have.isEmpty());
+        var picture = new StanzaBuilder().description("picture").attribute("query", "url").attribute("type", size).attribute("id", have, !have.isEmpty());
         session.store().chatStore().findChatByJid(session.store().contactStore().findLidByPhone(whom).orElse(whom)).flatMap(chat -> chat.tcToken())
                 .ifPresent(token -> picture.content(new StanzaBuilder().description("tctoken").content(token).build()));
         var answer = session.linked().sendNode(new StanzaBuilder().description("iq").attribute("xmlns", "w:profile:picture").attribute("type", "get").attribute("to", Jid.of("s.whatsapp.net"))

@@ -30,7 +30,7 @@
 .fwd-list .list-cell, .fwd-list .list-cell:odd { -fx-background-color: transparent; -fx-padding: 1 0 1 0; }
 .fwd-list .list-cell:filled:hover { -fx-background-color: -wa-hover; -fx-background-radius: $r-m; }
 .fwd-list .list-cell:filled:selected, .fwd-list:focused .list-cell:filled:selected {
-    -fx-background-color: -wa-accent, -wa-pop-select; -fx-background-insets: 0, 0 0 0 3; -fx-background-radius: $r-m;
+    -fx-background-color: -wa-pop-select; -fx-background-insets: 0; -fx-background-radius: $r-m;
 }
 .fwd-list .placeholder .label { -fx-text-fill: -wa-muted; }
 .fwd-list .scroll-bar, .fwd-run .scroll-bar { -fx-background-color: transparent; }

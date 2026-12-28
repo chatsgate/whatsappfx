@@ -38,6 +38,12 @@ final class AiView {
         group.selectedToggleProperty().addListener((o, was, now) -> { if (now == null) was.setSelected(true); });
         for (var t : new ToggleButton[]{answer, write}) t.getStyleClass().setAll("toggle-button", "ai-mode");
         answer.setSelected(true);
+        var what = new Button("What goes out?");
+        what.getStyleClass().addAll("quiet", "ai-what");
+        what.setOnAction(e -> { sends.setVisible(!sends.isVisible()); sends.setManaged(sends.isVisible()); });
+        sends.setVisible(false);
+        sends.setManaged(false);
+        what.setMinWidth(Region.USE_PREF_SIZE);
         var counting = new HBox(6, new Label("Messages to send:"), less, count, more);
         counting.setAlignment(Pos.CENTER_LEFT);
         count.setMinWidth(24);
@@ -46,7 +52,7 @@ final class AiView {
         setupBox.getStyleClass().add("ai-box");
         VBox.setVgrow(draft, Priority.ALWAYS);
         var last = new FlowPane(8, 8, send, put, undo);
-        work = new VBox(10, new HBox(6, answer, write), hint, prompt, counting, sends, new HBox(8, go, stop), askBox, said, draft, last, note());
+        work = new VBox(10, new HBox(6, answer, write), hint, prompt, counting, what, sends, new HBox(8, go, stop), askBox, said, draft, last, note());
         VBox.setVgrow(work, Priority.ALWAYS);
         var all = new VBox(10, head, setupBox, work);
         all.getStyleClass().add("ai-inside");

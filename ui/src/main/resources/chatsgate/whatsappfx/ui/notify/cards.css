@@ -29,3 +29,4 @@
 .chip.grey { -fx-background-color: -wa-reply; -fx-text-fill: -wa-card-dim; }
 .chip.grey:hover { -fx-background-color: -wa-hover; }
 .chip:disabled { -fx-opacity: 0.55; }
+.card-ink { -fx-fill: -wa-card-title; }
