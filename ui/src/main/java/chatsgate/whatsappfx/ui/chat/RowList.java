@@ -39,6 +39,8 @@ final class RowList<T> extends Region {
     /** Where the row {@link #top} starts: 0 or less once laid out. */
     private double offset;
     private boolean moving;
+    /** The list stands at its end, whatever comes in or grows, until it is moved ({@link EndHold}). */
+    boolean stick;
     private Node placeholder;
     private int selected = -1;
     private final ReadOnlyObjectWrapper<T> selectedItem = new ReadOnlyObjectWrapper<>();
@@ -55,6 +57,7 @@ final class RowList<T> extends Region {
         bar.setMax(1);
         bar.setVisible(false);
         bar.valueProperty().addListener((o, was, now) -> { if (!moving) toShare(now.doubleValue()); });
+        bar.pressedProperty().addListener(o -> requestLayout()); // while it is held its place is the hand's, see stand
         getChildren().add(bar);
         items.addListener((ListChangeListener<T>) this::changed);
         addEventHandler(ScrollEvent.SCROLL, this::wheel);
@@ -98,6 +101,7 @@ final class RowList<T> extends Region {
     void page(int direction) { pixels(direction * getHeight() * 0.85); }
 
     private void hang(int row, double y) {
+        stick = false;
         top = row;
         offset = y;
         requestLayout();
@@ -129,6 +133,8 @@ final class RowList<T> extends Region {
 
     /** The bar was moved. */
     private void toShare(double share) {
+        // the heights are partly a guess: the end is the last row, wherever the guess puts it
+        if (share >= 1) { scrollTo(items.size() - 1); return; }
         var y = share * Math.max(0, heights.total() - getHeight());
         var row = heights.at(y);
         hang(row, heights.before(row) - y);
@@ -156,6 +162,11 @@ final class RowList<T> extends Region {
     void refresh() {
         for (var r : rows.live) r.stale = true;
         requestLayout();
+    }
+
+    /** The row that shows {@code item}, if one does, is filled again. */
+    void refresh(T item) {
+        for (var r : rows.live) if (r.getItem() == item) { r.stale = true; requestLayout(); }
     }
 
     private void changed(ListChangeListener.Change<? extends T> c) {
@@ -219,6 +230,7 @@ final class RowList<T> extends Region {
     private void place(double width, double h) {
         rows.width = width;
         heights.width(width);
+        if (stick) { top = items.size() - 1; offset = 0; }
         rows.keep(near(0), near(h));
         for (var r : java.util.List.copyOf(rows.live)) rows.at(r.index);
         up();
@@ -260,7 +272,7 @@ final class RowList<T> extends Region {
         bar.setVisibleAmount(h / total);
         bar.setBlockIncrement(h / total);
         bar.setUnitIncrement(heights.average() / total);
-        bar.setValue(Math.clamp((heights.before(top) - offset) / Math.max(1, total - h), 0, 1));
+        if (!bar.isPressed()) bar.setValue(Math.clamp((heights.before(top) - offset) / Math.max(1, total - h), 0, 1));
         moving = false;
         bar.resizeRelocate(w - thick(), 0, thick(), h);
     }

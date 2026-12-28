@@ -32,6 +32,12 @@ final class AlbumView {
         node.setMaxSize(TILE * 2 + GAP, javafx.scene.layout.Region.USE_PREF_SIZE);
     }
 
+    /** Lets go of the pictures. */
+    void clear() {
+        shown = null;
+        if (!grid.getChildren().isEmpty()) grid.getChildren().clear();
+    }
+
     void set(Msg m) {
         shown = m;
         grid.getChildren().clear();

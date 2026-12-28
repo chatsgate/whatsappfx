@@ -27,6 +27,7 @@ final class EndHold {
             if (now != null) now.addPostLayoutPulseListener(pulse);
         });
         view.addEventFilter(ScrollEvent.SCROLL, e -> look());
+        view.addEventFilter(MouseEvent.MOUSE_PRESSED, e -> look());
         view.addEventFilter(MouseEvent.MOUSE_DRAGGED, e -> look());
         view.addEventFilter(MouseEvent.MOUSE_RELEASED, e -> look());
         view.addEventFilter(KeyEvent.KEY_PRESSED, e -> look());
@@ -52,6 +53,7 @@ final class EndHold {
     private void toEnd() {
         if (view.items.isEmpty()) return;
         view.scrollTo(view.items.size() - 1);
+        view.stick = true;
         Platform.requestNextPulse();
     }
 
@@ -61,6 +63,7 @@ final class EndHold {
         if (look) {
             look = false;
             on = end;
+            view.stick = end;
         } else if (!end && tries < TRIES) {
             tries++;
             toEnd();

@@ -294,10 +294,11 @@ final class MessagePane {
                 var top = view.firstVisible();
                 var kept = stay && top < items.size() ? items.get(top).id() : oldestId;
                 var above = stay ? view.firstOffset() : 0;
-                items.setAll(Times.layout(all));
+                // only what is new goes in, so the rows shown keep their height and are not filled again
+                Sync.to(items, Times.layout(all), Msg::equals);
                 end.look();
                 view.scrollTo(Math.max(0, Albums.rowOf(items, kept)));
-                if (above != 0) Platform.runLater(() -> view.pixels(-above));
+                view.pixels(-above);
                 say.accept(page.size() + " older messages");
             });
         });

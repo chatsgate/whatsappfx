@@ -167,6 +167,55 @@ class RowListLeakTest {
         });
     }
 
+    /** Older rows come above in a list measured only in part; the bar at its end shows the last row, whole. */
+    @Test
+    void theBarReachesTheEndAndOlderRowsKeepWhatWasMeasured() throws Exception {
+        fx(() -> {
+            // the measured ones are low, those at the end high
+            items.setAll(IntStream.range(0, 1000).mapToObj(i -> i < 900 ? 90 : 17).toList());
+            for (var i = 0; i < 1000; i++) items.set(i, items.get(i) + 90 * i);
+            list.scrollTo(0);
+            list.layout();
+            list.bar.setValue(1);
+            sound("bar at its end");
+            assertTrue(list.atEnd());
+            list.scrollTo(300);
+            list.layout();
+            var was = list.heights.get(300);
+            Bar.filled = 0;
+            // the first row shown changes where the pages meet, as a message does that loses its day chip
+            Sync.to(items, Stream.concat(IntStream.range(900_000, 900_051).boxed(), List.copyOf(items).stream().skip(1)).toList(), Integer::equals);
+            sound("older rows above");
+            assertEquals(was, list.heights.get(350));
+            assertTrue(list.heights.get(51) > 0, "measured before, now far above");
+            assertEquals(0, list.heights.get(50), "the changed one is measured anew");
+            assertEquals(350, list.firstVisible());
+            assertEquals(0, Bar.filled, "nothing on screen changed");
+            return null;
+        });
+    }
+
+    /** Held at the end, a row that grows or comes in leaves the list at its end in the same layout. */
+    @Test
+    void theEndIsKeptInTheSameLayout() throws Exception {
+        fx(() -> {
+            list.stick = true;
+            list.layout();
+            items.add(5);
+            sound("one more");
+            assertTrue(list.atEnd());
+            var last = (Bar) list.lookupAll(".list-cell").stream().filter(n -> ((Bar) n).index == items.size() - 1).findFirst().orElseThrow();
+            last.r.setPrefHeight(333);
+            list.layout();
+            assertEquals(333, last.getHeight(), 1);
+            assertTrue(list.atEnd(), "cut by " + list.cut());
+            list.bar.setValue(0.2);
+            list.layout();
+            assertFalse(list.atEnd(), "the bar leads away");
+            return null;
+        });
+    }
+
     @Test
     void theWheel() throws Exception {
         fx(() -> {

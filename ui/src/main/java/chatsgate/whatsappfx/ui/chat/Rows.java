@@ -9,7 +9,7 @@ import java.util.List;
  */
 final class Rows<T> {
 
-    static final int SPARE = 3;
+    static final int SPARE = 5;
 
     final RowList<T> list;
     /** On screen, by index. */
@@ -34,20 +34,22 @@ final class Rows<T> {
         var r = showing(i);
         if (r == null) live.add(r = unused(i));
         var item = list.items.get(i);
-        if (r.stale || r.getItem() != item) {
+        var fresh = r.stale || r.getItem() != item;
+        if (fresh) {
             r.stale = false;
             r.setVisible(true);
             r.fill(item);
             r.select(i == list.selectedIndex());
             r.applyCss();
         }
-        measure(r);
+        measure(r, fresh);
         return r;
     }
 
-    void measure(Row<T> r) {
-        var known = list.heights.same ? list.heights.get(r.index) : 0;
-        r.high = known > 0 ? known : Math.max(1, list.heights.same ? r.prefHeight(width) : list.snapSizeY(r.prefHeight(width)));
+    /** Measured only when its content or the width changed: a picture that comes in marks its row as needing a layout. */
+    private void measure(Row<T> r, boolean fresh) {
+        var known = list.heights.same || !fresh && !r.isNeedsLayout() ? list.heights.get(r.index) : 0;
+        r.high = known > 0 ? known : Math.max(1, list.snapSizeY(r.prefHeight(width)));
         list.heights.set(r.index, r.high);
     }
 

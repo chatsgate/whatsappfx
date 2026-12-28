@@ -83,6 +83,9 @@ final class AttachView {
         var fh = Math.max(40, h * scale);
         picView.setFitWidth(fw);
         picView.setFitHeight(fh);
+        // the room of a picture that is still read: what is under it must not move when it comes
+        var sure = p.w() > 0 && p.h() > 0 && Math.min(w, h) * scale >= 40;
+        pic.setMinSize(sure ? fw : Region.USE_COMPUTED_SIZE, sure ? fh : Region.USE_COMPUTED_SIZE);
         pic.setCursor(Cursor.HAND);
         if (drawable(p)) {
             var s = Math.max(1, Math.min(3, javafx.stage.Screen.getPrimary().getOutputScaleX()));

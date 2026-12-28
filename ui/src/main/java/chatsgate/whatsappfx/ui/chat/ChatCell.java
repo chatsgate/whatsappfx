@@ -85,7 +85,7 @@ final class ChatCell extends Row<ChatRow> {
                 if (getItem() == row) snippet.set(row.line(), "-fx-fill: -wa-frame-muted; -fx-font-size: 13.5px;");
                 // the cell that asked was meant for another row by now (the list makes and drops cells as it first sizes itself): the
                 // one that shows this row asked no more, and stayed blank until the next refresh
-                else if (list != null) list.refresh();
+                else if (list != null) list.refresh(row);
             });
         });
     }

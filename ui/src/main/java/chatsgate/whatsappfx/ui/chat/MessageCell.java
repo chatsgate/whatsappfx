@@ -115,6 +115,8 @@ final class MessageCell extends Row<Msg> {
         pick.msg = m;
         if (m == null) {
             setGraphic(null);
+            attach.set(new Msg()); // a spare row holds no picture
+            album.clear();
             return;
         }
         show(dayRow, m.day() != null);
@@ -130,6 +132,7 @@ final class MessageCell extends Row<Msg> {
         var many = !m.album().isEmpty();
         show(album.node, many);
         if (many) album.set(m);
+        else album.clear();
         var drawn = attach.set(many ? new Msg() : m) || many;
         show(call, m.call() != null);
         if (m.call() != null) call.set(m);
