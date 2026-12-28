@@ -7,6 +7,7 @@ import javafx.scene.Node;
 import javafx.scene.control.Label;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
+import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.StackPane;
 import chatsgate.whatsappfx.ui.KeyHelp;
@@ -25,7 +26,7 @@ public final class RichCompose implements Compose {
     final MarkdownEditor md = new MarkdownEditor();
     final Writer writer = new Writer(md);
     final StackPane box;
-    final HBox tools;
+    final FlowPane tools;
     final ComposeFit fit;
     final Label prompt = new Label("Type a message");
     final ReadOnlyBooleanWrapper empty = new ReadOnlyBooleanWrapper(true);

@@ -198,3 +198,5 @@ if ($isPrivate) { Write-Host 'PRIVATE repository: checked with a signed-in downl
 New-Item -ItemType Directory -Force -Path $site | Out-Null
 foreach ($n in $names) { Copy-Item (Join-Path $out "$n.update.json") (Join-Path $site "$n.json") -Force }
 Write-Host "update files written to $site - test the update path, then commit and push them (the exes read them from main) to offer $Version to -Xjr:update"
+# The work folder is about 0.75 GB; everything of it that is still needed is on the release or in $site. A dry run keeps it.
+Remove-Item -Recurse -Force $work

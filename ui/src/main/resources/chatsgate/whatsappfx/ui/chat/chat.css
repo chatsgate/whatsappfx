@@ -153,7 +153,7 @@
 .rich-compose .pm-fold { visibility: hidden; }
 .compose-prompt { -fx-text-fill: -wa-muted; -fx-font-size: $t-body; -fx-padding: 0 0 2 8; }
 .compose-tools {
-    -fx-background-color: -wa-header-top; -fx-background-radius: $r-full; -fx-padding: 1 6 1 6;
+    -fx-background-color: -wa-header-top; -fx-background-radius: $r-l; -fx-padding: 1 6 1 6;
 }
 .compose-tools .pm-toolbar, .compose-tools .wr-bar { -fx-background-color: transparent; -fx-padding: 0; -fx-spacing: 1; }
 .compose-tools .pm-toolbar .button, .compose-tools .pm-toolbar .toggle-button, .compose-tools .wr-bar .button {
