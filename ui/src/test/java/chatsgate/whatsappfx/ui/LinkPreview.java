@@ -34,6 +34,14 @@ public final class LinkPreview {
             });
             ThemePreview.save(snap(stage), t + " link phone");
             ThemePreview.fx(() -> { stage.hide(); return null; });
+            // the command line's window, with the keys hidden as they are by default: its button must be there
+            ThemePreview.fx(() -> { CliAccessWindow.show(h); return null; });
+            var cli = ThemePreview.fx(() -> CliAccessWindow.open.stage);
+            ThemePreview.save(snap(cli), t + " cli access");
+            ThemePreview.fx(() -> { cli.hide(); SettingsWindow.show(h); SettingsWindow.window(h).choose(SettingsWindow.Section.PROGRAMS); return null; });
+            var set = ThemePreview.fx(() -> SettingsWindow.window(h).stage);
+            ThemePreview.save(snap(set), t + " settings programs");
+            ThemePreview.fx(() -> { set.hide(); return null; });
         }
         System.out.println("ALL PASSED");
         System.exit(0);

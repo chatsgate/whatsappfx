@@ -108,6 +108,7 @@
 .key-chip { -fx-cursor: hand; }
 .key-word { -fx-text-fill: -wa-muted; -fx-font-size: $t-small; }
 .key-chip:hover .key-word { -fx-text-fill: -wa-text; }
+.key-chip:hover .call-key-label { -fx-text-fill: -c-text; }
 .key-chip:hover .key-cap { -fx-background-color: -wa-accent; -fx-text-fill: -wa-on-accent; }
 
 /* an arrow or a cross written as a character: from the symbol font, so that it never comes out as a coloured emoji */

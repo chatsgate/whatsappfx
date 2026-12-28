@@ -63,6 +63,8 @@ public final class SettingsWindow {
     }
 
     static final String RUN = "run", MORE = "more";
+    /** The actions no row or switch does: with keys hidden these stay at the bottom as words to click. */
+    static final Set<String> NO_ROW = Set.of("Revoke all", "Copy state", "Remove key", "Add account", "Remove selected", "Next account", "Sync now");
     /** The rows' tooltips of the section as drawn now: while one is up, the section is not redrawn under it. */
     private final List<Tooltip> tips = new ArrayList<>();
     final Stage stage = new Stage();
@@ -218,10 +220,9 @@ public final class SettingsWindow {
         for (var r : rows) tip(r);
         content.getChildren().setAll(rows);
         var keys = new KeyRow();
-        for (var a : acts) keys.add(a.key().getName(), a.label(), a.run());
-        keys.add("Esc", "Close", stage::hide);
+        for (var a : acts) keys.add(a.key().getName(), a.label(), a.run(), !NO_ROW.contains(a.label()));
+        keys.add("Esc", "Close", stage::hide, true);
         legend.getChildren().setAll(keys.bar);
-        Keys.show(legend);
     }
 
     /** A row's tooltip: its long explanation if it has one, else what it does; with the key that does the same. */

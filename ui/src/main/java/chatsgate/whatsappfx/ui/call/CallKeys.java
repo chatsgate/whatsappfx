@@ -17,13 +17,15 @@ import module java.base;
  */
 final class CallKeys {
 
+    private static final Set<String> BUTTONS = Set.of("F2", "F4", "F6", "Esc");
+
     final Map<KeyCode, Runnable> actions = new LinkedHashMap<>();
     final Map<String, String> labels = new HashMap<>();
     final FlowPane bar = new FlowPane(13, 5);
     List<String> shown = List.of();
 
     CallKeys() {
-        bar.getStyleClass().addAll("call-keys", "key-line");
+        bar.getStyleClass().add("call-keys");
         bar.setAlignment(Pos.CENTER);
     }
 
@@ -42,7 +44,8 @@ final class CallKeys {
 
     void show(String... keys) {
         var want = List.of(keys);
-        var texts = want.stream().map(k -> k + "=" + labels.get(k)).toList();
+        var named = Keys.shown();
+        var texts = want.stream().map(k -> k + "=" + labels.get(k) + named).toList();
         if (texts.equals(shown)) return;
         shown = texts;
         bar.getChildren().clear();
@@ -53,10 +56,20 @@ final class CallKeys {
             var chip = new HBox(5, key, l);
             chip.setAlignment(Pos.CENTER_LEFT);
             var code = actions.keySet().stream().filter(c -> name(c).equals(k)).findFirst();
-            code.ifPresent(c -> chip.setOnMouseClicked(e -> actions.get(c).run()));
+            code.ifPresent(c -> {
+                chip.getStyleClass().add("key-chip");
+                chip.setOnMouseClicked(e -> actions.get(c).run());
+                Tips.on(chip, labels.getOrDefault(k, ""), k);
+            });
+            // with keys hidden only what has no button of its own stays, as words to click: mute, hang up and the transcript have theirs
+            var on = named || code.isPresent() && !BUTTONS.contains(k);
+            chip.setVisible(on);
+            chip.setManaged(on);
             bar.getChildren().add(chip);
         }
-        Keys.show(bar);
+        var any = bar.getChildren().stream().anyMatch(javafx.scene.Node::isVisible);
+        bar.setVisible(any);
+        bar.setManaged(any);
     }
 
     /** Runs the action of a plain key (no Ctrl, Alt, Shift); true when it had one. */

@@ -108,7 +108,7 @@ public final class LinkWindow {
         center.setPadding(new Insets(10, 40, 0, 40));
         var notice = label("WhatsappFx is an opensource alternative to WhatsApp. It is an unofficial client and is not affiliated with WhatsApp.", "notice");
         var keys = new KeyRow()
-                .bind(KeyCode.F2, "Phone number / QR", this::toggle)
+                .bindElsewhere(KeyCode.F2, "Phone number / QR", this::toggle)
                 .bind(KeyCode.F4, "New QR", this::newQr)
                 .bind(KeyCode.ESCAPE, "Close", stage::hide);
         var legend = new HBox(keys.bar);

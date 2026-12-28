@@ -15,9 +15,12 @@ import module java.base;
  * A row of keys along the bottom of a window, a small cap and a word each, every one also clickable (PRP 002W: one row for the
  * Settings, the command-line access and the link windows, where three looks stood before). {@link #add} only draws, for a window
  * with a key handler of its own; {@link #bind} also runs the action on its key once the row is put on a scene ({@link #on}), a key
- * with Ctrl, Alt or Shift held left alone. The row shows or not by {@link Keys#shown}; the keys work either way.
+ * with Ctrl, Alt or Shift held left alone. While keys are hidden ({@link Keys#shown}) no key is named, but an action that has no
+ * other control stays as a word to click: what a row offers must never be reachable by its key alone. Esc is the bar's cross.
  */
 public final class KeyRow {
+
+    private static final String ELSEWHERE = "whatsappfx.elsewhere";
 
     public final FlowPane bar = new FlowPane(16, 6);
     private final Map<KeyCode, Runnable> actions = new LinkedHashMap<>();
@@ -25,12 +28,17 @@ public final class KeyRow {
     public KeyRow() {
         bar.getStyleClass().add("key-row");
         bar.setAlignment(Pos.CENTER_LEFT);
-        Keys.show(bar);
     }
 
     public KeyRow bind(KeyCode key, String words, Runnable action) {
         actions.put(key, action);
-        return add(key == KeyCode.ESCAPE ? "Esc" : key.getName(), words, action);
+        return add(key == KeyCode.ESCAPE ? "Esc" : key.getName(), words, action, key == KeyCode.ESCAPE);
+    }
+
+    /** As {@link #bind}, for an action that also has a button or a row of its own: with keys hidden it is not repeated here. */
+    public KeyRow bindElsewhere(KeyCode key, String words, Runnable action) {
+        actions.put(key, action);
+        return add(key.getName(), words, action, true);
     }
 
     /** The bound keys act in {@code scene}, before any control sees them, and the row follows the setting until the window closes. */
@@ -41,11 +49,12 @@ public final class KeyRow {
             a.run();
             e.consume();
         });
-        Keys.watch(window, () -> Keys.show(bar));
+        Keys.watch(window, this::show);
         return this;
     }
 
-    public KeyRow add(String key, String words, Runnable action) {
+    /** {@code elsewhere}: there is another control for it, so it is not shown while keys are hidden. */
+    public KeyRow add(String key, String words, Runnable action, boolean elsewhere) {
         var k = new Label(key);
         k.getStyleClass().add("key-cap");
         var l = new Label(words);
@@ -55,7 +64,23 @@ public final class KeyRow {
         chip.getStyleClass().add("key-chip");
         for (var n : new Region[]{k, l, chip}) n.setMinWidth(Region.USE_PREF_SIZE);
         chip.setOnMouseClicked(e -> action.run());
+        chip.getProperties().put(ELSEWHERE, elsewhere);
         bar.getChildren().add(chip);
+        show();
         return this;
+    }
+
+    /** The caps by the setting; a chip that is only a second way shows only with its key; an empty row takes no room. */
+    private void show() {
+        var any = false;
+        for (var chip : bar.getChildren()) {
+            var on = Keys.shown() || !Boolean.TRUE.equals(chip.getProperties().get(ELSEWHERE));
+            chip.setVisible(on);
+            chip.setManaged(on);
+            Keys.show(((HBox) chip).getChildren().getFirst());
+            any |= on;
+        }
+        bar.setVisible(any);
+        bar.setManaged(any);
     }
 }

@@ -7,6 +7,7 @@ import chatsgate.whatsappfx.daemon.Unlocks;
 import javafx.application.Platform;
 import javafx.geometry.Insets;
 import javafx.scene.Scene;
+import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.TextArea;
 import javafx.scene.control.TextField;
@@ -34,6 +35,8 @@ public final class CliAccessWindow {
     final Hub hub;
     final Stage stage = new Stage();
     final Label state = new Label(), said = new Label(), featureName = new Label();
+    /** Wallet open on or off: the key F6 alone left no way while keys were hidden. */
+    final Button wallet = new Button();
     final TextArea reason = new TextArea();
     final TextField code = new TextField();
     Unlocks.Feature feature = Unlocks.Feature.AUTOMATION;
@@ -59,7 +62,10 @@ public final class CliAccessWindow {
         state.setWrapText(true);
         said.getStyleClass().add("row-title");
         said.setWrapText(true);
-        var form = new VBox(14, title, intro, state);
+        wallet.getStyleClass().add("primary");
+        wallet.setFocusTraversable(false);
+        wallet.setOnAction(e -> walletOpen());
+        var form = new VBox(14, title, intro, state, wallet);
         if (Unlocks.REQUIRED) {
             reason.setPromptText("Why you need command-line sending");
             reason.setWrapText(true);
@@ -76,7 +82,7 @@ public final class CliAccessWindow {
         form.setMaxHeight(Region.USE_PREF_SIZE);
         var center = new StackPane(form);
         center.setPadding(new Insets(24, 40, 0, 40));
-        var keys = new KeyRow().bind(KeyCode.F6, "Wallet open, 4 hours / off", this::walletOpen);
+        var keys = new KeyRow().bindElsewhere(KeyCode.F6, "Wallet open, 4 hours / off", this::walletOpen);
         if (Unlocks.REQUIRED) keys.bind(KeyCode.F2, "Switch: sending / groups", this::switchFeature).bind(KeyCode.F4, "Unlock", this::unlock);
         keys.bind(KeyCode.ESCAPE, "Close", stage::hide);
         var legend = new HBox(keys.bar);
@@ -90,6 +96,7 @@ public final class CliAccessWindow {
         keys.on(scene, stage);
         stage.setScene(scene);
         Look.dress(hub, stage, framed, () -> "Command-line access", true);
+        Keys.watch(stage, this::refresh);
         stage.setOnHidden(e -> { open = null; App.trimWhenHidden(); });
     }
 
@@ -137,6 +144,9 @@ public final class CliAccessWindow {
     }
 
     void refresh() {
+        var words = hub.walletOpen() ? "Close the wallet now" : "Open for 4 hours";
+        wallet.setText(Keys.label(words, "F6"));
+        wallet.setTooltip(Tips.of(Keys.tip(words, "F6")));
         state.setText(hub.walletOpen() ? "WALLET OPEN until " + until(hub.walletOpenUntilMillis()) + ": every request passes without a window."
                 : "Wallet open is off: each program asks you.");
         if (Unlocks.REQUIRED) {
