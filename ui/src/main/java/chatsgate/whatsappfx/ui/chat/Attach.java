@@ -102,6 +102,12 @@ final class Attach {
         return List.of();
     }
 
+    /** Some programs copy a picture with its transparency left empty: every pixel counts as invisible, and WhatsApp made it black. Then the colours are meant as they are. */
+    static int[] solid(int[] argb) {
+        for (var p : argb) if (p >>> 24 != 0) return argb;
+        return java.util.Arrays.stream(argb).map(p -> p | 0xff000000).toArray();
+    }
+
     /** A pasted picture is written as a PNG under run/paste; files older than a day there are removed. */
     static Path save(Image image) throws IOException {
         var dir = Paths2.home().resolve("run").resolve("paste");
@@ -114,7 +120,9 @@ final class Attach {
         var h = (int) image.getHeight();
         var out = new java.awt.image.BufferedImage(w, h, java.awt.image.BufferedImage.TYPE_INT_ARGB);
         var in = image.getPixelReader();
-        for (var y = 0; y < h; y++) for (var x = 0; x < w; x++) out.setRGB(x, y, in.getArgb(x, y));
+        var argb = new int[w * h];
+        for (var y = 0; y < h; y++) for (var x = 0; x < w; x++) argb[y * w + x] = in.getArgb(x, y);
+        out.setRGB(0, 0, w, h, solid(argb), 0, w);
         javax.imageio.ImageIO.write(out, "png", file.toFile());
         return file;
     }
