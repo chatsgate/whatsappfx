@@ -23,7 +23,8 @@ public final class BugReports {
     private BugReports() {}
 
     public static void start(Config config) {
-        var url = System.getenv().getOrDefault("WHATSAPPFX_REPORT_URL", Version.current().equals("dev") ? "" : SERVER);
+        // a release is numbered x.y.z; a build from source says 1.0 or dev
+        var url = System.getenv().getOrDefault("WHATSAPPFX_REPORT_URL", Version.current().matches("\\d+\\.\\d+\\.\\d+.*") ? SERVER : "");
         if (url.isEmpty()) return;
         Executors.newSingleThreadScheduledExecutor(Thread.ofPlatform().daemon().name("wa-bug-reports").factory())
                 .scheduleWithFixedDelay(() -> send(config, url), 10, 24 * 60, TimeUnit.MINUTES);
