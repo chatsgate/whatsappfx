@@ -5,8 +5,8 @@ $w = "$env:RUNNER_TEMP/n"; New-Item -ItemType Directory -Force $w, "$w/out", "$w
 gh release download $Release --pattern 'whatsappfx-*.jar' --dir $w
 $jar = Get-ChildItem $w -Filter 'whatsappfx-*.jar' | Where-Object Name -NotMatch 'mac' | Select-Object -First 1
 Move-Item $jar.FullName "$w/app.jar"
-# JavaFX comes in the version StaticFX was built for; GraalJS and Truffle clash with the builder's own and the app never calls them; gRPC's shaded Netty is not loaded either
-7z d "$w/app.jar" 'javafx' 'com/sun/javafx' 'com/sun/glass' 'com/sun/prism' 'com/sun/scenario' 'com/sun/marlin' 'com/sun/pisces' 'com/sun/openpisces' 'org/graalvm' 'com/oracle/truffle' 'com/oracle/js' 'io/grpc/netty' 'META-INF/native-image' 'module-info.class' 'glass.dll' 'prism_*.dll' 'javafx_*.dll' 'decora_sse.dll' | Select-Object -Last 3
+# JavaFX comes in the version StaticFX was built for; GraalVM's own classes must not be on the class path; gRPC and Undertow with its family are never loaded by the app
+7z d "$w/app.jar" 'javafx' 'com/sun/javafx' 'com/sun/glass' 'com/sun/prism' 'com/sun/scenario' 'com/sun/marlin' 'com/sun/pisces' 'com/sun/openpisces' 'org/graalvm' 'com/oracle' 'io/grpc' 'io/undertow' 'org/xnio' 'org/jboss' 'org/wildfly' 'io/smallrye' 'com/arcadedb/server' 'META-INF/services/org.graalvm*' 'META-INF/services/com.oracle*' 'META-INF/services/io.grpc*' 'META-INF/services/org.xnio*' 'META-INF/services/io.smallrye*' 'META-INF/native-image' 'module-info.class' 'glass.dll' 'prism_*.dll' 'javafx_*.dll' 'decora_sse.dll' | Select-Object -Last 3
 $central = 'https://repo1.maven.org/maven2'
 foreach ($m in 'base', 'graphics', 'controls') { curl.exe -fsSL --retry 5 -o "$w/fx-$m.jar" "$central/org/openjfx/javafx-$m/27/javafx-$m-27-win.jar" }
 curl.exe -fsSL --retry 5 -o "$w/fx-static.jar" "$central/us/hebi/graalvm/jfx-static-libs/27-2/jfx-static-libs-27-2.jar"
