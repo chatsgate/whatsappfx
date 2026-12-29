@@ -4,7 +4,6 @@ import chatsgate.whatsappfx.core.Search;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.collections.transformation.FilteredList;
-import javafx.scene.control.ListView;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -14,12 +13,12 @@ final class ChatList {
 
     final ObservableList<ChatRow> rows = FXCollections.observableArrayList();
     final FilteredList<ChatRow> shown = new FilteredList<>(rows);
-    final ListView<ChatRow> view = new ListView<>(shown);
+    final RowList<ChatRow> view;
 
     ChatList(ChatData data) {
+        view = new RowList<>(shown, true, v -> new ChatCell(data));
         view.getStyleClass().add("chat-list");
         view.setFocusTraversable(false);
-        view.setCellFactory(v -> new ChatCell(data));
         view.setMinWidth(300);
         view.setPrefWidth(380);
         refilter();
@@ -34,7 +33,7 @@ final class ChatList {
     private void first() {
         if (shown.isEmpty()) return;
         auto = true;
-        view.getSelectionModel().select(0);
+        view.select(0);
         auto = false;
     }
 
@@ -49,10 +48,10 @@ final class ChatList {
         keepSnippets(all);
         if (Sync.equal(rows, all, ChatRow::same)) return;
         // nothing selected while rows change place, or the row now standing there would be opened; the place on screen stays, a list being scrolled must not jump back
-        view.getSelectionModel().clearSelection();
+        view.select(-1);
         Sync.to(rows, all, ChatRow::same);
         if (keep == null) first();
-        else for (var i = 0; i < shown.size(); i++) if (shown.get(i).is(keep.jid)) { view.getSelectionModel().select(i); break; }
+        else for (var i = 0; i < shown.size(); i++) if (shown.get(i).is(keep.jid)) { view.select(i); break; }
     }
 
     /** A chat begun from a number in a message: listed here until it has messages of its own. */
@@ -80,8 +79,8 @@ final class ChatList {
     void select(String jid) {
         for (int i = 0; i < shown.size(); i++) {
             if (shown.get(i).is(jid)) {
-                view.getSelectionModel().select(i);
-                Flows.reveal(view, i);
+                view.select(i);
+                view.reveal(i);
                 return;
             }
         }
@@ -105,7 +104,7 @@ final class ChatList {
         var keep = selected();
         var t = Search.of(needle);
         // with tens of thousands of rows the selection model works through every change one by one: nothing selected while they change
-        view.getSelectionModel().clearSelection();
+        view.select(-1);
         shown.setPredicate(r -> r.matches(t) && (chip.equals("archived") ? r.archived : !r.archived || !t.empty() || r.is(held))
                 && switch (chip) { case "unread" -> r.unread > 0 || r.marked; case "groups" -> r.group; default -> !chip.startsWith("list:") || r.lists.contains(chip.substring(5)); });
         if (keep != null && shown.contains(keep)) select(keep.jid);
@@ -114,13 +113,13 @@ final class ChatList {
 
     void move(int by) {
         if (shown.isEmpty()) return;
-        var sm = view.getSelectionModel();
-        var i = Math.max(0, Math.min(shown.size() - 1, sm.getSelectedIndex() + by));
-        sm.select(i);
-        Flows.reveal(view, i);
+        
+        var i = Math.max(0, Math.min(shown.size() - 1, view.selectedIndex() + by));
+        view.select(i);
+        view.reveal(i);
     }
 
     ChatRow selected() {
-        return view.getSelectionModel().getSelectedItem();
+        return view.selected();
     }
 }

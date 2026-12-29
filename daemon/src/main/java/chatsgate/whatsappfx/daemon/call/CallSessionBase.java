@@ -41,6 +41,7 @@ public abstract class CallSessionBase implements CallSession {
     @Override public boolean noMicrophone() { return noMicrophone; }
     @Override public boolean noSpeaker() { return noSpeaker; }
     @Override public void onChange(Consumer<CallSession> listener) { listeners.add(listener); }
+    @Override public void offChange(Consumer<CallSession> listener) { listeners.remove(listener); }
     @Override public void addTap(PcmTap tap) { taps.add(tap); }
     @Override public void removeTap(PcmTap tap) { taps.remove(tap); }
 

@@ -60,7 +60,7 @@ public final class PictureShots {
 
     /** That message scrolled into view, then: the drawn image's width and height, the fit box, its mark (or ""), the play sign, the card. */
     public static List<Object> drawn(Hub h, String id) throws Exception {
-        fx(() -> { var items = w(h).pane.items; for (var i = 0; i < items.size(); i++) if (id.equals(items.get(i).id())) { w(h).pane.view.scrollTo(Math.max(0, i - 1)); break; } return null; });
+        fx(() -> { var items = w(h).pane.items; for (var i = 0; i < items.size(); i++) if (id.equals(items.get(i).id())) { w(h).pane.end.look(); w(h).pane.view.scrollTo(Math.max(0, i - 1)); break; } return null; });
         ChatShots.settle(h);
         Thread.sleep(400);
         ChatShots.settle(h);

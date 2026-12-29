@@ -79,11 +79,13 @@ public final class CallerGate {
             return new Allowed(info, program, caller(rq).replaceFirst("^  ·  from: ", ""));
         }
         var grant = covering(peer, raw, scope, need);
-        if (grant.isEmpty()) {
+        var waited = grant.isEmpty();
+        if (waited) {
             asking.lock();
             try {
                 grant = covering(peer, raw, scope, need);
                 if (grant.isEmpty()) {
+                    stillThere(pid.getAsLong(), verb); // gone while it queued behind another question: no window for it
                     var out = engine.attest(peer, raw, scope, "whatsappcli " + verb);
                     if (out instanceof Outcome.Refused<Grant<WaScope>> r) {
                         Log.info("refused pid " + pid.getAsLong() + ": " + verb + ": " + r.error());
@@ -95,10 +97,19 @@ public final class CallerGate {
                 asking.unlock();
             }
         }
+        // A person may answer long after the program gave up (a time limit, a stopped shell): a send it asked for must not go then.
+        if (waited) stillThere(pid.getAsLong(), verb);
         if (need.sends()) sent.merge(grant.get().id(), 1, Integer::sum);
         hub.access().write(AccessLog.line(Instant.now(), pid.getAsLong(), program, verb, need.tier(), need.chat(), info.name(),
                 noteWith(hub, need.sends() ? "message " + sent.getOrDefault(grant.get().id(), 1) : null)));
         return new Allowed(info, program, caller(rq).replaceFirst("^  ·  from: ", ""));
+    }
+
+    /** Throws when the program that asked has ended: whatever it asked for is not done. The approval itself stays, for the next request. */
+    static void stillThere(long pid, String verb) {
+        if (ProcessHandle.of(pid).map(ProcessHandle::isAlive).orElse(false)) return;
+        Log.info("not done, pid " + pid + " has ended: " + verb);
+        throw new SecurityException("the program that asked has ended before the answer: nothing was done");
     }
 
     /**

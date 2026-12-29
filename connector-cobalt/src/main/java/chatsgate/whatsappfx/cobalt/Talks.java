@@ -34,6 +34,26 @@ final class Talks {
         if (id.isEmpty() || talks.putIfAbsent(id, talk) != null) return;
         talk.tell(null);
         after(RING_IN_S, () -> { if (!talk.taken) over(talk, "rang out here"); });
+        if (!video && !chat.endsWith("@g.us")) Thread.startVirtualThread(() -> ringsThere(talk));
+    }
+
+    /**
+     * Tells the caller that this device rings, as every WhatsApp device does when a call arrives. Held back until the answer, as it was, a call answered
+     * after some 15 seconds was ended by the caller's side with "setup_failed", and on the other devices too; answered within 4 seconds it worked.
+     */
+    private void ringsThere(Talk talk) {
+        try {
+            engineKnows(talk.id);
+            synchronized (talk) {
+                if (talk.taken || talk.over || talk.readied) return;
+                session.linked().preacceptCall(talk.id);
+                talk.readied = true;
+            }
+        } catch (InterruptedException stop) {
+            Thread.currentThread().interrupt();
+        } catch (RuntimeException error) {
+            session.out.note("calls: " + talk.id + " the caller could not be told that it rings here: " + error); // answering still tries
+        }
     }
 
     /** What a stanza of the other side, or of another device of ours, says about a call known here. */

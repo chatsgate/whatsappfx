@@ -69,7 +69,7 @@ final class ChatFrame {
         StackPane.setAlignment(bottom.note, Pos.BOTTOM_LEFT);
         StackPane.setMargin(bottom.note, new Insets(0, 0, 14, RAIL + 12));
         VBox.setVgrow(over, Priority.ALWAYS);
-        trouble.setStyle("-fx-font-weight: bold; -fx-text-fill: #5C0F0F; -fx-background-color: #FDE2E2; -fx-padding: 8 20 8 20;");
+        trouble.getStyleClass().add("trouble");
         trouble.setWrapText(true);
         trouble.setMaxWidth(Double.MAX_VALUE);
         trouble.setMinHeight(Region.USE_PREF_SIZE);

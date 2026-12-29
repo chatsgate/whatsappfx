@@ -3,9 +3,35 @@
   "app" : "io.github.chatsgate:whatsappcli",
   "channels" : {
     "beta" : "0.3.0-beta.1",
-    "stable" : "0.4.0"
+    "stable" : "0.4.2"
   },
   "releases" : [ {
+    "version" : "0.4.2",
+    "released" : "2026-12-29T13:41:40Z",
+    "exe" : {
+      "windows-x86_64" : {
+        "sha256" : "1ff30378eb6a6b003ae188fdb463841bc9b859635c3a23a95fc4b722b283aeea",
+        "urls" : [ "https://github.com/chatsgate/whatsappfx/releases/download/v0.4.2/whatsappcli.exe" ]
+      },
+      "macos-arm64" : {
+        "sha256" : "a732245b80fea705f74b7ca9bdaeaf2b61b3fe0cb9229194011eeabbbffacdcf",
+        "urls" : [ "https://github.com/chatsgate/whatsappfx/releases/download/v0.4.2/whatsappcli-macos-arm64" ]
+      }
+    }
+  }, {
+    "version" : "0.4.1",
+    "released" : "2026-12-29T11:17:17Z",
+    "exe" : {
+      "windows-x86_64" : {
+        "sha256" : "9cea4c40e78139110fdcaeaa1eef13b7e83b257ef112214b8fa91ae476924ecf",
+        "urls" : [ "https://github.com/chatsgate/whatsappfx/releases/download/v0.4.1/whatsappcli.exe" ]
+      },
+      "macos-arm64" : {
+        "sha256" : "88c43303c05c4f1c5d319de62b5b802f54987af2a3bd9c529eef9013e39050d2",
+        "urls" : [ "https://github.com/chatsgate/whatsappfx/releases/download/v0.4.1/whatsappcli-macos-arm64" ]
+      }
+    }
+  }, {
     "version" : "0.4.0",
     "released" : "2026-12-29T10:22:26Z",
     "exe" : {
@@ -16,6 +42,19 @@
       "macos-arm64" : {
         "sha256" : "7b3f5f819089cb8d559fbf861a8fd74033c2905cd27f91cb6c39f0ea4129e4b5",
         "urls" : [ "https://github.com/chatsgate/whatsappfx/releases/download/v0.4.0/whatsappcli-macos-arm64" ]
+      }
+    }
+  }, {
+    "version" : "0.4.0-beta.1",
+    "released" : "2026-12-25T15:00:27Z",
+    "exe" : {
+      "windows-x86_64" : {
+        "sha256" : "9f4a05ac97074da070ccee24c35997c9ed5135fa73876403e4bd50a1021ad743",
+        "urls" : [ "https://github.com/chatsgate/whatsappfx/releases/download/v0.4.0-beta.1/whatsappcli.exe" ]
+      },
+      "macos-arm64" : {
+        "sha256" : "b32db71c8bc589e489e618267f051bc02c7c557917b5461084ca8ed7de0166f1",
+        "urls" : [ "https://github.com/chatsgate/whatsappfx/releases/download/v0.4.0-beta.1/whatsappcli-macos-arm64" ]
       }
     }
   }, {

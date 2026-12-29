@@ -1,5 +1,7 @@
 package chatsgate.whatsappfx.ui.chat;
 
+import chatsgate.whatsappfx.ui.Tips;
+import chatsgate.whatsappfx.ui.Keys;
 import javafx.application.Platform;
 import javafx.scene.Scene;
 import javafx.scene.control.ContextMenu;
@@ -121,7 +123,7 @@ public final class ChatWindow {
         ai = new AiPane(this);
         search.setPromptText("Search or start a new chat");
         search.textProperty().addListener((o, was, now) -> list.filter(now));
-        list.view.getSelectionModel().selectedItemProperty().addListener((o, was, now) -> {
+        list.view.selectedItemProperty().addListener((o, was, now) -> {
             if (now == null) return;
             if (now.is(pane.jid)) { pane.same(now); return; } // a live reload re-selects the same chat: not a read
             if (voice.active()) voice.cancel("Voice message deleted: another chat was opened");
@@ -178,7 +180,7 @@ public final class ChatWindow {
         status.visibleProperty().bind(status.textProperty().isNotEmpty());
         status.managedProperty().bind(status.visibleProperty());
         // One quiet line: the keys on the left, the state on the right. The longer reminder is a tooltip, not a third row.
-        Tooltip.install(keys.bar, new Tooltip("F9 opens and F10 closes the WhatsApp app. F4 goes to the next number. Up and Down choose a chat. Right in the empty search box: pin it, mark it unread or set its labels; Left there: archived chats and lists. Enter opens it, then sends. Shift+Enter is a new line. PgUp and PgDn scroll. Shift+F8 shows every picture of the open chat. A click on the chat's name shows the contact info."
+        Tips.on(keys.bar, ("F9 opens and F10 closes the WhatsApp app. F4 goes to the next number. Up and Down choose a chat. Right in the empty search box: pin it, mark it unread or set its labels; Left there: archived chats and lists. Enter opens it, then sends. Shift+Enter is a new line. PgUp and PgDn scroll. Shift+F8 shows every picture of the open chat. A click on the chat's name shows the contact info."
                 + " Shift+F3 records a voice message: Enter sends it, Esc deletes it."
                 + (pane.compose.dictates() ? " In the write box F3 dictates (again: pause, resume), Esc stops it, Shift+F7 checks spelling; Ctrl+B, Ctrl+I mark bold and italic." : "")));
         bottom = new BottomBar(keys.bar, status);
@@ -187,14 +189,15 @@ public final class ChatWindow {
         frame.thickness(Theme.frameThickness());
 
         var scene = new Scene(frame.root, 1100, 740);
-        scene.getStylesheets().add(ChatWindow.class.getResource("chat.css").toExternalForm());
-        scene.getStylesheets().add(ChatWindow.class.getResource("forward.css").toExternalForm());
+        scene.getStylesheets().setAll(chatsgate.whatsappfx.ui.theme.Scale.sheets("chat/chat.css", "chat/forward.css"));
         scene.addEventFilter(KeyEvent.KEY_PRESSED, e -> { if (!keys.handle(e)) keys(e); });
         scene.addEventFilter(javafx.event.Event.ANY, e -> Activity.touch());
         stage.setScene(scene);
         stage.setMinWidth(760);
         stage.setMinHeight(480);
         Look.dress(hub, stage, frame.root, this::title, true, this::redressed);
+        Keys.strip(frame.root);
+        Keys.watch(stage, () -> { Keys.strip(frame.root); Keys.sweep(frame.root); });
         stage.setOnHidden(e -> release());
         stage.iconifiedProperty().addListener((o, was, now) -> { minimised = now; if (now) mayFree(); });
         hub.onProblem = () -> Platform.runLater(this::showProblem);
@@ -316,9 +319,9 @@ public final class ChatWindow {
         official.setOnAction(e -> openOfficial());
         var close = new MenuItem("Close the WhatsApp app");
         close.setOnAction(e -> closeOfficial());
-        var fkeys = new javafx.scene.control.CheckMenuItem("Show the F-keys at the bottom");
+        var fkeys = new javafx.scene.control.CheckMenuItem("Show the keys");
         fkeys.setSelected(hub.config.showKeys());
-        fkeys.setOnAction(e -> { hub.config.showKeys(fkeys.isSelected()); bottomChanged(); });
+        fkeys.setOnAction(e -> { hub.config.showKeys(fkeys.isSelected()); bottomChanged(); Keys.changed(); });
         var memory = new javafx.scene.control.CheckMenuItem("Show memory use at the bottom");
         memory.setSelected(hub.config.showMemory());
         memory.setOnAction(e -> { hub.config.showMemory(memory.isSelected()); bottomChanged(); });
@@ -337,7 +340,7 @@ public final class ChatWindow {
         refresh.setOnAction(e -> reload());
         var official = new MenuItem("Open this chat in the WhatsApp app");
         official.setOnAction(e -> openOfficial());
-        var pictures = new MenuItem(pane.show.running() ? "Stop showing pictures (" + PicBar.KEY + ")" : "Show pictures (" + PicBar.KEY + ")");
+        var pictures = new MenuItem((pane.show.running() ? "Stop showing pictures" : "Show pictures") + Keys.say(" (" + PicBar.KEY + ")", ""));
         pictures.setOnAction(e -> pane.show.toggle());
         var always = new javafx.scene.control.CheckMenuItem("Always show pictures in this chat");
         always.setSelected(pane.show.always.any(pane.jids));
@@ -452,7 +455,7 @@ public final class ChatWindow {
         else if ((c == KeyCode.UP || c == KeyCode.DOWN) && search.isFocused()) list.move(c == KeyCode.UP ? -1 : 1);
         else if (c == KeyCode.RIGHT && search.isFocused() && search.getText().isEmpty()) ChatActions.menuOfSelected(this);
         else if (c == KeyCode.LEFT && search.isFocused() && search.getText().isEmpty()) FilterMenu.show(this, frame.root.lookup("#more-filters"));
-        else if (c == KeyCode.PAGE_UP || c == KeyCode.PAGE_DOWN) { pane.end.look(); Flows.page(pane.view, c == KeyCode.PAGE_UP ? -1 : 1); }
+        else if (c == KeyCode.PAGE_UP || c == KeyCode.PAGE_DOWN) { pane.end.look(); pane.view.page(c == KeyCode.PAGE_UP ? -1 : 1); }
         else return;
         e.consume();
     }

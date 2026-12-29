@@ -1,5 +1,6 @@
 package chatsgate.whatsappfx.ui.chat;
 
+import chatsgate.whatsappfx.ui.theme.Scale;
 import chatsgate.whatsappfx.daemon.Hub;
 import chatsgate.whatsappfx.daemon.forward.Forwards;
 import chatsgate.whatsappfx.daemon.forward.HubPorts;
@@ -51,7 +52,7 @@ final class ForwardRun {
     VBox row(ChatRow t) {
         var avatar = new Avatar(36, picker.w.data.pictures).set(t.name, t.jid, t.group);
         var name = new OneLine(20);
-        name.set(t.name, "-fx-font-size: 14.5px;");
+        name.set(t.name, Scale.BODY);
         var state = new Label("waiting");
         state.getStyleClass().add("fwd-state");
         states.put(t.jid, state);

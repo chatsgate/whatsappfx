@@ -1,5 +1,7 @@
 package chatsgate.whatsappfx.ui.notify;
 
+import chatsgate.whatsappfx.ui.Tips;
+import chatsgate.whatsappfx.ui.Keys;
 import javafx.animation.PauseTransition;
 import javafx.application.Platform;
 import javafx.geometry.Pos;
@@ -92,7 +94,9 @@ abstract class Card {
     /** A chip that runs {@code action} on click or on its F-key. */
     void action(KeyCode k, String label, String style, Runnable action) {
         actions.put(k, action);
-        var b = new Button(k.getName() + "  " + label);
+        var b = new Button(label, Keys.cap(k.getName()));
+        b.setUserData(k);
+        b.setTooltip(Tips.of(Keys.tip(label, k.getName())));
         b.getStyleClass().addAll("chip", style);
         b.setFocusTraversable(false);
         b.setMnemonicParsing(false);

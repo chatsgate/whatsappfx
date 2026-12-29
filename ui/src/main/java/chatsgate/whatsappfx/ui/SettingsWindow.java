@@ -12,6 +12,7 @@ import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
+import javafx.scene.control.Tooltip;
 import javafx.scene.input.Clipboard;
 import javafx.scene.input.ClipboardContent;
 import javafx.scene.input.KeyCode;
@@ -19,7 +20,6 @@ import javafx.scene.input.KeyEvent;
 import javafx.scene.layout.*;
 import javafx.scene.shape.Circle;
 import javafx.stage.Stage;
-import leasegate.frame.FKeys;
 import leasegate.frame.TaskbarTheme;
 import leasegate.ui.AccessListWindow;
 
@@ -62,6 +62,11 @@ public final class SettingsWindow {
         }
     }
 
+    static final String RUN = "run", MORE = "more";
+    /** The actions no row or switch does: with keys hidden these stay at the bottom as words to click. */
+    static final Set<String> NO_ROW = Set.of("Revoke all", "Copy state", "Remove key", "Add account", "Remove selected", "Next account", "Sync now");
+    /** The rows' tooltips of the section as drawn now: while one is up, the section is not redrawn under it. */
+    private final List<Tooltip> tips = new ArrayList<>();
     final Stage stage = new Stage();
     final VBox side = new VBox();
     final VBox content = new VBox();
@@ -139,19 +144,20 @@ public final class SettingsWindow {
         var root = new BorderPane(right);
         root.setLeft(sideBox);
         root.getStyleClass().add("settings-root");
-        var scene = new Scene(root, 980, 660);
-        scene.getStylesheets().add(SettingsWindow.class.getResource("/chatsgate/whatsappfx/ui/chat/chat.css").toExternalForm());
-        scene.getStylesheets().add(SettingsWindow.class.getResource("/chatsgate/whatsappfx/ui/settings.css").toExternalForm());
+        var framed = Look.bar(stage, root, false);
+        var scene = new Scene(framed, 980, 700);
+        scene.getStylesheets().setAll(chatsgate.whatsappfx.ui.theme.Scale.sheets("chat/chat.css", "settings.css"));
         scene.addEventFilter(KeyEvent.KEY_PRESSED, this::key);
         scene.addEventFilter(KeyEvent.ANY, e -> Activity.touch());
         scene.addEventFilter(javafx.scene.input.MouseEvent.MOUSE_PRESSED, e -> pressed = true);
         scene.addEventFilter(javafx.scene.input.MouseEvent.MOUSE_RELEASED, e -> pressed = false);
         stage.focusedProperty().addListener((o, was, now) -> pressed = false);
         stage.setScene(scene);
-        Look.dress(hub, stage, root, () -> "Settings - " + hub.title(), true);
+        Look.dress(hub, stage, framed, () -> "Settings - " + hub.title(), true);
+        Keys.watch(stage, this::refresh);
         stage.setOnHidden(e -> { OPEN.remove(hub, this); App.trimWhenHidden(); });
         buildSide();
-        new Refresher(stage, () -> { if (!pressed) refresh(); });
+        new Refresher(stage, () -> { if (!pressed && tips.stream().noneMatch(Tooltip::isShowing)) refresh(); });
     }
 
     void key(KeyEvent e) {
@@ -210,19 +216,31 @@ public final class SettingsWindow {
             case ABOUT -> about(rows, list);
         }
         acts = List.copyOf(list);
+        tips.clear();
+        for (var r : rows) tip(r);
         content.getChildren().setAll(rows);
-        var dark = chatsgate.whatsappfx.ui.theme.Theme.dark();
-        var keys = dark ? new FKeys().dark() : new FKeys();
-        var ink = dark ? "#aab4ba" : "#46484c";
-        for (var a : acts) keys.bind(a.key(), a.label(), ink, a.run());
-        keys.bind(KeyCode.ESCAPE, "Close", ink, stage::hide);
+        var keys = new KeyRow();
+        for (var a : acts) keys.add(a.key().getName(), a.label(), a.run(), !NO_ROW.contains(a.label()));
+        keys.add("Esc", "Close", stage::hide, true);
         legend.getChildren().setAll(keys.bar);
+    }
+
+    /** A row's tooltip: its long explanation if it has one, else what it does; with the key that does the same. */
+    private void tip(Node row) {
+        var more = (String) row.getProperties().get(MORE);
+        var act = acts.stream().filter(a -> row.getProperties().get(RUN) == a.run()).findFirst().orElse(null);
+        if (more == null && act == null) return;
+        var words = more != null ? more : act.label();
+        var tip = Tips.of(act == null ? words : Keys.tip(words, act.key().getName()));
+        Tooltip.install(row, tip);
+        tips.add(tip);
     }
 
     void linked(Map<String, Object> s, List<Node> rows, List<Act> acts) {
         if (hub.archive()) {
-            rows.add(row("An imported archive", "History read from a phone's backup with 'whatsappcli import-backup'" + (hub.ownUser() == null ? "" : ", of +" + hub.ownUser())
-                    + ". It is never linked: read and search it here and with whatsappcli; nothing is sent from it.", null, false));
+            var of = hub.ownUser() == null ? "" : ", of +" + hub.ownUser();
+            rows.add(row("An imported archive", "History from a phone's backup" + of + ". Nothing is sent from it.",
+                    "History read from a phone's backup with 'whatsappcli import-backup'" + of + ". It is never linked: read and search it here and with whatsappcli; nothing is sent from it.", null, false));
             return;
         }
         var linked = Boolean.TRUE.equals(s.get("loggedIn"));
@@ -243,12 +261,15 @@ public final class SettingsWindow {
 
     void programs(Map<String, Object> s, List<Node> rows, List<Act> acts) {
         var n = num(s, "approvals");
-        rows.add(clickable(row("Approved now", n == 0 ? "None. A program using whatsappcli is asked about, and you approve it with F2 in a green window"
-                : n + " program" + (n == 1 ? "" : "s") + ". An approval ends when that program closes or at its time", null, false),
+        rows.add(clickable(row("Approved now", n == 0 ? "None" : n + " program" + (n == 1 ? "" : "s"), n == 0 ? "A program using whatsappcli is asked about, and you approve it with F2 in a green window"
+                : "An approval ends when that program closes or at its time", null, false),
                 () -> new AccessListWindow<>(hub.callers.engine, App.NO_PASSPHRASE, App.BRAND).show()));
-        rows.add(clickable(row("Command-line access", hub.walletOpen() ? "WALLET OPEN: every request passes with no window until " + java.time.LocalTime.ofInstant(java.time.Instant.ofEpochMilli(hub.walletOpenUntilMillis()), java.time.ZoneId.systemDefault()).withNano(0)
-                : "Each program asks you. Wallet open skips the window for up to four hours.", null, hub.walletOpen()), () -> CliAccessWindow.show(hub)));
+        rows.add(clickable(row("Command-line access", hub.walletOpen() ? "WALLET OPEN: no window asks until " + java.time.LocalTime.ofInstant(java.time.Instant.ofEpochMilli(hub.walletOpenUntilMillis()), java.time.ZoneId.systemDefault()).withNano(0)
+                : "Each program asks you", hub.walletOpen() ? "Every request passes with no window until then." : "Wallet open skips the window for up to four hours.", null, hub.walletOpen()), () -> CliAccessWindow.show(hub)));
         rows.add(row("Access log", chatsgate.whatsappfx.wire.Paths2.home().resolve("run").resolve("access.log").toString(), null, false));
+        var reports = hub.config.bugReports();
+        rows.add(clickable(row("Anonymous bug reports: " + (reports ? "on" : "off"), reports ? "Once a day, counts of what went wrong: no names, numbers or messages. The last one sent is in run/last-report.json" : "Nothing is sent", null, false),
+                () -> { hub.config.bugReports(!reports); refresh(); }));
         acts.add(new Act(KeyCode.F5, "Approved programs", () -> new AccessListWindow<>(hub.callers.engine, App.NO_PASSPHRASE, App.BRAND).show()));
         acts.add(new Act(KeyCode.F6, "Revoke all", () -> { hub.callers.revokeAll(); say("Every program approval revoked: the next use of whatsappcli asks again."); refresh(); }));
         acts.add(new Act(KeyCode.F2, "Wallet open…", () -> CliAccessWindow.show(hub)));
@@ -267,9 +288,9 @@ public final class SettingsWindow {
         var g = chatsgate.whatsappfx.core.google.GoogleContacts.shared();
         var list = g.accounts();
         if (googleSel >= list.size()) googleSel = 0;
-        rows.add(clickable(row("Credentials", g.hasCredentials() ? "credentials.json chosen (client " + g.clientId() + ")"
-                : "Not chosen. Create a Desktop-app OAuth client in your own Google Cloud project, download its credentials.json and choose it with F2 (the README's \"Contact names from Google\" says how)", null, !g.hasCredentials()), this::chooseCredentials));
-        if (list.isEmpty()) rows.add(clickable(row("Accounts", "None yet. Press F4 to sign in to a Google account in your browser", null, false), this::addGoogle));
+        rows.add(clickable(row("Credentials", g.hasCredentials() ? "credentials.json chosen (client " + g.clientId() + ")" : "Not chosen: {press F2|click} to choose your credentials.json",
+                "Create a Desktop-app OAuth client in your own Google Cloud project, download its credentials.json and choose it here. The README's \"Contact names from Google\" says how.", null, !g.hasCredentials()), this::chooseCredentials));
+        if (list.isEmpty()) rows.add(clickable(row("Accounts", "None yet. {Press F4|Click here} to sign in to a Google account in your browser", null, false), this::addGoogle));
         for (var i = 0; i < list.size(); i++) {
             var a = list.get(i);
             var sync = a.lastSyncAt == 0 ? "never synced" : "synced " + StatusText.human((System.currentTimeMillis() - a.lastSyncAt) / 1000) + " ago";
@@ -277,9 +298,9 @@ public final class SettingsWindow {
             rows.add(clickable(row((i == googleSel ? "> " : "") + (a.email == null ? a.id : a.email),
                     a.contacts + " contacts, " + a.numbers + " numbers; " + sync + "; " + a.lastStatus + (a.includeOther ? "; with other contacts" : ""), null, !"ok".equals(a.lastStatus)), () -> { googleSel = index; refresh(); }));
         }
-        rows.add(clickable(row("Matching", "By phone number. Numbers written the national way need your country code: "
-                + (hub.config.googleDefaultCountry().isBlank() ? "not set (F9)" : "+" + hub.config.googleDefaultCountry()) + ". Names: Google, then your WhatsApp saved name, then ~their own name, then the number", null, false), this::askCountry));
-        rows.add(clickable(row("Other contacts", "People you only emailed: " + (hub.config.googleOtherContacts() ? "on" : "off") + " for accounts added from now on (F3)", null, false),
+        rows.add(clickable(row("Matching", "By phone number. Country code: " + (hub.config.googleDefaultCountry().isBlank() ? "not set{ (F9)|}" : "+" + hub.config.googleDefaultCountry()),
+                "Numbers written the national way need your country code. Names: Google, then your WhatsApp saved name, then ~their own name, then the number.", null, false), this::askCountry));
+        rows.add(clickable(row("Other contacts", "People you only emailed: " + (hub.config.googleOtherContacts() ? "on" : "off") + "{ (F3)|}", "Applies to accounts added from now on.", null, false),
                 () -> { hub.config.googleOtherContacts(!hub.config.googleOtherContacts()); refresh(); }));
         acts.add(new Act(KeyCode.F2, "Choose credentials.json", this::chooseCredentials));
         acts.add(new Act(KeyCode.F4, "Add account", this::addGoogle));
@@ -303,7 +324,7 @@ public final class SettingsWindow {
         if (f == null) { say("Credentials unchanged."); return; }
         try {
             chatsgate.whatsappfx.core.google.GoogleContacts.shared().setCredentials(f.toPath());
-            say("Credentials saved in the app's folder. Now add an account (F4).");
+            say("Credentials saved in the app's folder. Now add an account{ (F4)|}.");
         } catch (Exception e) {
             say("Not used: " + e.getMessage());
         }
@@ -312,7 +333,7 @@ public final class SettingsWindow {
 
     void addGoogle() {
         var g = chatsgate.whatsappfx.core.google.GoogleContacts.shared();
-        if (!g.hasCredentials()) { say("Choose your credentials.json first (F2)."); return; }
+        if (!g.hasCredentials()) { say("Choose your credentials.json first{ (F2)|}."); return; }
         say("Your browser opens to sign in to Google; finish there (up to 5 minutes) …");
         Thread.ofVirtual().start(() -> {
             try {
@@ -326,14 +347,11 @@ public final class SettingsWindow {
     }
 
     void askCountry() {
-        var d = new javafx.scene.control.TextInputDialog(hub.config.googleDefaultCountry());
-        d.initOwner(stage);
-        d.setTitle("Country code");
-        d.setHeaderText("Calling code for numbers saved without one, no plus (91, 44, 1 ...). Blank skips them.");
-        d.showAndWait().ifPresent(v -> {
+        Ask.over(stage, "Google contacts").head("Country code").text("Calling code for numbers saved without one, no plus (91, 44, 1 ...). Blank skips them.")
+                .yes("Set").typed(hub.config.googleDefaultCountry(), 8, false).ifPresent(v -> {
             hub.config.googleDefaultCountry(v);
             chatsgate.whatsappfx.core.google.GoogleContacts.shared().defaultCountry(v);
-            say("Country code set. Press F7 to sync again so numbers are re-read.");
+            say("Country code set. {Press F7 to sync|Sync} again so numbers are re-read.");
             refresh();
         });
     }
@@ -343,15 +361,19 @@ public final class SettingsWindow {
         BottomBarRows.add(this, rows, acts);
         var auto = Boolean.TRUE.equals(s.get("autostart"));
         rows.add(clickable(row("Start at logon", auto ? "On, in the tray" : "Off: a " + chatsgate.whatsappfx.wire.Os.DEVICE + " offline for about 14 days is unlinked by WhatsApp", toggle(auto, this::toggleAutostart), !auto), this::toggleAutostart));
-        rows.add(clickable(row("Notifications", "Cards, balloons, sounds and incoming calls have a section of their own (Up to it, or click it).", null, false), () -> choose(Section.NOTIFICATIONS)));
-        rows.add(clickable(row("Calls and transcription", "Calls on this " + chatsgate.whatsappfx.wire.Os.DEVICE + ", live transcription, recording, the language and the Deepgram and Groq keys have a section of their own (Down to it).", null, false), () -> choose(Section.CALLS)));
+        rows.add(clickable(row("Notifications", "Cards, balloons, sounds and incoming calls", null, false), () -> choose(Section.NOTIFICATIONS)));
+        rows.add(clickable(row("Calls and transcription", "Calls, transcription, recording and keys", null, false), () -> choose(Section.CALLS)));
         acts.add(new Act(KeyCode.F7, "Start at logon on/off", this::toggleAutostart));
-        rows.add(clickable(row("WhatsApp sounds", "Use the sounds of the WhatsApp Desktop installed on this " + chatsgate.whatsappfx.wire.Os.DEVICE + " (copied to your own sounds folder, never shipped). F8 imports; 'whatsappcli sounds reset' goes back to the built-in chimes", null, false), this::importSounds));
+        rows.add(clickable(row("WhatsApp sounds", "Use the sounds of the WhatsApp Desktop on this " + chatsgate.whatsappfx.wire.Os.DEVICE,
+                "The sounds are copied to your own sounds folder, never shipped. A click imports them; 'whatsappcli sounds reset' goes back to the built-in chimes.", null, false), this::importSounds));
         acts.add(new Act(KeyCode.F8, "Import WhatsApp sounds", this::importSounds));
-        rows.add(clickable(row("Add a number", "Another phone number in its own window and colour (up to " + chatsgate.whatsappfx.daemon.Accounts.MAX + "). Press F4: its window opens with a QR to scan from that phone", null, false), this::addNumber));
+        rows.add(clickable(row("Add a number", "Another phone number in its own window and colour",
+                "Up to " + chatsgate.whatsappfx.daemon.Accounts.MAX + " numbers. Its window opens with a QR code to scan from that phone.", null, false), this::addNumber));
         acts.add(new Act(KeyCode.F4, "Add a number", this::addNumber));
-        rows.add(row("Free memory now", "F9 clears what can be made again and, on Windows, moves the rest out of RAM, then says how much. The app also does this itself while no window is open.", null, false));
-        acts.add(new Act(KeyCode.F9, "Free memory now", () -> Memory.free(this::say)));
+        Runnable free = () -> Memory.free(this::say);
+        rows.add(clickable(row("Free memory now", "Clears what can be made again",
+                "On Windows it also moves the rest out of RAM, then says how much. The app does this itself while no window is open.", null, false), free));
+        acts.add(new Act(KeyCode.F9, "Free memory now", free));
     }
 
     /** Same as {@code whatsappcli sounds import}: pure file work, off the FX thread. */
@@ -390,10 +412,10 @@ public final class SettingsWindow {
         var b = AppVersion.now();
         rows.add(row(UpdateText.aboutTitle(b), UpdateText.aboutSub(b), null, false));
         rows.add(row(UpdateText.cliTitle(b), UpdateText.cliSub(b), null, UpdateText.cliWarn(b)));
-        rows.add(clickable(row("Updates", UpdateText.updatesSub(b), null, false), () -> SelfUpdate.run(this::say)));
+        rows.add(clickable(row("Updates", b.release() ? "Checks for a newer release and installs it" : "A development build does not update itself", UpdateText.updatesSub(b), null, false), () -> SelfUpdate.run(this::say)));
         acts.add(new Act(KeyCode.F5, "Check for updates", () -> SelfUpdate.run(this::say)));
         rows.add(row("Data", chatsgate.whatsappfx.wire.Paths2.home().toString(), null, false));
-        rows.add(row("Licences", "The app is Apache-2.0; the connector is GPL-3.0 because it links the Signal protocol library.", null, false));
+        rows.add(row("Licences", "Apache-2.0; the connector is GPL-3.0", "The connector is GPL-3.0 because it links the Signal protocol library.", null, false));
         acts.add(new Act(KeyCode.F8, "Copy state", this::copy));
     }
 
@@ -458,7 +480,7 @@ public final class SettingsWindow {
     }
 
     void say(String text) {
-        said.setText(text);
+        said.setText(Keys.text(text));
     }
 
     static Node header(String text) {
@@ -469,9 +491,9 @@ public final class SettingsWindow {
 
     /** A title with a grey line under it, and something at the end if there is one; {@code warn} paints the line amber. */
     static Node row(String title, String sub, Node trailing, boolean warn) {
-        var t = new Label(title);
+        var t = new Label(Keys.text(title));
         t.getStyleClass().add("row-title");
-        var d = new Label(sub);
+        var d = new Label(Keys.text(sub));
         d.getStyleClass().add(warn ? "row-sub-warn" : "row-sub");
         d.setWrapText(true);
         var text = new VBox(2, t, d);
@@ -483,9 +505,17 @@ public final class SettingsWindow {
         return box;
     }
 
+    /** A row with one short line under its title and the long explanation in its tooltip. */
+    static Node row(String title, String sub, String more, Node trailing, boolean warn) {
+        var box = row(title, sub, trailing, warn);
+        box.getProperties().put(MORE, Keys.text(more));
+        return box;
+    }
+
     /** The whole row does what its key does; a switch or button inside keeps its own click. */
     static Node clickable(Node row, Runnable run) {
         row.getStyleClass().add("row-click");
+        row.getProperties().put(RUN, run);
         row.setOnMouseClicked(e -> { if (e.getButton() == javafx.scene.input.MouseButton.PRIMARY) run.run(); });
         return row;
     }

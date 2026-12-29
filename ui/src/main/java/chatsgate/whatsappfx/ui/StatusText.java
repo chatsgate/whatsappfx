@@ -21,7 +21,7 @@ public final class StatusText {
                 : human((Long) s.get("secondsSinceLastEvent")) + " ago" + warning(s));
         line(sb, "Programs", num(s, "approvals") + " approved to use whatsappcli");
         line(sb, "Autostart", Boolean.TRUE.equals(s.get("autostart"))
-                ? "on — starts at logon" : "off  (F7 in settings turns it on; 14 days offline forces a re-link)");
+                ? "on — starts at logon" : Keys.text("off  ({F7 in settings|Settings, General} turns it on; 14 days offline forces a re-link)"));
         if (s.get("banReason") != null) line(sb, "Ban", String.valueOf(s.get("banReason"))
                 + (s.get("banUntil") == null ? "" : ", until " + java.time.Instant.ofEpochSecond((Long) s.get("banUntil"))));
         // Filed, expired and failed are totals off the index rather than this session's tallies, so a
@@ -44,7 +44,7 @@ public final class StatusText {
         var when = s.get("logoutAt");
         return (why == null ? "not paired" : "NOT PAIRED — " + why
                 + (when == null ? "" : ", " + ago((Long) when) + " ago"))
-                + "\n" + " ".repeat(15) + "link again in settings: F3 by code, F4 by QR";
+                + "\n" + " ".repeat(15) + Keys.text("link again in settings{: F3 by code, F4 by QR|}");
     }
 
     /**

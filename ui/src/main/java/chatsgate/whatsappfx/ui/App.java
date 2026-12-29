@@ -57,6 +57,7 @@ public final class App extends Application {
     public void start(Stage unused) throws Exception {
         accounts = DaemonMain.start();
         chatsgate.whatsappfx.ui.theme.Theme.init(accounts.config);
+        Keys.init(accounts.config);
         fonts();
         // The green window wears the colour (and the icon) of the number that is asked about: one window per colour, made when first needed.
         var rules = new WaRules();

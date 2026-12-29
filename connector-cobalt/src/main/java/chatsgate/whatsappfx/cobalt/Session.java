@@ -405,7 +405,7 @@ final class Session {
 
     private void stanza(Settings settings, Stanza stanza) {
         traffic.received(stanza);
-        if (stanza.hasDescription("failure") || stanza.hasDescription("stream:error")) ending = Ending.of(stanza);
+        if (stanza.hasDescription("failure") || stanza.hasDescription("stream:error")) out.note("the server ended the connection: " + (ending = Ending.of(stanza))); // the conflict type tells a removed device from the rest
         if (stanza.hasDescription("call") || stanza.hasDescription("ack") && "call".equals(stanza.getAttributeAsString("class", ""))) shape(stanza, false);
         if (stanza.hasDescription("call")) calls.heard(stanza);
         if (stanza.hasDescription("receipt")) settings.readElsewhere(stanza);

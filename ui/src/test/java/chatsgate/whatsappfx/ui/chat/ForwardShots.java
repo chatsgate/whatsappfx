@@ -6,7 +6,6 @@ import com.google.gson.JsonObject;
 import javafx.event.Event;
 import javafx.scene.Scene;
 import javafx.scene.control.Label;
-import javafx.scene.control.ListView;
 import javafx.scene.image.Image;
 import javafx.scene.input.ContextMenuEvent;
 import javafx.scene.input.KeyCode;
@@ -115,8 +114,13 @@ public final class ForwardShots {
     // ---- the "Forward to" window
 
     static Scene picker() {
-        return Window.getWindows().stream().filter(x -> x.isShowing() && x.getScene() != null && x.getScene().getRoot().getStyleClass().contains("fwd-root"))
+        return Window.getWindows().stream().filter(x -> x.isShowing() && x.getScene() != null && x.getScene().getRoot().lookup(".fwd-root") != null)
                 .map(Window::getScene).findFirst().orElse(null);
+    }
+
+    /** What the window's bar says. */
+    public static String title() throws Exception {
+        return fx(() -> picker() != null && picker().getWindow() instanceof javafx.stage.Stage s ? s.getTitle() : null);
     }
 
     public static boolean pickerOpen() throws Exception {
@@ -137,9 +141,9 @@ public final class ForwardShots {
     @SuppressWarnings("unchecked")
     public static String rows() throws Exception {
         return fx(() -> {
-            var v = (ListView<ChatRow>) picker().getRoot().lookup(".fwd-list");
-            var at = v.getSelectionModel().getSelectedItem();
-            return String.join(", ", v.getItems().stream().map(r -> r == at ? "[" + r.name + "]" : r.name).toList());
+            var v = (RowList<ChatRow>) picker().getRoot().lookup(".fwd-list");
+            var at = v.selected();
+            return String.join(", ", v.items.stream().map(r -> r == at ? "[" + r.name + "]" : r.name).toList());
         });
     }
 

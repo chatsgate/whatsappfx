@@ -1,12 +1,12 @@
 package chatsgate.whatsappfx.ui.chat;
 
+import chatsgate.whatsappfx.ui.theme.Scale;
 import javafx.application.Platform;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.control.Label;
-import javafx.scene.control.ListView;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
@@ -20,7 +20,7 @@ final class MessagePane {
 
     final ChatData data;
     final ObservableList<Msg> items = FXCollections.observableArrayList();
-    final ListView<Msg> view = new ListView<>(items);
+    final RowList<Msg> view = new RowList<>(items, false, v -> new MessageCell(this));
     /** Keeps the newest message in view until the person scrolls away. */
     final EndHold end = new EndHold(view);
     /** Behind the messages and the write box: the wallpaper (drawn in code, no CSS on it, so the background set here holds). */
@@ -58,6 +58,8 @@ final class MessagePane {
     final VoiceBar voiceBar = new VoiceBar();
     final javafx.beans.property.BooleanProperty voiceOn = new javafx.beans.property.SimpleBooleanProperty();
     final HBox pill;
+    /** The window is gone: nobody waits for a picture any more. */
+    volatile boolean closed;
     final VBox node;
     String jid;
     /** Every address of the open chat's person ({@link ChatRow#jids}). */
@@ -76,8 +78,7 @@ final class MessagePane {
         // a press in the list ends the selected words (a right click keeps them for the menu); Ctrl+C or Cmd+C copies them
         view.addEventFilter(javafx.scene.input.MouseEvent.MOUSE_PRESSED, e -> { if (e.getButton() == javafx.scene.input.MouseButton.PRIMARY) TextSelect.clearActive(); });
         view.addEventFilter(javafx.scene.input.KeyEvent.KEY_PRESSED, e -> { if (TextSelect.copyKey(e)) e.consume(); });
-        view.setCellFactory(v -> new MessageCell(this));
-        view.setPlaceholder(new Label("Choose a chat on the left"));
+        view.placeholder(new Label("Choose a chat on the left"));
         avatar.setVisible(false);
         sub.getStyleClass().add("chat-sub");
         var names = new VBox(1, title, sub);
@@ -199,7 +200,7 @@ final class MessagePane {
         phone = row.group ? null : row.phone;
         name = row.name;
         avatar.set(row.name, row.jid, row.group);
-        title.set(row.name, "-fx-font-size: 16px;");
+        title.set(row.name, Scale.TITLE);
         sub.setText(row.group ? "group" : row.phone == null ? "" : "+" + row.phone);
     }
 
@@ -255,7 +256,7 @@ final class MessagePane {
                 all.sort(java.util.Comparator.comparingLong(Msg::ts));
                 var laid = Times.layout(all);
                 if (laid.equals(items)) return;
-                var atEnd = Flows.lastVisible(view) >= items.size() - 1;
+                var atEnd = view.lastVisible() >= items.size() - 1;
                 Sync.to(items, laid, Msg::equals);
                 if (atEnd) end.hold();
             });
@@ -268,7 +269,7 @@ final class MessagePane {
 
     /** Scrolling up near the oldest message shown brings the page before it, as F8 does. */
     void nearTop() {
-        if (jid == null || reading || jid.equals(wholeOf) || find.away() || items.isEmpty() || Flows.firstVisible(view) > 6) return;
+        if (jid == null || reading || jid.equals(wholeOf) || find.away() || items.isEmpty() || view.firstVisible() > 6) return;
         older(t -> { }, true);
     }
 
@@ -293,13 +294,14 @@ final class MessagePane {
                 for (var m : Albums.flat(items)) shown.add(m.id());
                 var all = new ArrayList<Msg>(page.stream().filter(m -> !shown.contains(m.id())).toList());
                 all.addAll(Albums.flat(items));
-                var top = Flows.firstVisible(view);
+                var top = view.firstVisible();
                 var kept = stay && top < items.size() ? items.get(top).id() : oldestId;
-                var above = stay ? Flows.firstOffset(view) : 0;
-                items.setAll(Times.layout(all));
+                var above = stay ? view.firstOffset() : 0;
+                // only what is new goes in, so the rows shown keep their height and are not filled again
+                Sync.to(items, Times.layout(all), Msg::equals);
                 end.look();
                 view.scrollTo(Math.max(0, Albums.rowOf(items, kept)));
-                if (above != 0) Platform.runLater(() -> Flows.pixels(view, -above));
+                view.pixels(-above);
                 say.accept(page.size() + " older messages");
             });
         });

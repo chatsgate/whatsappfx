@@ -1,5 +1,6 @@
 package chatsgate.whatsappfx.ui.chat;
 
+import chatsgate.whatsappfx.ui.Tips;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
@@ -28,9 +29,9 @@ final class ChatColumn {
     }
 
     static VBox of(TextField search, ChatList list, Runnable newChat, Consumer<Node> menu, Consumer<Node> filterMenu) {
-        var chips = new HBox(6);
+        var chips = new HBox(4); // the whole row must fit the column at its least, 300 px
         chips.setAlignment(Pos.CENTER_LEFT);
-        chips.setPadding(new Insets(4, 8, 8, 12));
+        chips.setPadding(new Insets(4, 8, 8, 8));
         var filters = new java.util.ArrayList<Label>();
         for (var c : new String[][]{{"all", "All"}, {"unread", "Unread"}, {"groups", "Groups"}}) {
             var chip = new Label(c[1]);
@@ -46,11 +47,11 @@ final class ChatColumn {
             filters.add(chip);
         }
         var others = new Label("▾");
-        javafx.scene.control.Tooltip.install(others, new javafx.scene.control.Tooltip("Archived chats and lists (Left in the empty search box)"));
+        Tips.on(others, "Archived chats and lists (Left in the empty search box)");
         others.setId("more-filters");
         others.getStyleClass().add("filter-chip");
         others.setMnemonicParsing(false);
-        others.setMinWidth(34);
+        others.setMinWidth(30);
         others.setMaxWidth(100);
         others.setOnMouseClicked(e -> filterMenu.accept(others));
         filters.add(others);
@@ -58,11 +59,11 @@ final class ChatColumn {
         HBox.setHgrow(grow, Priority.ALWAYS);
         var add = Icons.button("plus", 18, "ink-on-accent", "New chat: type a name (F2)");
         add.getStyleClass().add("new-chat-button");
-        square(add, 34);
+        square(add, 32);
         add.setOnMouseClicked(e -> newChat.run());
         var more = Icons.button("more", 20, "ink-text", "Menu");
         more.setOnMouseClicked(e -> menu.accept(more));
-        square(more, 34);
+        square(more, 32);
         chips.getChildren().addAll(filters);
         chips.getChildren().addAll(grow, add, more);
         search.getStyleClass().add("search-box");

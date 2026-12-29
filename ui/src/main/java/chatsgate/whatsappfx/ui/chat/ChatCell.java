@@ -1,17 +1,17 @@
 package chatsgate.whatsappfx.ui.chat;
 
+import chatsgate.whatsappfx.ui.theme.Scale;
 import javafx.application.Platform;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.control.Label;
-import javafx.scene.control.ListCell;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 
 /** A chat list row: avatar, name and time, then the last line and an unread badge. */
-final class ChatCell extends ListCell<ChatRow> {
+final class ChatCell extends Row<ChatRow> {
 
     final ChatData data;
     final Avatar avatar;
@@ -36,7 +36,7 @@ final class ChatCell extends ListCell<ChatRow> {
         HBox.setHgrow(snippet, Priority.ALWAYS);
         var top = new HBox(8, name, time);
         top.setAlignment(Pos.CENTER_LEFT);
-        pin.getChildren().setAll(Emoji.texts("📌", "-fx-font-size: 12px;"));
+        pin.getChildren().setAll(Emoji.texts("📌", Scale.SMALL));
         pin.setMinWidth(Region.USE_PREF_SIZE);
         tags.getStyleClass().add("list-tag");
         tags.setMaxWidth(110);
@@ -50,19 +50,16 @@ final class ChatCell extends ListCell<ChatRow> {
         root.setAlignment(Pos.CENTER_LEFT);
         root.setPadding(new Insets(9, 10, 9, 10));
         root.getStyleClass().add("chat-row");
-        setPrefWidth(0); // the list sets the width; the row must not widen it
-        setText(null);
     }
 
     @Override
-    protected void updateItem(ChatRow row, boolean empty) {
-        super.updateItem(row, empty);
-        if (empty || row == null) {
+    void show(ChatRow row) {
+        if (row == null) {
             setGraphic(null);
             return;
         }
         avatar.set(row.name, row.jid, row.group);
-        name.set(row.name, "-fx-font-size: 15px;");
+        name.set(row.name, Scale.TITLE);
         time.setText(Times.list(row.lastTs));
         var waiting = row.unread > 0 || row.marked;
         time.getStyleClass().remove("chat-time-unread");
@@ -75,7 +72,7 @@ final class ChatCell extends ListCell<ChatRow> {
         tags.setManaged(!row.lists.isEmpty());
         pin.setVisible(row.pinned > 0);
         pin.setManaged(row.pinned > 0);
-        snippet.set(row.line(), "-fx-fill: -wa-frame-muted; -fx-font-size: 13.5px;");
+        snippet.set(row.line(), "-fx-fill: -wa-frame-muted; " + Scale.LABEL);
         if (!row.asked) fetchSnippet(row);
         setGraphic(root);
     }
@@ -86,10 +83,10 @@ final class ChatCell extends ListCell<ChatRow> {
         data.snippets.execute(() -> {
             row.snippet = data.snippet(row.jid);
             Platform.runLater(() -> {
-                if (getItem() == row) snippet.set(row.line(), "-fx-fill: -wa-frame-muted; -fx-font-size: 13.5px;");
+                if (getItem() == row) snippet.set(row.line(), "-fx-fill: -wa-frame-muted; " + Scale.LABEL);
                 // the cell that asked was meant for another row by now (the list makes and drops cells as it first sizes itself): the
                 // one that shows this row asked no more, and stayed blank until the next refresh
-                else if (getListView() != null) getListView().refresh();
+                else if (list != null) list.refresh(row);
             });
         });
     }

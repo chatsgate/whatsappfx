@@ -1,5 +1,7 @@
 package chatsgate.whatsappfx.ui.link;
 
+import chatsgate.whatsappfx.ui.Tips;
+import chatsgate.whatsappfx.ui.Keys;
 import chatsgate.whatsappfx.core.Log;
 import chatsgate.whatsappfx.daemon.Hub;
 import chatsgate.whatsappfx.ui.AccountBrand;
@@ -20,7 +22,7 @@ import javafx.scene.image.ImageView;
 import javafx.scene.input.KeyCode;
 import javafx.scene.layout.*;
 import javafx.stage.Stage;
-import leasegate.frame.FKeys;
+import chatsgate.whatsappfx.ui.KeyRow;
 import leasegate.frame.TaskbarTheme;
 
 import module java.base;
@@ -44,7 +46,7 @@ public final class LinkWindow {
     final Label code = codeLabel();
     /** Why this number cannot connect, over the card; hidden while nothing is wrong. */
     final Label trouble = label("", "trouble");
-    final Button getCode = new Button("Get code   Enter");
+    final Button getCode = new Button();
     boolean byPhone;
     String shownQr, shownCode;
     long qrAskedAt, codeAskedAt;
@@ -76,7 +78,7 @@ public final class LinkWindow {
         phone.setPromptText("Phone number, with country code");
         phone.setPrefWidth(340);
         phone.setMinWidth(340);
-        getCode.getStyleClass().add("go-button");
+        getCode.getStyleClass().addAll("primary", "go-button");
         getCode.setFocusTraversable(false);
         getCode.setOnAction(e -> getCode());
         phone.setOnAction(e -> getCode());
@@ -105,10 +107,10 @@ public final class LinkWindow {
         StackPane.setAlignment(cardBox, Pos.CENTER);
         center.setPadding(new Insets(10, 40, 0, 40));
         var notice = label("WhatsappFx is an opensource alternative to WhatsApp. It is an unofficial client and is not affiliated with WhatsApp.", "notice");
-        var keys = new FKeys()
-                .bind(KeyCode.F2, "Phone number / QR", "#555", this::toggle)
-                .bind(KeyCode.F4, "New QR", "#555", this::newQr)
-                .bind(KeyCode.ESCAPE, "Close", "#555", stage::hide);
+        var keys = new KeyRow()
+                .bindElsewhere(KeyCode.F2, "Phone number / QR", this::toggle)
+                .bind(KeyCode.F4, "New QR", this::newQr)
+                .bind(KeyCode.ESCAPE, "Close", stage::hide);
         var legend = new HBox(keys.bar);
         legend.setPadding(new Insets(12, 40, 16, 40));
         var noticeRow = new HBox(notice);
@@ -116,12 +118,13 @@ public final class LinkWindow {
         var root = new VBox(brand, center, noticeRow, legend);
         root.getStyleClass().add("link-root");
         VBox.setVgrow(center, Priority.ALWAYS);
-        var scene = new Scene(root, 980, 660);
-        scene.getStylesheets().add(LinkWindow.class.getResource("/chatsgate/whatsappfx/ui/link/link.css").toExternalForm());
-        keys.install(scene);
+        var framed = Look.bar(stage, root, false);
+        var scene = new Scene(framed, 980, 700);
+        scene.getStylesheets().setAll(chatsgate.whatsappfx.ui.theme.Scale.sheets("link/link.css"));
+        keys.on(scene, stage);
         stage.setScene(scene);
-        Look.dress(hub, stage, root, () -> "Link " + hub.title() + " to WhatsApp", false,
-                () -> { logo.setImage(AccountBrand.of(hub).icon()); brandName.setText(hub.accounts.count() > 1 ? "WhatsappFx  ·  " + hub.title() : "WhatsappFx"); root.setStyle(root.getStyle() + " -link-accent: " + Look.hex(javafx.scene.paint.Color.web(hub.colour())) + "; -link-ink: " + Look.hex(javafx.scene.paint.Color.web(hub.colour()).deriveColor(0, 1, 0.75, 1)) + ";"); });
+        Look.dress(hub, stage, framed, () -> "Link " + hub.title() + " to WhatsApp", true,
+                () -> { logo.setImage(AccountBrand.of(hub).icon()); brandName.setText(hub.accounts.count() > 1 ? "WhatsappFx  ·  " + hub.title() : "WhatsappFx"); });
         render();
         stage.showingProperty().addListener((o, was, now) -> { if (now) tick(); });
         var ticker = Executors.newSingleThreadScheduledExecutor(Thread.ofPlatform().daemon().name("wa-link-refresh").factory());
@@ -152,6 +155,7 @@ public final class LinkWindow {
     }
 
     void render() {
+        getCode.setText(Keys.label("Get code", "Enter"));
         left.getChildren().clear();
         right.getChildren().clear();
         right.setAlignment(Pos.CENTER);
@@ -162,13 +166,13 @@ public final class LinkWindow {
                     "On the phone: Settings, Linked devices, Link a device, Link with phone number instead, then type the code"), said);
             if (code.getText().isBlank()) right.getChildren().addAll(phone, getCode);
             else right.getChildren().addAll(code, label("Type this code on your phone", "hint"));
-            altLink.setText("Scan a QR code instead   ›   F2");
+            altLink.setText(Keys.label("Scan a QR code instead   ›", "F2"));
         } else {
             title.setText("Scan to link");
             left.getChildren().addAll(title, Steps.of("Open WhatsApp on your phone", "Go to Settings, then Linked devices, then Link a device",
                     "Point your phone at this screen to scan the QR code"), said);
             right.getChildren().add(qrBox);
-            altLink.setText("Link with phone number instead   ›   F2");
+            altLink.setText(Keys.label("Link with phone number instead   ›", "F2"));
         }
     }
 
@@ -245,7 +249,7 @@ public final class LinkWindow {
 
     void failed(String cmd, String why) {
         Log.warn(cmd + ": " + why);
-        var again = "pair.code".equals(cmd) ? "Press Enter to try again." : "Press F4 to try again.";
+        var again = "pair.code".equals(cmd) ? "Press Enter to try again." : Keys.say("Press F4 to try again.", "Close this window and open it again to try again.");
         Platform.runLater(() -> { codeAskedAt = 0; said.setText(why + "  " + again); });
     }
 }

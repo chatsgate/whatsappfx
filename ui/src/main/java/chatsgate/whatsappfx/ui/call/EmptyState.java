@@ -1,5 +1,7 @@
 package chatsgate.whatsappfx.ui.call;
 
+import chatsgate.whatsappfx.ui.Tips;
+import chatsgate.whatsappfx.ui.Keys;
 import chatsgate.whatsappfx.daemon.transcribe.Engines;
 import chatsgate.whatsappfx.ui.KeyHelp;
 import javafx.geometry.Pos;
@@ -20,7 +22,7 @@ final class EmptyState {
     final Label words = new Label();
     final LevelMeter them = new LevelMeter(Color.web("#53bdeb")), me = new LevelMeter(Color.web("#5ee093"));
     final HBox meters;
-    final Button keys = new Button("F9  Manage keys…");
+    final Button keys = new Button(Keys.label("Manage keys…", "F9"));
     final Label help = new Label(KeyHelp.WHAT);
     EmptyKind kind;
 
@@ -57,7 +59,7 @@ final class EmptyState {
             case RINGING -> contact + " has not answered yet.\nNothing is sent to Deepgram or Groq before the call is answered.";
             case CONNECTING -> "The words of both of you will appear here\nas soon as the call connects.";
             case LISTENING -> "Listening. What each of you says appears here as you speak:\n" + contact + " on the left, you on the right.";
-            case OFF -> "Not transcribing. F6 starts it.\nNothing is sent to Deepgram or Groq.";
+            case OFF -> Keys.say("Not transcribing. F6 starts it.", "Not transcribing.") + "\nNothing is sent to Deepgram or Groq.";
             case UNAVAILABLE -> "Transcription is not available:\n" + problem;
         });
         node.getChildren().setAll(k == EmptyKind.LISTENING ? meters : icon, words);

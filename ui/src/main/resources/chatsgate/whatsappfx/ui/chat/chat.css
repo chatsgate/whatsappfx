@@ -2,19 +2,15 @@
    rail, the chat list and the keys line sit on a wash of the number's colour, the chat is a rounded card in it. Every colour is a
    looked-up name that Theme sets on the window's root (theme/Css.java); light and dark differ only there. The settings window
    and the command-line access window use this sheet too. */
-.root { -fx-font-family: "Roboto", "Segoe UI", sans-serif; }
 
 .wa-root { -fx-background-color: -wa-frame; -wa-body: -wa-text; }
-.label { -fx-text-fill: -wa-text; }
 
 /* ---- the bar (littlejlib vertbar): only its colours are ours ---- */
-.vertbar { -vertbar-fg: -wa-text; }
-.vertbar-title { -fx-font-family: "Segoe UI", "Roboto", sans-serif; }
 
 /* ---- the rail: the numbers on top, settings at the bottom ---- */
 .rail { -fx-background-color: transparent; }
 .number-badge { -fx-cursor: hand; }
-.number-letter { -fx-font-weight: bold; -fx-font-size: 14px; }
+.number-letter { -fx-font-weight: bold; -fx-font-size: $t-body; }
 .rail .icon-button:hover { -fx-background-color: -wa-frame-hover; }
 
 /* ---- the chat list column ---- */
@@ -23,19 +19,17 @@
     -fx-background-color: -wa-frame-search; -fx-control-inner-background: -wa-frame-search;
     -fx-text-fill: -wa-text; -fx-text-inner-color: -wa-text; -fx-prompt-text-fill: -wa-frame-muted;
     -fx-highlight-fill: -wa-accent; -fx-highlight-text-fill: -wa-on-accent;
-    -fx-font-size: 13.5px; -fx-padding: 0 14 0 42; -fx-background-radius: 19; -fx-pref-height: 38; -fx-min-height: 38;
-    -fx-effect: innershadow(gaussian, -wa-inner, 3, 0, 0, 1);
+    -fx-font-size: $t-label; -fx-padding: 0 14 0 42; -fx-background-radius: $r-full; -fx-pref-height: 38; -fx-min-height: 38;
 }
-.search-box:focused { -fx-border-color: -wa-accent; -fx-border-radius: 19; -fx-border-width: 0 0 2 0; }
-.filter-chip { -fx-background-color: -wa-frame-chip; -fx-text-fill: -wa-frame-muted; -fx-background-radius: 15; -fx-padding: 4 12 4 12; -fx-font-size: 13px; -fx-cursor: hand; }
+.search-box:focused { -fx-border-color: -wa-accent; -fx-border-radius: $r-full; -fx-border-width: 0 0 2 0; }
+.filter-chip { -fx-background-color: -wa-frame-chip; -fx-text-fill: -wa-frame-muted; -fx-background-radius: $r-full; -fx-padding: 4 10 4 10; -fx-font-size: $t-label; -fx-cursor: hand; }
 .filter-chip:hover { -fx-background-color: -wa-frame-hover; }
 .filter-chip.on { -fx-background-color: -wa-chip-on; -fx-text-fill: -wa-chip-on-text; -fx-font-weight: bold; }
 .new-chat-button {
-    -fx-background-color: linear-gradient(to bottom, -wa-accent-top, -wa-accent); -fx-background-radius: 17; -fx-cursor: hand;
-    -fx-effect: dropshadow(gaussian, -wa-lo, 4, 0, 0, 1);
+    -fx-background-color: -wa-accent; -fx-background-radius: $r-full; -fx-cursor: hand;
 }
 .new-chat-button:hover { -fx-background-color: -wa-accent; }
-.icon-button { -fx-background-radius: 20; -fx-cursor: hand; }
+.icon-button { -fx-background-radius: $r-full; -fx-cursor: hand; }
 .icon-button:hover { -fx-background-color: -wa-hover; }
 .side .icon-button:hover { -fx-background-color: -wa-frame-hover; }
 
@@ -44,14 +38,14 @@
 }
 .chat-list .list-cell, .msg-list .list-cell, .chat-list .list-cell:odd, .msg-list .list-cell:odd { -fx-background-color: transparent; -fx-padding: 0; }
 .chat-list .list-cell, .chat-list .list-cell:odd { -fx-padding: 1 8 1 8; }
-.chat-list .list-cell:filled:hover { -fx-background-color: -wa-frame-hover; -fx-background-insets: 1 8 1 8; -fx-background-radius: 10; }
+.chat-list .list-cell:filled:hover { -fx-background-color: -wa-frame-hover; -fx-background-insets: 1 8 1 8; -fx-background-radius: $r-m; }
 .chat-list .list-cell:filled:selected, .chat-list:focused .list-cell:filled:selected {
-    -fx-background-color: -wa-accent, -wa-frame-select; -fx-background-insets: 1 8 1 8, 1 8 1 11; -fx-background-radius: 10;
+    -fx-background-color: -wa-frame-select; -fx-background-insets: 1 8 1 8; -fx-background-radius: $r-m;
 }
 .msg-list .list-cell:filled:selected, .msg-list:focused .list-cell:filled:selected { -fx-background-color: transparent; }
-.msg-list .placeholder .label { -fx-text-fill: -wa-muted; -fx-font-size: 15; }
+.msg-list .placeholder .label { -fx-text-fill: -wa-muted; -fx-font-size: $t-body; }
 .chat-list .scroll-bar, .msg-list .scroll-bar { -fx-background-color: transparent; }
-.chat-list .scroll-bar .thumb, .msg-list .scroll-bar .thumb { -fx-background-color: -wa-scroll; -fx-background-radius: 4; }
+.chat-list .scroll-bar .thumb, .msg-list .scroll-bar .thumb { -fx-background-color: -wa-scroll; -fx-background-radius: $r-s; }
 .chat-list .scroll-bar .track, .msg-list .scroll-bar .track { -fx-background-color: transparent; }
 .chat-list .scroll-bar:horizontal, .msg-list .scroll-bar:horizontal { -fx-pref-height: 0; -fx-opacity: 0; }
 .chat-list .scroll-bar .increment-button, .chat-list .scroll-bar .decrement-button,
@@ -60,84 +54,83 @@
 .msg-list .scroll-bar .increment-arrow, .msg-list .scroll-bar .decrement-arrow { -fx-padding: 0; -fx-shape: ""; }
 
 /* chat list rows */
-.chat-time { -fx-text-fill: -wa-frame-muted; -fx-font-size: 12; }
+.chat-time { -fx-text-fill: -wa-frame-muted; -fx-font-size: $t-small; }
 .chat-time-unread { -fx-text-fill: -wa-accent-ink; -fx-font-weight: bold; }
 .unread-badge {
-    -fx-background-color: linear-gradient(to bottom, -wa-accent-top, -wa-accent); -fx-text-fill: -wa-on-accent; -fx-font-weight: bold; -fx-font-size: 11.5;
-    -fx-background-radius: 10; -fx-padding: 1 6 1 6; -fx-alignment: center; -fx-min-height: 20; -fx-min-width: 20;
+    -fx-background-color: -wa-accent; -fx-text-fill: -wa-on-accent; -fx-font-weight: bold; -fx-font-size: $t-micro;
+    -fx-background-radius: $r-full; -fx-padding: 1 6 1 6; -fx-alignment: center; -fx-min-height: 20; -fx-min-width: 20;
 }
 
 /* ---- the chat card ---- */
 .card-holder { -fx-background-color: transparent; }
-.card-shadow { -fx-background-color: -wa-card-edge, -wa-chat-top; -fx-background-insets: -1, 0; -fx-background-radius: 11, 10; -fx-effect: dropshadow(gaussian, -wa-card-drop, 16, 0, 0, 4); }
-.chat-pane { -fx-background-color: linear-gradient(to bottom, -wa-chat-top, -wa-chat-bottom); }
+.card-shadow { -fx-background-color: -wa-card-edge, -wa-chat-top; -fx-background-insets: -1, 0; -fx-background-radius: $r-l; -fx-effect: $raise-1; }
+.chat-pane { -fx-background-color: -wa-chat-top; }
 .chat-header {
-    -fx-background-color: linear-gradient(to bottom, -wa-header-top, -wa-header-bottom);
-    -fx-border-color: -wa-hi transparent -wa-lo transparent; -fx-border-width: 1 0 1 0; -fx-min-height: 64; -fx-pref-height: 64;
+    -fx-background-color: -wa-header-top;
+    -fx-border-color: transparent transparent -wa-line transparent; -fx-border-width: 0 0 1 0; -fx-min-height: 64; -fx-pref-height: 64;
 }
-.chat-sub { -fx-text-fill: -wa-muted; -fx-font-size: 12; }
+.chat-sub { -fx-text-fill: -wa-muted; -fx-font-size: $t-small; }
 
 /* bubbles (PRP 0011, after WhatsApp's own chat area): flat and soft, a hairline of shade 1 px below, no gradient; the first of a run
    has a tail and a square corner where it joins; the wallpaper behind them is drawn in code (Doodle.java) */
-.bubble-in { -fx-background-color: -wa-bub-shade, -wa-bub-in; -fx-background-insets: 0 0 -1 0, 0; -fx-background-radius: 8; -wa-body: -wa-bub-ink; }
-.bubble-out { -fx-background-color: -wa-bub-shade, -wa-bub-out; -fx-background-insets: 0 0 -1 0, 0; -fx-background-radius: 8; -wa-body: -wa-bub-out-ink; }
-.bubble-in.first { -fx-background-radius: 0 8 8 8; }
-.bubble-out.first { -fx-background-radius: 8 0 8 8; }
+.bubble-in { -fx-background-color: -wa-bub-shade, -wa-bub-in; -fx-background-insets: 0 0 -1 0, 0; -fx-background-radius: $r-m; -wa-body: -wa-bub-ink; }
+.bubble-out { -fx-background-color: -wa-bub-shade, -wa-bub-out; -fx-background-insets: 0 0 -1 0, 0; -fx-background-radius: $r-m; -wa-body: -wa-bub-out-ink; }
+.bubble-in.first { -fx-background-radius: 0 $r-m $r-m $r-m; }
+.bubble-out.first { -fx-background-radius: $r-m 0 $r-m $r-m; }
 .tail-in { -fx-fill: -wa-bub-in; }
 .tail-out { -fx-fill: -wa-bub-out; }
-.msg-who { -fx-font-size: 12.8; -fx-font-weight: bold; }
-.msg-forwarded { -fx-font-size: 12.5; -fx-font-style: italic; -fx-text-fill: -wa-bub-time; }
-.msg-time { -fx-font-size: 11; -fx-text-fill: -wa-bub-time; }
+.msg-who { -fx-font-size: $t-small; -fx-font-weight: bold; }
+.msg-forwarded { -fx-font-size: $t-small; -fx-font-style: italic; -fx-text-fill: -wa-bub-time; }
+.msg-time { -fx-font-size: $t-micro; -fx-text-fill: -wa-bub-time; }
 .bubble-out .msg-time, .bubble-out .msg-forwarded { -fx-text-fill: -wa-bub-out-time; }
 .msg-meta { -fx-padding: 0 0 0 0; -fx-translate-y: 3; }
-.msg-meta-over { -fx-background-color: -wa-scrim; -fx-background-radius: 10; -fx-padding: 1 6 1 6; -fx-translate-y: 0; }
+.msg-meta-over { -fx-background-color: -wa-scrim; -fx-background-radius: $r-full; -fx-padding: 1 6 1 6; -fx-translate-y: 0; }
 .msg-meta-over .msg-time, .bubble-out .msg-meta-over .msg-time { -fx-text-fill: white; }
-.msg-play { -fx-text-fill: white; -fx-font-size: 28px; -fx-background-color: -wa-scrim; -fx-background-radius: 30; -fx-padding: 4 12 4 14; }
-.msg-quote { -fx-background-color: -wa-quote-in; -fx-background-radius: 6; -fx-cursor: hand; -fx-min-height: 40; }
+.msg-play { -fx-text-fill: white; -fx-font-size: $t-display; -fx-background-color: -wa-scrim; -fx-background-radius: $r-full; -fx-padding: 4 12 4 14; }
+.msg-quote { -fx-background-color: -wa-quote-in; -fx-background-radius: $r-m; -fx-cursor: hand; -fx-min-height: 40; }
 .bubble-out .msg-quote { -fx-background-color: -wa-quote-out; }
-.quote-who { -fx-font-size: 12.8; -fx-font-weight: bold; }
-.quote-text { -fx-font-size: 13px; -fx-text-fill: -wa-bub-time; }
+.quote-who { -fx-font-size: $t-small; -fx-font-weight: bold; }
+.quote-text { -fx-font-size: $t-label; -fx-text-fill: -wa-bub-time; }
 .bubble-out .quote-text { -fx-text-fill: -wa-bub-out-time; }
 /* WhatsApp's formatting in a message (PRP 0014): `code` on a small tint, ``` blocks on a tint, "> " quotes behind a bar */
-.wa-code { -fx-background-color: -wa-quote-in; -fx-background-radius: 4; -fx-padding: 0 4 0 4; }
+.wa-code { -fx-background-color: -wa-quote-in; -fx-background-radius: $r-s; -fx-padding: 0 4 0 4; }
 .bubble-out .wa-code { -fx-background-color: -wa-quote-out; }
-.wa-code-block { -fx-background-color: -wa-quote-in; -fx-background-radius: 6; -fx-padding: 5 8 5 8; }
+.wa-code-block { -fx-background-color: -wa-quote-in; -fx-background-radius: $r-m; -fx-padding: 5 8 5 8; }
 .bubble-out .wa-code-block { -fx-background-color: -wa-quote-out; }
-.wa-quote-bar { -fx-background-color: -wa-bub-time; -fx-background-radius: 2; }
+.wa-quote-bar { -fx-background-color: -wa-bub-time; -fx-background-radius: $r-s; }
 .bubble-out .wa-quote-bar { -fx-background-color: -wa-bub-out-time; }
 .reaction-pill {
-    -fx-background-color: -wa-react-line, -wa-react-chip; -fx-background-insets: 0, 1; -fx-background-radius: 12; -fx-padding: 2 7 2 7;
+    -fx-background-color: -wa-react-line, -wa-react-chip; -fx-background-insets: 0, 1; -fx-background-radius: $r-full; -fx-padding: 2 7 2 7;
 }
-.msg-call .call-disc { -fx-background-color: -wa-quote-in; -fx-background-radius: 18; }
+.msg-call .call-disc { -fx-background-color: -wa-quote-in; -fx-background-radius: $r-full; }
 .bubble-out .msg-call .call-disc { -fx-background-color: -wa-quote-out; }
-.call-title { -fx-font-size: 14.2px; -fx-text-fill: -wa-body; }
-.call-detail { -fx-font-size: 12.5px; -fx-text-fill: -wa-bub-time; }
+.call-title { -fx-font-size: $t-body; -fx-text-fill: -wa-body; }
+.call-detail { -fx-font-size: $t-small; -fx-text-fill: -wa-bub-time; }
 .bubble-out .call-detail { -fx-text-fill: -wa-bub-out-time; }
 .call-detail.call-missed { -fx-text-fill: -wa-missed; }
-.call-link { -fx-font-size: 13px; -fx-text-fill: -wa-link; }
+.call-link { -fx-font-size: $t-label; -fx-text-fill: -wa-link; }
 .call-link:hover { -fx-underline: true; }
 .ink-missed { -fx-fill: -wa-missed; }
 .ink-call { -fx-fill: -wa-call-ico; }
-.msg-file { -fx-background-color: -wa-quote-in; -fx-background-radius: 6; -fx-cursor: hand; }
+.msg-file { -fx-background-color: -wa-quote-in; -fx-background-radius: $r-m; -fx-cursor: hand; }
 .bubble-out .msg-file { -fx-background-color: -wa-quote-out; }
-.msg-file-name { -fx-text-fill: -wa-body; -fx-font-size: 14px; -fx-font-weight: bold; }
-.msg-file-icon { -fx-text-fill: -wa-body; -fx-font-size: 26px; }
-.msg-file-sub { -fx-text-fill: -wa-bub-time; -fx-font-size: 12px; }
+.msg-file-name { -fx-text-fill: -wa-body; -fx-font-size: $t-body; -fx-font-weight: bold; }
+.msg-file-icon { -fx-text-fill: -wa-body; -fx-font-size: $t-display; }
+.msg-file-sub { -fx-text-fill: -wa-bub-time; -fx-font-size: $t-small; }
 .bubble-out .msg-file-sub { -fx-text-fill: -wa-bub-out-time; }
-.day-chip { -fx-background-color: -wa-bub-shade, -wa-day-chip; -fx-background-insets: 0 0 -1 0, 0; -fx-text-fill: -wa-day-chip-text; -fx-font-size: 12.5; -fx-background-radius: 8; -fx-padding: 5 12 5 12; }
+.day-chip { -fx-background-color: -wa-bub-shade, -wa-day-chip; -fx-background-insets: 0 0 -1 0, 0; -fx-text-fill: -wa-day-chip-text; -fx-font-size: $t-small; -fx-background-radius: $r-m; -fx-padding: 5 12 5 12; }
 
 /* the write box: one 48 px pill holding the icons */
 .write-area { -fx-background-color: transparent; }
 .write-pill {
-    -fx-background-color: linear-gradient(to bottom, -wa-header-top, -wa-header-bottom); -fx-background-radius: 24; -fx-padding: 4 8 4 8; -fx-min-height: 48;
-    -fx-effect: innershadow(gaussian, -wa-inner, 3, 0, 0, 1);
+    -fx-background-color: -wa-header-top; -fx-background-radius: $r-full; -fx-padding: 4 8 4 8; -fx-min-height: 48;
 }
 .compose-box, .unlock-box {
     -fx-background-color: -wa-input; -fx-control-inner-background: -wa-input; -fx-text-fill: -wa-text; -fx-text-inner-color: -wa-text;
-    -fx-prompt-text-fill: -wa-muted; -fx-highlight-fill: -wa-accent; -fx-highlight-text-fill: -wa-on-accent; -fx-font-size: 14; -fx-background-radius: 8;
+    -fx-prompt-text-fill: -wa-muted; -fx-highlight-fill: -wa-accent; -fx-highlight-text-fill: -wa-on-accent; -fx-font-size: $t-body; -fx-background-radius: $r-m;
 }
-.compose-box:focused, .unlock-box:focused { -fx-border-color: -wa-accent; -fx-border-radius: 8; -fx-border-width: 0 0 2 0; }
-.compose-box .content { -fx-background-color: -wa-input; -fx-background-radius: 22; -fx-padding: 6 10 6 10; }
+.compose-box:focused, .unlock-box:focused { -fx-border-color: -wa-accent; -fx-border-radius: $r-m; -fx-border-width: 0 0 2 0; }
+.compose-box .content { -fx-background-color: -wa-input; -fx-background-radius: $r-full; -fx-padding: 6 10 6 10; }
 .compose-box .scroll-pane, .compose-box .scroll-pane .viewport { -fx-background-color: transparent; }
 .compose-box .scroll-bar { -fx-opacity: 0.4; }
 .write-pill .compose-box { -fx-background-color: transparent; -fx-control-inner-background: transparent; -fx-border-color: transparent; }
@@ -145,9 +138,9 @@
 /* a voice message being recorded, in the pill (PRP 0017) */
 .voice-bar { -fx-min-height: 40; }
 .voice-dot { -fx-fill: -wa-missed; }
-.voice-time { -fx-text-fill: -wa-text; -fx-font-size: 15px; }
+.voice-time { -fx-text-fill: -wa-text; -fx-font-size: $t-body; }
 .voice-level { -fx-fill: -wa-accent; -fx-arc-width: 3; -fx-arc-height: 3; }
-.voice-hint { -fx-text-fill: -wa-muted; -fx-font-size: 12px; }
+.voice-hint { -fx-text-fill: -wa-muted; -fx-font-size: $t-small; }
 
 /* the reply box of PRP 0012: prosefx's editor in the pill (its colours come from the roles, see compose.ComposeTheme), and its marks and
    dictation in a slim pill of their own over it */
@@ -158,14 +151,13 @@
 .rich-compose .pm-list { -fx-spacing: 1; }
 .rich-compose .pm-item-body { -fx-spacing: 1; }
 .rich-compose .pm-fold { visibility: hidden; }
-.compose-prompt { -fx-text-fill: -wa-muted; -fx-font-size: 14.5px; -fx-padding: 0 0 2 8; }
+.compose-prompt { -fx-text-fill: -wa-muted; -fx-font-size: $t-body; -fx-padding: 0 0 2 8; }
 .compose-tools {
-    -fx-background-color: linear-gradient(to bottom, -wa-header-top, -wa-header-bottom); -fx-background-radius: 14; -fx-padding: 1 6 1 6;
-    -fx-effect: innershadow(gaussian, -wa-inner, 2, 0, 0, 1);
+    -fx-background-color: -wa-header-top; -fx-background-radius: $r-l; -fx-padding: 1 6 1 6;
 }
 .compose-tools .pm-toolbar, .compose-tools .wr-bar { -fx-background-color: transparent; -fx-padding: 0; -fx-spacing: 1; }
 .compose-tools .pm-toolbar .button, .compose-tools .pm-toolbar .toggle-button, .compose-tools .wr-bar .button {
-    -fx-background-color: transparent; -fx-text-fill: -wa-text; -fx-font-size: 11px; -fx-padding: 2 6 2 6; -fx-background-radius: 7; -fx-cursor: hand;
+    -fx-background-color: transparent; -fx-text-fill: -wa-text; -fx-font-size: $t-micro; -fx-padding: 2 6 2 6; -fx-background-radius: $r-m; -fx-cursor: hand;
 }
 .compose-tools .pm-toolbar .button:hover, .compose-tools .pm-toolbar .toggle-button:hover, .compose-tools .wr-bar .button:hover { -fx-background-color: -wa-hover; }
 .compose-tools .pm-toolbar .toggle-button:selected { -fx-background-color: -wa-select; }
@@ -173,7 +165,7 @@
 .compose-tools .pm-toolbar .pm-icon, .compose-tools .wr-bar .pm-icon { -fx-fill: -wa-muted; }
 .compose-tools .wr-bar .wr-recording .pm-icon { -fx-fill: -wa-missed; }
 .compose-tools .wr-bar .button.wr-recording { -fx-text-fill: -wa-missed; }
-.compose-tools .wr-bar .label { -fx-text-fill: -wa-muted; -fx-font-size: 11px; }
+.compose-tools .wr-bar .label { -fx-text-fill: -wa-muted; -fx-font-size: $t-micro; }
 .compose-tools .separator { -fx-padding: 0 3 0 3; }
 .compose-tools .separator .line { -fx-border-color: -wa-line; -fx-border-width: 0 0 0 1; }
 
@@ -185,44 +177,38 @@
 .foot { -fx-background-color: transparent; }
 .fkey { -fx-background-color: transparent; -fx-padding: 0; -fx-cursor: hand; }
 .fkey:hover .fkey-label { -fx-text-fill: -wa-text; }
-.fkey-key { -fx-background-color: -wa-frame-fkey; -fx-background-radius: 5; -fx-text-fill: -wa-fkey-text; -fx-font-size: 11px; -fx-font-weight: bold; -fx-padding: 1 6 1 6; }
-.fkey:hover .fkey-key { -fx-background-color: linear-gradient(to bottom, -wa-accent-top, -wa-accent); -fx-text-fill: -wa-on-accent; }
-.fkey-label { -fx-text-fill: -wa-frame-muted; -fx-font-size: 12px; }
-.status-line { -fx-text-fill: -wa-frame-muted; -fx-font-size: 12px; }
-.bottom-note { -fx-background-color: -wa-pop; -fx-text-fill: -wa-text; -fx-font-size: 12.5px; -fx-background-radius: 8; -fx-padding: 7 12 7 12; -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.35), 10, 0, 0, 2); }
-.memory-chip { -fx-background-radius: 11; -fx-padding: 2 10 2 8; -fx-graphic-text-gap: 6; -fx-text-fill: -wa-frame-muted; -fx-font-size: 11.5px; -fx-cursor: hand; }
-.hint { -fx-text-fill: -wa-muted; -fx-font-size: 11; }
+.fkey:hover .key-cap { -fx-background-color: -wa-accent; -fx-text-fill: -wa-on-accent; }
+.fkey-label { -fx-text-fill: -wa-frame-muted; -fx-font-size: $t-small; }
+.status-line { -fx-text-fill: -wa-frame-muted; -fx-font-size: $t-small; }
+.bottom-note { -fx-background-color: -wa-pop; -fx-text-fill: -wa-text; -fx-font-size: $t-small; -fx-background-radius: $r-m; -fx-padding: 7 12 7 12; -fx-effect: $raise-2; }
+.memory-chip { -fx-background-radius: $r-full; -fx-padding: 2 10 2 8; -fx-graphic-text-gap: 6; -fx-text-fill: -wa-frame-muted; -fx-font-size: $t-micro; -fx-cursor: hand; }
+.hint { -fx-text-fill: -wa-muted; -fx-font-size: $t-micro; }
 
 /* "Replying to ..." / "Editing ..." strip over the write box */
-.context-bar { -fx-background-color: -wa-header-bottom; -fx-text-fill: -wa-muted; -fx-font-size: 12px; -fx-border-color: -wa-accent; -fx-border-width: 0 0 0 4; }
+.context-bar { -fx-background-color: -wa-header-bottom; -fx-text-fill: -wa-muted; -fx-font-size: $t-small; -fx-border-color: -wa-accent; -fx-border-width: 0 0 0 4; }
 
 /* menus (the menu of the list, of the chat, of a message) */
-.context-menu { -fx-background-color: -wa-pop; -fx-background-radius: 12; -fx-padding: 8 0 8 0; -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.45), 14, 0, 0, 4); }
-.context-menu .menu-item { -fx-padding: 8 28 8 20; }
-.context-menu .menu-item .label { -fx-text-fill: -wa-text; -fx-font-size: 14.5px; }
-.context-menu .menu-item:focused { -fx-background-color: -wa-pop-select; }
-.context-menu .separator .line { -fx-border-color: -wa-pop-line; }
 
 /* the card of files waiting to be sent (Attach.java) */
 .attach-bar { -fx-background-color: -wa-hover; -fx-border-color: -wa-line transparent transparent transparent; }
-.attach-name { -fx-text-fill: -wa-text; -fx-font-size: 14px; }
-.attach-hint { -fx-text-fill: -wa-muted; -fx-font-size: 12px; }
+.attach-name { -fx-text-fill: -wa-text; -fx-font-size: $t-body; }
+.attach-hint { -fx-text-fill: -wa-muted; -fx-font-size: $t-small; }
 .attach-close { -fx-background-color: transparent; -fx-text-fill: -wa-muted; -fx-cursor: hand; }
 .attach-close:hover { -fx-text-fill: -wa-text; }
 
 /* Show pictures (PRP 0019): the slim bar over the messages, and the word on a picture that could not be had */
 .pics-bar { -fx-background-color: -wa-header-bottom; -fx-border-color: transparent transparent -wa-line transparent; }
-.pics-icon { -fx-font-size: 15px; }
-.pics-text { -fx-text-fill: -wa-muted; -fx-font-size: 12.5px; }
-.pics-action { -fx-background-color: linear-gradient(to bottom, -wa-accent-top, -wa-accent); -fx-text-fill: -wa-on-accent; -fx-font-size: 12.5px; -fx-font-weight: bold; -fx-background-radius: 14; -fx-padding: 3 12 3 5; -fx-cursor: hand; -fx-graphic-text-gap: 7; }
+.pics-icon { -fx-font-size: $t-body; }
+.pics-text { -fx-text-fill: -wa-muted; -fx-font-size: $t-small; }
+.pics-action { -fx-background-color: -wa-accent; -fx-text-fill: -wa-on-accent; -fx-font-size: $t-small; -fx-font-weight: bold; -fx-background-radius: $r-full; -fx-padding: 3 12 3 5; -fx-cursor: hand; -fx-graphic-text-gap: 7; }
 .pics-action:hover { -fx-background-color: -wa-accent; }
-.pics-always { -fx-text-fill: -wa-muted; -fx-font-size: 12.5px; -fx-cursor: hand; }
-.pics-always .box { -fx-background-color: -wa-line, -wa-pop; -fx-background-insets: 0, 1; -fx-background-radius: 3, 2; }
+.pics-always { -fx-text-fill: -wa-muted; -fx-font-size: $t-small; -fx-cursor: hand; }
+.pics-always .box { -fx-background-color: -wa-line, -wa-pop; -fx-background-insets: 0, 1; -fx-background-radius: $r-s; }
 .pics-always:selected .box { -fx-background-color: -wa-accent, -wa-accent; }
 .pics-always:selected .mark { -fx-background-color: -wa-on-accent; }
-.pics-progress .track { -fx-background-color: -wa-line; -fx-background-insets: 0; -fx-background-radius: 3; }
-.pics-progress .bar { -fx-background-color: -wa-accent; -fx-background-insets: 0; -fx-background-radius: 3; -fx-padding: 3; }
-.pic-mark { -fx-background-color: -wa-scrim; -fx-text-fill: white; -fx-font-size: 11.5px; -fx-background-radius: 10; -fx-padding: 2 8 2 8; }
+.pics-progress .track { -fx-background-color: -wa-line; -fx-background-insets: 0; -fx-background-radius: $r-s; }
+.pics-progress .bar { -fx-background-color: -wa-accent; -fx-background-insets: 0; -fx-background-radius: $r-s; -fx-padding: 3; }
+.pic-mark { -fx-background-color: -wa-scrim; -fx-text-fill: white; -fx-font-size: $t-micro; -fx-background-radius: $r-full; -fx-padding: 2 8 2 8; }
 
 /* icons drawn in code take their colour from here */
 .ink-text { -fx-fill: -wa-text; }
@@ -234,48 +220,65 @@
 .avatar-disc { -fx-fill: -wa-disc; }
 .avatar-figure { -fx-fill: -wa-figure; }
 /* the emoji panel over the write pill (PRP 0016) */
-.emoji-panel { -fx-background-color: -wa-pop; -fx-background-radius: 14; -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.25), 10, 0, 0, 2); }
-.emoji-panel .emoji-search { -fx-background-color: -wa-input; -fx-background-radius: 16; -fx-text-fill: -wa-text; -fx-prompt-text-fill: -wa-muted; -fx-padding: 5 12 5 12; }
-.emoji-tab { -fx-background-radius: 8; -fx-cursor: hand; -fx-border-color: transparent; -fx-border-width: 0 0 2 0; }
+.emoji-panel { -fx-background-color: -wa-pop; -fx-background-radius: $r-l; -fx-effect: $raise-2; }
+.emoji-panel .emoji-search { -fx-background-color: -wa-input; -fx-background-radius: $r-full; -fx-text-fill: -wa-text; -fx-prompt-text-fill: -wa-muted; -fx-padding: 5 12 5 12; }
+.emoji-tab { -fx-background-radius: $r-m; -fx-cursor: hand; -fx-border-color: transparent; -fx-border-width: 0 0 2 0; }
 .emoji-tab:hover { -fx-background-color: -wa-hover; }
 .emoji-tab-on { -fx-border-color: -wa-accent; }
 .emoji-scroll, .emoji-scroll > .viewport { -fx-background-color: transparent; -fx-background-insets: 0; -fx-padding: 0; }
 .emoji-scroll .scroll-bar { -fx-opacity: 0.5; }
-.emoji-cell { -fx-background-radius: 8; -fx-cursor: hand; }
+.emoji-cell { -fx-background-radius: $r-m; -fx-cursor: hand; }
 .emoji-cell:hover { -fx-background-color: -wa-hover; }
 .emoji-cell-on, .emoji-cell-on:hover { -fx-background-color: -wa-pop-select; }
-.emoji-hint { -fx-text-fill: -wa-muted; -fx-font-size: 11px; }
+.emoji-hint { -fx-text-fill: -wa-muted; -fx-font-size: $t-micro; }
 
-.quick-react { -fx-padding: 3 5 3 5; -fx-cursor: hand; -fx-background-radius: 6; }
+.quick-react { -fx-padding: 3 5 3 5; -fx-cursor: hand; -fx-background-radius: $r-m; }
 .quick-react:hover { -fx-background-color: rgba(128, 128, 128, 0.2); }
-.list-tag { -fx-font-size: 11px; -fx-padding: 0 5 0 5; -fx-background-radius: 8; -fx-background-color: rgba(128, 128, 128, 0.2); -fx-text-fill: -wa-frame-muted; }
+.list-tag { -fx-font-size: $t-micro; -fx-padding: 0 5 0 5; -fx-background-radius: $r-full; -fx-background-color: rgba(128, 128, 128, 0.2); -fx-text-fill: -wa-frame-muted; }
 
 /* search inside a chat (PRP 0027) */
 .find { -fx-background-color: -wa-bub-in; }
 .find .fin { -fx-pref-width: 260; -fx-min-height: 30; }
 .find .fb { -fx-padding: 4 10 4 10; -fx-min-height: 30; -fx-cursor: hand; }
-.find .find-count { -fx-font-size: 12.5px; }
-.bubble.found { -fx-border-color: -wa-accent; -fx-border-width: 2; -fx-border-radius: 8; }
+.find .find-count { -fx-font-size: $t-small; }
+.bubble.found { -fx-border-color: -wa-accent; -fx-border-width: 2; -fx-border-radius: $r-m; }
 
 /* the AI pane at the right of a chat (PRP 002K) */
 .ai-pane, .ai-pane > .viewport { -fx-background-color: -wa-chat-top; -fx-background-insets: 0; -fx-padding: 0; }
 .ai-pane { -fx-border-color: transparent transparent transparent -wa-line; -fx-border-width: 0 0 0 1; }
-.ai-pane .scroll-bar .thumb { -fx-background-color: -wa-scroll; -fx-background-radius: 4; }
+.ai-pane .scroll-bar .thumb { -fx-background-color: -wa-scroll; -fx-background-radius: $r-s; }
 .ai-pane .scroll-bar, .ai-pane .scroll-bar .track { -fx-background-color: transparent; }
 .ai-inside { -fx-padding: 12 16 14 16; }
-.ai-title { -fx-font-size: 16px; -fx-font-weight: bold; }
-.ai-hint { -fx-text-fill: -wa-muted; -fx-font-size: 12.5px; }
-.ai-said, .ai-ask { -fx-text-fill: -wa-text; -fx-font-size: 13.5px; }
-.ai-box { -fx-background-color: -wa-hover; -fx-background-radius: 10; -fx-border-color: -wa-accent; -fx-border-radius: 10; -fx-padding: 12; }
-.ai-text { -fx-background-color: -wa-line, -wa-input; -fx-background-insets: 0, 1; -fx-background-radius: 8, 7; }
+.ai-title { -fx-font-size: $t-title; -fx-font-weight: bold; }
+.ai-hint { -fx-text-fill: -wa-muted; -fx-font-size: $t-small; }
+.ai-said, .ai-ask { -fx-text-fill: -wa-text; -fx-font-size: $t-label; }
+.ai-box { -fx-background-color: -wa-hover; -fx-background-radius: $r-l; -fx-border-color: -wa-accent; -fx-border-radius: $r-l; -fx-padding: 12; }
+.ai-text { -fx-background-color: -wa-line, -wa-input; -fx-background-insets: 0, 1; -fx-background-radius: $r-m; }
 .ai-text .content { -fx-background-color: transparent; }
 .ai-text:focused { -fx-border-width: 0; -fx-background-color: -wa-accent, -wa-input; -fx-background-insets: 0, 2; }
-.ai-mode, .ai-main, .ai-plain, .ai-quiet { -fx-font-size: 13px; -fx-cursor: hand; -fx-background-radius: 15; -fx-padding: 6 14 6 14; -fx-text-fill: -wa-text; -fx-border-color: transparent; -fx-border-radius: 15; -fx-border-width: 2; -fx-background-insets: 0; }
+.ai-mode, .ai-main, .ai-plain, .ai-quiet { -fx-font-size: $t-label; -fx-cursor: hand; -fx-background-radius: $r-full; -fx-padding: 6 14 6 14; -fx-text-fill: -wa-text; -fx-border-color: transparent; -fx-border-radius: $r-full; -fx-border-width: 2; -fx-background-insets: 0; }
 .ai-mode, .ai-plain { -fx-background-color: -wa-chip; }
 .ai-mode:selected { -fx-background-color: -wa-chip-on; -fx-text-fill: -wa-chip-on-text; -fx-font-weight: bold; }
-.ai-main { -fx-background-color: linear-gradient(to bottom, -wa-accent-top, -wa-accent); -fx-text-fill: -wa-on-accent; -fx-font-weight: bold; }
-.ai-quiet { -fx-background-color: transparent; -fx-padding: 3 9 3 9; -fx-font-size: 15px; }
+.ai-main { -fx-background-color: -wa-accent; -fx-text-fill: -wa-on-accent; -fx-font-weight: bold; }
+.ai-quiet { -fx-background-color: transparent; -fx-padding: 3 9 3 9; -fx-font-size: $t-body; }
 .ai-plain:hover, .ai-quiet:hover { -fx-background-color: -wa-hover; }
 .ai-mode:focused, .ai-plain:focused, .ai-quiet:focused { -fx-border-color: -wa-accent; }
 .ai-main:focused { -fx-border-color: -wa-text; }
 .ai-main:disabled, .ai-plain:disabled { -fx-opacity: 0.45; }
+
+/* the contact and group cards, and the photo viewer (dark in both themes: a picture is judged against black) */
+.info-title { -fx-font-size: $t-head; -fx-font-weight: bold; }
+.info-dim { -fx-text-fill: -wa-muted; -fx-font-size: $t-label; }
+.photo-root { -fx-background-color: #0b141a; }
+.photo-row { -fx-padding: 12; }
+.photo-where { -fx-text-fill: #d1d7db; -fx-font-size: $t-label; }
+.photo-caption { -fx-text-fill: white; -fx-padding: 8 16 0 16; }
+.photo-note { -fx-text-fill: white; -fx-background-color: -wa-scrim; -fx-padding: 6 12 6 12; -fx-background-radius: $r-m; }
+.fkey .key-cap { -fx-background-color: -wa-frame-fkey; }
+.trouble { -fx-font-weight: bold; -fx-text-fill: -wa-danger-text; -fx-background-color: -wa-danger; -fx-padding: 8 20 8 20; }
+.info-picture { -fx-cursor: hand; }
+.round-action { -fx-background-color: -wa-chip; -fx-background-radius: $r-full; }
+.round-action:hover { -fx-background-color: -wa-chip, -wa-hover; }
+.info-rows { -fx-padding: 12 0 12 0; -fx-border-color: -wa-line transparent -wa-line transparent; -fx-border-width: 1 0 1 0; }
+.member-list .placeholder .label { -fx-text-fill: -wa-muted; }
+.ai-what { -fx-text-fill: -wa-link; -fx-font-size: $t-small; -fx-padding: 2 0 2 0; }

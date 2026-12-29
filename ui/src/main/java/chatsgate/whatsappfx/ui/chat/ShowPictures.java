@@ -1,5 +1,7 @@
 package chatsgate.whatsappfx.ui.chat;
 
+import chatsgate.whatsappfx.ui.Tips;
+import chatsgate.whatsappfx.ui.Keys;
 import javafx.application.Platform;
 import javafx.collections.ListChangeListener;
 
@@ -87,7 +89,7 @@ final class ShowPictures {
         if (jid == null) return;
         always.set(jid, v);
         if (!v) for (var j : pane.jids) always.set(j, false);
-        say.accept(v ? "Pictures are always shown in this chat" : "Pictures in this chat are shown when asked (" + PicBar.KEY + ")");
+        say.accept(v ? "Pictures are always shown in this chat" : "Pictures in this chat are shown when asked" + Keys.say(" (" + PicBar.KEY + ")", ""));
         if (v) show();
         refresh();
     }
@@ -147,7 +149,7 @@ final class ShowPictures {
         for (var k = 0; k < members.size(); k++) {
             var m = members.get(k);
             if (m.pic() == null || !p.id().equals(m.pic().id()) || m.pic().file() != null || Objects.equals(m.pic().state(), p.state()) && p.file() == null) continue;
-            var atEnd = Flows.lastVisible(pane.view) >= items.size() - 1;
+            var atEnd = pane.view.lastVisible() >= items.size() - 1;
             members.set(k, m.copy().pic(p));
             items.set(i, row.album().isEmpty() ? members.getFirst() : row.copy().album(members).pic(members.getFirst().pic()));
             if (atEnd) pane.end.hold();
@@ -168,7 +170,7 @@ final class ShowPictures {
         if (r.stopped != null) return "Pictures not downloaded: " + r.stopped;
         var s = r.done + (r.done == 1 ? " picture shown" : " pictures shown");
         if (r.gone > 0) s += ", " + r.gone + " no longer on WhatsApp";
-        if (r.failed > 0) s += ", " + r.failed + " could not be downloaded (" + PicBar.KEY + " tries again)";
+        if (r.failed > 0) s += ", " + r.failed + " could not be downloaded" + Keys.say(" (" + PicBar.KEY + " tries again)", "");
         return s;
     }
 
@@ -212,6 +214,7 @@ final class ShowPictures {
     }
 
     void close() {
+        pane.closed = true;
         if (run != null) run.close();
         Thumbs.release();
     }

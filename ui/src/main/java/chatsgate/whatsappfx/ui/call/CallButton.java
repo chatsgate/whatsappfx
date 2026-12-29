@@ -1,5 +1,6 @@
 package chatsgate.whatsappfx.ui.call;
 
+import chatsgate.whatsappfx.ui.Tips;
 import javafx.geometry.Pos;
 import javafx.scene.control.Label;
 import javafx.scene.control.Tooltip;
@@ -43,7 +44,7 @@ final class CallButton {
     }
 
     CallButton tip(String text) {
-        Tooltip.install(disc, new Tooltip(text));
+        Tips.on(disc, (text));
         return this;
     }
 

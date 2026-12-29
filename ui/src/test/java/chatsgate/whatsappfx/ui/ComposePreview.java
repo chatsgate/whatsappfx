@@ -53,8 +53,12 @@ public final class ComposePreview {
         ChatShots.open(h, PreviewChats.TRIP, 1180, 860);
         check(t + ": the editor, not the fallback", "RichCompose".equals(kind(h)));
         var tools = texts(h, "compose-tools");
-        check(t + ": dictation on F3 in the tools row " + tools, tools.stream().anyMatch(s -> s.startsWith("F3 ")));
-        check(t + ": spelling on Shift+F7", tools.stream().anyMatch(s -> s.startsWith("Shift+F7")));
+        check(t + ": keys hidden: dictation and spelling in the tools row without their keys " + tools, tools.contains("Dictate") && tools.contains("Check spelling"));
+        ThemePreview.fx(() -> { Keys.preview(true); return null; });
+        var named = texts(h, "compose-tools");
+        check(t + ": keys shown: dictation on F3 in the tools row " + named, named.stream().anyMatch(s -> s.startsWith("F3 ")));
+        check(t + ": keys shown: spelling on Shift+F7", named.stream().anyMatch(s -> s.startsWith("Shift+F7")));
+        ThemePreview.fx(() -> { Keys.preview(false); return null; });
         check(t + ": the speech service menu", tools.contains("Speech"));
         check(t + ": no reading aloud (F9 is the WhatsApp app here)", tools.stream().noneMatch(s -> s.startsWith("F9")));
         check(t + ": the keys line says F3 writes and dictates", texts(h, "fkeys").contains("Write, dictate"));

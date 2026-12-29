@@ -11,7 +11,6 @@ import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Scene;
 import javafx.scene.control.Label;
-import javafx.scene.control.ListView;
 import javafx.scene.control.TextField;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.layout.HBox;
@@ -38,7 +37,7 @@ final class ForwardPicker {
     final TextField search = new TextField();
     final javafx.collections.ObservableList<ChatRow> all;
     final FilteredList<ChatRow> shown;
-    final ListView<ChatRow> view;
+    final RowList<ChatRow> view;
     final Set<String> picked = new LinkedHashSet<>();
     final SimpleIntegerProperty version = new SimpleIntegerProperty();
     final Label names = new Label(), count = new Label(), note = new Label();
@@ -64,17 +63,14 @@ final class ForwardPicker {
         this.max = Forwards.maxChats(items);
         all = FXCollections.observableArrayList(chats);
         shown = new FilteredList<>(all);
-        view = new ListView<>(shown);
+        view = new RowList<>(shown, true, v -> new PickCell(this));
         view.getStyleClass().add("fwd-list");
         view.setFocusTraversable(false);
-        view.setCellFactory(v -> new PickCell(this));
-        view.setPlaceholder(new Label("No chat by that name"));
+        view.placeholder(new Label("No chat by that name"));
         VBox.setVgrow(view, Priority.ALWAYS);
         search.setPromptText("Search name or number");
         search.getStyleClass().add("search-box");
         search.textProperty().addListener((o, was, now) -> filter(now));
-        var head = new Label(title());
-        head.getStyleClass().add("fwd-head");
         var refused = items.stream().filter(i -> i.refused() != null).toList();
         var warn = new Label(refused.isEmpty() ? "" : refused.size() + (refused.size() == 1 ? " of them cannot go: " : " of them cannot go, as: ") + refused.getFirst().refused());
         warn.getStyleClass().add("fwd-warn");
@@ -84,7 +80,7 @@ final class ForwardPicker {
         section.getStyleClass().add("fwd-section");
         body = new VBox(8, FwdIcons.search(search), section, view);
         VBox.setVgrow(body, Priority.ALWAYS);
-        root = new VBox(10, head, warn, body, foot(), note);
+        root = new VBox(10, warn, body, foot(), note);
         root.getStyleClass().addAll("wa-root", "fwd-root");
         root.setPadding(new Insets(16, 18, 12, 18));
         note.getStyleClass().add("fwd-note");
@@ -116,24 +112,24 @@ final class ForwardPicker {
     }
 
     void show() {
-        var scene = new Scene(root, 460, 640);
-        scene.getStylesheets().add(ChatWindow.class.getResource("chat.css").toExternalForm());
-        scene.getStylesheets().add(ChatWindow.class.getResource("forward.css").toExternalForm());
+        var framed = Look.bar(stage, root, true);
+        var scene = new Scene(framed, 460, 652);
+        scene.getStylesheets().setAll(chatsgate.whatsappfx.ui.theme.Scale.sheets("chat/chat.css", "chat/forward.css"));
         scene.addEventFilter(KeyEvent.KEY_PRESSED, keys::pressed);
         view.addEventFilter(KeyEvent.KEY_TYPED, keys::typedInList);
         stage.setScene(scene);
         stage.initOwner(w.stage);
         stage.initModality(Modality.WINDOW_MODAL);
-        Look.dress(w.hub, stage, root, this::title, true);
+        Look.dress(w.hub, stage, framed, this::title, true);
         stage.show();
         search.requestFocus();
-        if (!shown.isEmpty()) view.getSelectionModel().select(0);
+        if (!shown.isEmpty()) view.select(0);
     }
 
     void filter(String text) {
         var t = chatsgate.whatsappfx.core.Search.of(text);
         shown.setPredicate(r -> r.matches(t));
-        if (!shown.isEmpty()) view.getSelectionModel().select(0);
+        if (!shown.isEmpty()) { view.scrollTo(0); view.select(0); }
     }
 
     void toggle(ChatRow r) {
@@ -161,7 +157,7 @@ final class ForwardPicker {
     }
 
     void hint() {
-        note.setText("Down: into the list   Space ticks   Enter forwards   Esc cancels");
+        note.setText(chatsgate.whatsappfx.ui.Keys.say("Down: into the list   Space ticks   Enter forwards   Esc cancels", ""));
     }
 
     void say(String text) {

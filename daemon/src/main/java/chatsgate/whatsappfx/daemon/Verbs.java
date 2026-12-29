@@ -369,7 +369,7 @@ public final class Verbs {
             ctx.status(403).contentType("application/json; charset=utf-8")
                     .result(DaemonClient.GSON.toJson(Map.of("error", String.valueOf(e.getMessage()))));
         } catch (Exception e) {
-            Log.warn("verb failed: " + e.getMessage());
+            Log.warn("verb " + verb + " failed " + e.getClass().getSimpleName() + ": " + e.getMessage());
             ctx.status(400).contentType("application/json; charset=utf-8")
                     .result(DaemonClient.GSON.toJson(Map.of("error", String.valueOf(e.getMessage()))));
         }

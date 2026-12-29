@@ -1,5 +1,7 @@
 package chatsgate.whatsappfx.ui.chat;
 
+import chatsgate.whatsappfx.ui.Tips;
+import chatsgate.whatsappfx.ui.Keys;
 import chatsgate.whatsappfx.core.Config;
 import chatsgate.whatsappfx.ui.open.Opener;
 import java.nio.file.Path;
@@ -53,7 +55,7 @@ final class CallBox extends VBox {
         title.setText(dot < 0 ? text : text.substring(0, dot));
         var arrow = "out".equals(c.direction()) ? "↗ " : "↙ ";
         var outcome = String.valueOf(c.outcome());
-        detail.setText(arrow + (dot >= 0 ? text.substring(dot + 3) : outcome.equals("ringing") ? "Ringing" : "Call back: F7"));
+        detail.setText(arrow + (dot >= 0 ? text.substring(dot + 3) : outcome.equals("ringing") ? "Ringing" : Keys.say("Call back: F7", "Call back")));
         detail.getStyleClass().setAll("call-detail");
         if (missed) detail.getStyleClass().add("call-missed");
         audio = c.audio();

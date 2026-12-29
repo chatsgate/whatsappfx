@@ -1,5 +1,6 @@
 package chatsgate.whatsappfx.ui.chat;
 
+import chatsgate.whatsappfx.ui.theme.Scale;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.control.Button;
@@ -40,7 +41,7 @@ final class Attach {
         thumb.setFitWidth(64);
         thumb.setFitHeight(64);
         thumb.setPreserveRatio(true);
-        mark.setStyle("-fx-font-size: 34px;");
+        mark.setStyle(Scale.DISPLAY);
         name.getStyleClass().add("attach-name");
         hint.getStyleClass().add("attach-hint");
         var text = new VBox(2, name, hint);
@@ -67,7 +68,9 @@ final class Attach {
         files.addAll(now);
         var one = files.size() == 1 ? files.getFirst() : null;
         var image = one != null && isImage(one);
-        thumb.setImage(image ? new Image(one.toUri().toString(), 128, 128, true, true, true) : null);
+        thumb.setImage(null);
+        // read as the bubbles read it: a large PNG is not unpacked whole for a thumbnail
+        if (image) Thumbs.load(one.toString(), 128, 128, () -> true, img -> { if (files.equals(List.of(one))) thumb.setImage(img); });
         thumb.setVisible(image);
         thumb.setManaged(image);
         mark.setVisible(!image);

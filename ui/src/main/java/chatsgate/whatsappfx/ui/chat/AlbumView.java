@@ -1,5 +1,6 @@
 package chatsgate.whatsappfx.ui.chat;
 
+import chatsgate.whatsappfx.ui.theme.Scale;
 import javafx.geometry.Pos;
 import javafx.geometry.Rectangle2D;
 import javafx.scene.Cursor;
@@ -25,11 +26,18 @@ final class AlbumView {
     final MessagePane pane;
     final GridPane grid = new GridPane(GAP, GAP);
     final StackPane node = new StackPane(grid);
-    Msg shown;
+    /** Read by the decoding threads too. */
+    volatile Msg shown;
 
     AlbumView(MessagePane pane) {
         this.pane = pane;
         node.setMaxSize(TILE * 2 + GAP, javafx.scene.layout.Region.USE_PREF_SIZE);
+    }
+
+    /** Lets go of the pictures. */
+    void clear() {
+        shown = null;
+        if (!grid.getChildren().isEmpty()) grid.getChildren().clear();
     }
 
     void set(Msg m) {
@@ -60,13 +68,17 @@ final class AlbumView {
         if (AttachView.drawable(p)) {
             var of = shown;
             var scale = Math.max(1, Math.min(3, javafx.stage.Screen.getPrimary().getOutputScaleX()));
-            // twice the tile: the square is cut out of a picture decoded to fit, so its short side must still cover the tile
-            var px = (int) Math.ceil(width * 2 * scale);
-            Thumbs.load(p.file(), px, px, img -> { if (shown == of) crop(view, img, width); });
+            // the tile is cut out of the picture, which is decoded just large enough to cover it; of an unknown shape twice as large
+            var cover = Math.max(width / Math.max(1, p.w()), TILE / Math.max(1, p.h()));
+            var known = p.w() > 0 && p.h() > 0 && Math.max(p.w() * cover, p.h() * cover) <= width * 2;
+            var pw = (int) Math.ceil((known ? p.w() * cover : width * 2) * scale);
+            var ph = (int) Math.ceil((known ? p.h() * cover : width * 2) * scale);
+            var side = Math.max(pw, ph); // as a square: a file lying on its side against the stored size covers the tile too
+            Thumbs.load(p.file(), side, side, () -> shown == of && !pane.closed, img -> { if (shown == of) crop(view, img, width); });
         }
         if (more > 0) {
             var label = new Label("+" + more);
-            label.setStyle("-fx-text-fill: white; -fx-font-size: 28px; -fx-background-color: rgba(0,0,0,0.45);");
+            label.setStyle("-fx-text-fill: white; -fx-background-color: rgba(0,0,0,0.45);" + Scale.DISPLAY);
             label.setMinSize(width, TILE);
             label.setAlignment(Pos.CENTER);
             tile.getChildren().add(label);

@@ -1,5 +1,7 @@
 package chatsgate.whatsappfx.ui.call;
 
+import chatsgate.whatsappfx.ui.Tips;
+import chatsgate.whatsappfx.ui.Keys;
 import chatsgate.whatsappfx.daemon.call.CallPhase;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
@@ -97,9 +99,8 @@ final class CallWindowKeys {
     }
 
     static Node tool(String icon, String key, String word, Runnable r) {
-        var k = new Label(key);
-        k.getStyleClass().add("call-key");
-        var b = new HBox(6, CallIcons.of(icon, 14, Color.web("#d1d7db"), "ink-2"), k, new Label(word));
+        var b = new HBox(6, CallIcons.of(icon, 14, Color.web("#d1d7db"), "ink-2"), Keys.cap(key), new Label(word));
+        Tips.on(b, word, key);
         b.getStyleClass().add("tbtn");
         b.setAlignment(Pos.CENTER);
         b.setOnMouseClicked(e -> r.run());

@@ -47,6 +47,9 @@ public interface CallSession {
     /** Called on any thread after every change of phase or mute. */
     void onChange(Consumer<CallSession> listener);
 
+    /** A window that closed is not told any more, and is not held by the call. */
+    default void offChange(Consumer<CallSession> listener) {}
+
     void addTap(PcmTap tap);
 
     void removeTap(PcmTap tap);

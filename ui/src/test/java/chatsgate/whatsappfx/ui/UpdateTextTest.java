@@ -93,7 +93,10 @@ class UpdateTextTest {
     void aboutSaysWhenTheyDiffer() {
         var b = release("0.3.0", "stable").cliVersion("0.2.0-beta.1");
         assertEquals("Command line: whatsappcli 0.2.0-beta.1", UpdateText.cliTitle(b));
+        Keys.preview(true);
         assertEquals("NOT the same build as the app (0.3.0): F5 updates both to the newest release.", UpdateText.cliSub(b));
+        Keys.preview(false);
+        assertEquals("NOT the same build as the app (0.3.0): Check for updates brings both to the newest release.", UpdateText.cliSub(b));
         assertTrue(UpdateText.cliWarn(b));
         var missing = release("0.3.0", "stable").cliPresent(false).cliVersion(null);
         assertEquals("Not found beside whatsappfx.exe, in " + Path.of(EXE).getParent() + ". Install both from the same release.", UpdateText.cliSub(missing));

@@ -1,10 +1,9 @@
 package chatsgate.whatsappfx.ui.chat;
 
+import chatsgate.whatsappfx.ui.theme.Scale;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.control.Label;
-import javafx.scene.control.ListCell;
-import javafx.scene.control.ListView;
 import javafx.scene.layout.*;
 import javafx.scene.shape.SVGPath;
 
@@ -14,7 +13,7 @@ import javafx.scene.shape.SVGPath;
  * ("Edited" before it); a reply carries its quote; reactions hang off the bottom as a pill; a call is one row; a deleted message
  * says so. A day chip over the first message of a day.
  */
-final class MessageCell extends ListCell<Msg> {
+final class MessageCell extends Row<Msg> {
 
     final MessagePane pane;
     // the parts, made with the first message: the list fills its empty space with empty cells, hundreds of them, which show nothing (PRP 002R)
@@ -46,8 +45,6 @@ final class MessageCell extends ListCell<Msg> {
 
     MessageCell(MessagePane pane) {
         this.pane = pane;
-        setPrefWidth(0);
-        setText(null);
     }
 
     private void build() {
@@ -81,7 +78,7 @@ final class MessageCell extends ListCell<Msg> {
             ContactCard.show(w, m.sender(), m.who());
         });
         forwarded.getStyleClass().add("msg-forwarded");
-        spacer.setStyle("-fx-font-size: 11px; -fx-fill: transparent;");
+        spacer.setStyle(Scale.MICRO + " -fx-fill: transparent;");
         StackPane.setAlignment(body, Pos.TOP_LEFT);
         text.setAlignment(Pos.BOTTOM_RIGHT);
         bubble = new VBox(3, who, forwarded, quote, attach.pic, attach.card, album.node, call, text);
@@ -110,16 +107,17 @@ final class MessageCell extends ListCell<Msg> {
     }
 
     @Override
-    protected void updateItem(Msg m, boolean empty) {
-        super.updateItem(m, empty);
+    void show(Msg m) {
         if (root == null) {
-            if (empty || m == null) return;
+            if (m == null) return;
             build();
         }
         pick.clear();
         pick.msg = m;
-        if (empty || m == null) {
+        if (m == null) {
             setGraphic(null);
+            attach.set(new Msg()); // a spare row holds no picture
+            album.clear();
             return;
         }
         show(dayRow, m.day() != null);
@@ -135,14 +133,15 @@ final class MessageCell extends ListCell<Msg> {
         var many = !m.album().isEmpty();
         show(album.node, many);
         if (many) album.set(m);
+        else album.clear();
         var drawn = attach.set(many ? new Msg() : m) || many;
         show(call, m.call() != null);
         if (m.call() != null) call.set(m);
         var words = m.call() == null && m.text() != null && !m.text().isBlank();
         body.setVisible(words);
         body.setManaged(words);
-        if (m.deleted()) body.set("⊘  " + m.text(), "-fx-font-size: 14px; -fx-font-style: italic; -fx-fill: -wa-deleted-ink;", false);
-        else body.set(m.text(), "-fx-font-size: 14.2px;", true);
+        if (m.deleted()) body.set("⊘  " + m.text(), Scale.BODY + " -fx-font-style: italic; -fx-fill: -wa-deleted-ink;", false);
+        else body.set(m.text(), Scale.BODY, true);
         if (words) {
             var corner = (m.edited() ? "Edited " : "") + (m.starred() ? "★ " : "") + (m.id() == null ? "sending…" : Times.clock(Albums.members(m).getLast().ts()));
             spacer.setText("    " + corner.replace(' ', ' ') + " ");
