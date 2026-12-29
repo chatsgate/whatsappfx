@@ -12,7 +12,13 @@ foreach ($m in 'base', 'graphics', 'controls') { curl.exe -fsSL --retry 5 -o "$w
 curl.exe -fsSL --retry 5 -o "$w/fx-static.jar" "$central/us/hebi/graalvm/jfx-static-libs/27-2/jfx-static-libs-27-2.jar"
 curl.exe -fsSL --retry 5 -o "$w/fx-feature.jar" "$central/us/hebi/graalvm/jfx-static-feature/1.1.1/jfx-static-feature-1.1.1.jar"
 $fx = (Get-ChildItem $w -Filter 'fx-*.jar').FullName -join ';'
-javac -proc:none -nowarn -d "$w/classes" -cp "$w/app.jar;$fx" ci/native/StartAtStandIn.java ci/native/RuntimeIcons.java ci/native/StartNative.java ci/native/AudioCheck.java connector-cobalt/src/test/java/chatsgate/whatsappfx/cobalt/MainAtStandIn.java
+# this branch's own classes and files over those of the release (they come first on the class path); what is generated or unchanged comes from its jar
+$own = 'wire', 'core', 'daemon', 'connector-cobalt', 'ui' | Where-Object { Test-Path "$_/src/main/java" }
+$src = $own | ForEach-Object { Get-ChildItem "$_/src/main/java" -Recurse -Filter *.java } | Where-Object { $_.Name -notin 'module-info.java', 'RuntimeIcons.java' } | ForEach-Object { '"' + $_.FullName.Replace('\', '/') + '"' }
+[IO.File]::WriteAllLines("$w/sources.txt", [string[]]$src)
+javac -proc:none -nowarn -encoding UTF-8 -d "$w/classes" -cp "$w/app.jar;$fx" "@$w/sources.txt" ci/native/RuntimeIcons.java
+foreach ($m in $own) { if (Test-Path "$m/src/main/resources") { Copy-Item "$m/src/main/resources/*" "$w/classes" -Recurse -Force } }
+javac -proc:none -nowarn -d "$w/classes" -cp "$w/classes;$w/app.jar;$fx" ci/native/StartAtStandIn.java ci/native/StartNative.java ci/native/AudioCheck.java connector-cobalt/src/test/java/chatsgate/whatsappfx/cobalt/MainAtStandIn.java
 native-image "-O$Optimization" --exact-reachability-metadata -R:MissingRegistrationReportingMode=Warn -H:+UnlockExperimentalVMOptions -H:+ReportExceptionStackTraces -march=compatibility `
     --enable-native-access=ALL-UNNAMED --enable-url-protocols=http,https -H:+AddAllCharsets -R:MaxHeapSize=384m `
     "-H:ConfigurationFileDirectories=ci/native/metadata/arcadedb,ci/native/metadata/app,ci/native/metadata/more,ci/native/metadata/calls,ci/native/metadata/files" `

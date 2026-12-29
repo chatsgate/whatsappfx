@@ -1,1 +1,1 @@
-{"resources":[{"glob":"com/google/i18n/phonenumbers/data/*"}]}
+{"resources":[{"glob":"com/google/i18n/phonenumbers/data/*"},{"glob":"chatsgate/**"}]}
