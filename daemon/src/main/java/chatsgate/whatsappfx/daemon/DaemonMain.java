@@ -36,6 +36,7 @@ public final class DaemonMain {
 
     public static Accounts start() throws Exception {
         Files.createDirectories(Paths2.home());
+        Log.started();
         var accounts = new Accounts(Config.load());
         var token = Tokens.random();
         var app = Javalin.create(cfg -> cfg.showJavalinBanner = false);
