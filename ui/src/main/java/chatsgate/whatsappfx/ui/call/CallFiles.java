@@ -26,6 +26,7 @@ final class CallFiles {
         var f = saved(w);
         if (f == null || w.setup.config == null) return;
         var menu = new ContextMenu();
+        menu.setStyle(chatsgate.whatsappfx.ui.theme.Theme.css(w.setup.colour));
         menu.getItems().addAll(OpenMenu.items(w.setup.config, w.stage, f, say(w), true));
         var button = w.endedPanel.buttons.get("F11");
         if (button != null) menu.show(button, Side.TOP, 0, 0);

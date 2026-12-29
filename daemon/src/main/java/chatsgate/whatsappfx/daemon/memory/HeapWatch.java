@@ -12,6 +12,9 @@ import java.nio.file.Path;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.Comparator;
+import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.function.Supplier;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.stream.Collectors;
 
@@ -25,6 +28,9 @@ public final class HeapWatch {
     static final double NEARLY_FULL = 0.8;
     static final int KEEP = 3, CLASSES = 80;
     static final long PAUSE_NANOS = 10 * 60 * 1_000_000_000L;
+
+    /** Lines the app adds to the file, such as how many pictures it holds: counts only, never content. */
+    public static final List<Supplier<String>> FACTS = new CopyOnWriteArrayList<>();
 
     private final Path dir;
     private final Runnable then;
@@ -72,7 +78,8 @@ public final class HeapWatch {
                 "gcClassHistogram", new Object[]{new String[0]}, new String[]{String[].class.getName()});
         Files.createDirectories(dir);
         var file = dir.resolve("memory-" + LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss-SSS")) + ".txt");
-        Files.writeString(file, Reading.now() + "\n" + table.lines().limit(CLASSES).collect(Collectors.joining("\n")) + "\n");
+        var facts = FACTS.stream().map(f -> f.get() + "\n").collect(Collectors.joining());
+        Files.writeString(file, Reading.now() + "\n" + facts + table.lines().limit(CLASSES).collect(Collectors.joining("\n")) + "\n");
         try (var s = Files.list(dir)) {
             for (var old : s.filter(p -> p.getFileName().toString().startsWith("memory-")).sorted(Comparator.reverseOrder()).skip(KEEP).toList()) Files.delete(old);
         }

@@ -51,6 +51,8 @@ public final class Config {
     /** Rare enough that a human would not reach for it, which is the point of a bot's mark. */
     String reactionEmoji = "🧮";
     int idleLockPromptMinutes = 60;
+    /** Once a day the counts of what went wrong go to our server, without names, numbers or messages (daemon.BugReports). */
+    boolean bugReports = true;
 
     /** Calling code (no plus, e.g. "44") for address-book numbers written the national way, with a trunk 0. Blank: such numbers are skipped. */
     String googleDefaultCountry = "";
@@ -222,6 +224,8 @@ public final class Config {
     public int maxAttachmentMb() { return maxAttachmentMb; }
     public String reactionEmoji() { return reactionEmoji; }
     public int idleLockPromptMinutes() { return idleLockPromptMinutes; }
+    public boolean bugReports() { return bugReports; }
+    public synchronized void bugReports(boolean on) { bugReports = on; save(); }
     public String googleDefaultCountry() { return googleDefaultCountry == null ? "" : googleDefaultCountry; }
     public synchronized void googleDefaultCountry(String v) { googleDefaultCountry = v == null ? "" : v.strip(); save(); }
     public boolean googleOtherContacts() { return googleOtherContacts; }

@@ -1,5 +1,6 @@
 package chatsgate.whatsappfx.ui.chat;
 
+import chatsgate.whatsappfx.ui.Tips;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.TraversalDirection;
@@ -28,15 +29,21 @@ final class AiView {
         close.setAccessibleText("Close the AI pane");
         less.setAccessibleText("Send fewer messages");
         more.setAccessibleText("Send more messages");
-        less.setTooltip(new Tooltip("Fewer messages (at least 5)"));
-        more.setTooltip(new Tooltip("More messages (at most 50)"));
-        put.setTooltip(new Tooltip("The draft goes to the box under the chat; nothing is sent"));
-        undo.setTooltip(new Tooltip("Back to the draft that the last one replaced"));
+        less.setTooltip(Tips.of("Fewer messages (at least 5)"));
+        more.setTooltip(Tips.of("More messages (at most 50)"));
+        put.setTooltip(Tips.of("The draft goes to the box under the chat; nothing is sent"));
+        undo.setTooltip(Tips.of("Back to the draft that the last one replaced"));
         var group = new ToggleGroup();
         group.getToggles().addAll(answer, write);
         group.selectedToggleProperty().addListener((o, was, now) -> { if (now == null) was.setSelected(true); });
         for (var t : new ToggleButton[]{answer, write}) t.getStyleClass().setAll("toggle-button", "ai-mode");
         answer.setSelected(true);
+        var what = new Button("What goes out?");
+        what.getStyleClass().addAll("quiet", "ai-what");
+        what.setOnAction(e -> { sends.setVisible(!sends.isVisible()); sends.setManaged(sends.isVisible()); });
+        sends.setVisible(false);
+        sends.setManaged(false);
+        what.setMinWidth(Region.USE_PREF_SIZE);
         var counting = new HBox(6, new Label("Messages to send:"), less, count, more);
         counting.setAlignment(Pos.CENTER_LEFT);
         count.setMinWidth(24);
@@ -45,7 +52,7 @@ final class AiView {
         setupBox.getStyleClass().add("ai-box");
         VBox.setVgrow(draft, Priority.ALWAYS);
         var last = new FlowPane(8, 8, send, put, undo);
-        work = new VBox(10, new HBox(6, answer, write), hint, prompt, counting, sends, new HBox(8, go, stop), askBox, said, draft, last, note());
+        work = new VBox(10, new HBox(6, answer, write), hint, prompt, counting, what, sends, new HBox(8, go, stop), askBox, said, draft, last, note());
         VBox.setVgrow(work, Priority.ALWAYS);
         var all = new VBox(10, head, setupBox, work);
         all.getStyleClass().add("ai-inside");

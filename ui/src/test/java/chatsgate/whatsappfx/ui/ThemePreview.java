@@ -208,6 +208,6 @@ public final class ThemePreview {
     static <T> T fx(Callable<T> c) throws Exception {
         var task = new FutureTask<>(c);
         Platform.runLater(task);
-        return task.get(30, TimeUnit.SECONDS);
+        return task.get(120, TimeUnit.SECONDS);
     }
 }

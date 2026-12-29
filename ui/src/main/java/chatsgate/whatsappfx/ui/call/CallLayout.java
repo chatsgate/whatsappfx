@@ -58,7 +58,7 @@ final class CallLayout {
         switch (m) {
             case CLASSIC -> {
                 face(112);
-                var pills = new VBox(6, transcribing.node, audio.node);
+                var pills = new FlowPane(6, 2, transcribing.node, audio.node);
                 pills.setAlignment(Pos.CENTER);
                 root.getChildren().setAll(grow(), face, name, status, pills, grow(), bottom, keys);
                 root.setAlignment(Pos.TOP_CENTER);
@@ -76,7 +76,7 @@ final class CallLayout {
             }
             case WIDE -> {
                 face(ended ? 64 : 96);
-                var pills = new VBox(6, transcribing.node, audio.node);
+                var pills = new FlowPane(6, 2, transcribing.node, audio.node);
                 pills.setAlignment(Pos.CENTER);
                 column.getChildren().setAll(face, name, status, pills);
                 if (ended) column.getChildren().add(summary);

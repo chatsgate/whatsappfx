@@ -1,5 +1,7 @@
 package chatsgate.whatsappfx.ui.chat;
 
+import chatsgate.whatsappfx.ui.Tips;
+import chatsgate.whatsappfx.ui.Keys;
 import chatsgate.whatsappfx.ui.theme.Theme;
 import javafx.beans.property.SimpleIntegerProperty;
 import javafx.geometry.Insets;
@@ -49,7 +51,8 @@ final class Selection {
         cancel.setOnMouseClicked(e -> cancel());
         count.getStyleClass().add("select-count");
         var hint = new Label("Space or a click ticks, arrows move");
-        hint.getStyleClass().add("select-hint");
+        hint.getStyleClass().addAll("select-hint", "key-hint");
+        Keys.show(hint);
         hint.setMinWidth(0);
         var grow = new Region();
         HBox.setHgrow(grow, Priority.ALWAYS);
@@ -112,9 +115,9 @@ final class Selection {
         var p = c.root.getPadding();
         c.root.setPadding(new Insets(p.getTop(), 0, p.getBottom(), 0));
         var row = (Region) c.tick.getParent();
-        row.setPadding(new Insets(0, MARGIN, 0, (on ? MARGIN - TICK : MARGIN) - (cursor ? 3 : 0)));
-        var band = isTicked ? 0.20 : cursor ? 0.09 : 0;
-        row.setStyle((band == 0 ? "" : "-fx-background-color: " + tint(band) + ";") + (cursor ? " -fx-border-color: " + tint(1) + "; -fx-border-width: 0 0 0 3;" : ""));
+        row.setPadding(new Insets(0, MARGIN, 0, on ? MARGIN - TICK : MARGIN));
+        var band = isTicked ? (cursor ? 0.32 : 0.20) : cursor ? 0.10 : 0;
+        row.setStyle(band == 0 ? "" : "-fx-background-color: " + tint(band) + ";");
     }
 
     /** The number's accent with some transparency, which a looked-up colour of the stylesheet cannot carry. */

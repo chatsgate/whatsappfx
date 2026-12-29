@@ -1,5 +1,7 @@
 package chatsgate.whatsappfx.ui.call;
 
+import chatsgate.whatsappfx.ui.Tips;
+import chatsgate.whatsappfx.ui.Keys;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.Label;
@@ -27,8 +29,7 @@ final class Follow {
     Follow(ScrollPane pane, VBox content) {
         this.pane = pane;
         this.content = content;
-        var key = new Label("End");
-        key.getStyleClass().add("jump-key");
+        var key = Keys.cap("End");
         pill = new HBox(7, CallIcons.of("down", 16, Color.web("#0b1a12"), "ink-on-accent"), count, key);
         pill.getStyleClass().add("jump");
         pill.setAlignment(Pos.CENTER);

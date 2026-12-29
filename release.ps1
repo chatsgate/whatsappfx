@@ -42,6 +42,16 @@ if ($Publish) {
     if ($dirty) { throw "the working tree is not clean - commit first, so the release matches a public commit:`n$($dirty -join "`n")" }
     git fetch -q origin
     if ((Sha HEAD) -ne (Sha '@{u}')) { throw 'HEAD is not pushed - push first' }
+    # A copy of a release the update files do not list cannot tell what is newer: a beta left out was taken down to an older stable.
+    $listed = (Get-Content (Join-Path $site 'whatsappfx.json') -Raw | ConvertFrom-Json).releases.version
+    # gh prints an ACCOUNT notice on stderr, which Windows PowerShell 5.1 turns into an error under 'Stop'
+    $ErrorActionPreference = 'Continue'
+    $recent = (& $gh release list -R $repo -L 5 --json tagName) -join "" | ConvertFrom-Json
+    $listExit = $LASTEXITCODE
+    $ErrorActionPreference = 'Stop'
+    if ($listExit -ne 0) { throw 'the published releases could not be read' }
+    $missing = @($recent.tagName | ForEach-Object { $_ -replace '^v', '' } | Where-Object { $_ -ne $Version -and $_ -notin $listed })
+    if ($missing) { throw "published but not in update/whatsappfx.json: $($missing -join ', ') - add them, commit and push" }
 }
 
 $work = Join-Path ([IO.Path]::GetTempPath()) "whatsappfx-release-$Version-$PID"
@@ -71,7 +81,9 @@ if ($LASTEXITCODE -ne 0) { throw 'tar failed' }
 Write-Host "building $tag from $(Sha HEAD)"
 
 # 0. Cobalt, from the commit this source names. Git's own bash: the one of Windows (WSL) has another home folder.
-$bash = Join-Path (Split-Path (Split-Path (Get-Command git).Source)) 'bin\bash.exe'
+# git says where it is installed; where git.exe was found depends on who started this script
+$bash = Join-Path (git --exec-path) '..\..\..\bin\bash.exe'
+if (-not (Test-Path $bash)) { throw "no Git bash at $bash" }
 $ErrorActionPreference = 'Continue'
 & $bash -l (Join-Path $src 'ci/build-cobalt.sh').Replace('\', '/')
 $cobaltExit = $LASTEXITCODE

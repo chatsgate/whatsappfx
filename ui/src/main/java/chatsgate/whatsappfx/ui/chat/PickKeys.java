@@ -20,14 +20,14 @@ final class PickKeys {
         var c = e.getCode();
         if (p.run != null) { if ((c == KeyCode.ENTER || c == KeyCode.ESCAPE) && p.run.finished()) p.stage.close(); e.consume(); return; }
         var inList = p.view.isFocused();
-        var at = p.view.getSelectionModel().getSelectedIndex();
+        var at = p.view.selectedIndex();
         switch (c) {
             case ESCAPE -> { if (!p.search.getText().isEmpty()) { p.search.clear(); p.search.requestFocus(); } else p.stage.close(); }
             case ENTER -> p.send();
             case DOWN -> { if (inList) cursor(at + 1); else { p.view.requestFocus(); cursor(Math.max(0, at)); } }
             case UP -> { if (inList && at <= 0) p.search.requestFocus(); else cursor(at - 1); }
             case HOME, END -> { if (!inList) return; cursor(c == KeyCode.HOME ? 0 : p.shown.size() - 1); }
-            case SPACE -> { if (!inList) return; p.toggle(p.view.getSelectionModel().getSelectedItem()); }
+            case SPACE -> { if (!inList) return; p.toggle(p.view.selected()); }
             case BACK_SPACE -> { if (!inList) return; p.search.requestFocus(); p.search.end(); p.search.deletePreviousChar(); }
             default -> { return; }
         }
@@ -46,7 +46,7 @@ final class PickKeys {
     void cursor(int i) {
         if (p.shown.isEmpty()) return;
         var at = Math.clamp(i, 0, p.shown.size() - 1);
-        p.view.getSelectionModel().select(at);
-        Flows.reveal(p.view, at);
+        p.view.select(at);
+        p.view.reveal(at);
     }
 }

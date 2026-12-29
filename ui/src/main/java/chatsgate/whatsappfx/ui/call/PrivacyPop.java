@@ -1,5 +1,7 @@
 package chatsgate.whatsappfx.ui.call;
 
+import chatsgate.whatsappfx.ui.Tips;
+import chatsgate.whatsappfx.ui.Keys;
 import javafx.scene.control.Label;
 import javafx.scene.layout.VBox;
 
@@ -38,8 +40,7 @@ final class PrivacyPop {
         kids.add(line("with a copy beside the call in the chat's attachments folder.", null));
         if (audio) kids.add(line("The call's sound is recorded too, whatever the transcript switch says. Delete audio on the ended screen removes it.", null));
         kids.add(line(contact + " is not told by WhatsApp. In many places the law asks you to tell " + contact + ".", null));
-        kids.add(line((on ? "F6 stops it now" : "F6 starts it") + "  ·  Esc closes this", "pop-dim"));
-        kids.add(line("All keys: " + keys, "pop-dim"));
+        kids.add(line("Keys: " + keys, "pop-dim"));
         node.getChildren().setAll(kids);
         node.setPrefWidth(width);
         node.setMaxWidth(width);

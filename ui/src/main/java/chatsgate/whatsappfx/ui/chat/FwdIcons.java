@@ -1,5 +1,7 @@
 package chatsgate.whatsappfx.ui.chat;
 
+import chatsgate.whatsappfx.ui.Tips;
+import chatsgate.whatsappfx.ui.Keys;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.Label;
@@ -42,10 +44,7 @@ final class FwdIcons {
 
     /** A key cap, as the keys line draws them. */
     static Label key(String name) {
-        var k = new Label(name);
-        k.getStyleClass().add("fkey-key");
-        k.setMinWidth(Region.USE_PREF_SIZE);
-        return k;
+        return Keys.cap(name);
     }
 
     /** The accent button of the bar and of "Forward to": an icon (or none), its word and its key. */

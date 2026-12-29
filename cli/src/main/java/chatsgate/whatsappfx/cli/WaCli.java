@@ -660,6 +660,15 @@ public final class WaCli {
         return 0;
     }
 
+    @Command(name = "problems", description = "What keeps going wrong on this PC: the warnings and errors of wa.log grouped and counted, with ids, numbers and quoted names taken out. Runs without the app.")
+    int problems(@Option(names = "--days", defaultValue = "14", description = "how far back (default ${DEFAULT-VALUE})") int days) throws Exception {
+        Out.STDOUT.println("count\tlevel\tfirst\tlast\tversions\twhat");
+        for (var p : chatsgate.whatsappfx.wire.Problems.read(java.time.LocalDate.now().minusDays(days))) {
+            Out.STDOUT.println(p.count() + "\t" + p.level() + "\t" + p.first() + "\t" + p.last() + "\t" + String.join(",", p.versions()) + "\t" + p.what());
+        }
+        return 0;
+    }
+
     @Command(name = "quit", description = "Stop the app cleanly — writes the index out and closes the connector. Refused while a call is in progress.")
     int quit(@Option(names = "--force", description = "stop even during a call: the call is ended cleanly, its recording filed and its transcript saved, then the app stops") boolean force) throws Exception {
         emit(call("quit", force ? Map.of("force", true) : Map.of()), true);

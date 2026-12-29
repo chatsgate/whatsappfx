@@ -30,7 +30,8 @@ final class AttachView {
     final StackPane pic = new StackPane(picView, play, mark);
     final Label cardIcon = new Label(), cardName = new Label(), cardSub = new Label();
     final HBox card = new HBox(10, cardIcon, new VBox(1, cardName, cardSub));
-    Msg shown;
+    /** Read by the decoding threads too. */
+    volatile Msg shown;
 
     AttachView(MessagePane pane) {
         this.pane = pane;
@@ -83,10 +84,13 @@ final class AttachView {
         var fh = Math.max(40, h * scale);
         picView.setFitWidth(fw);
         picView.setFitHeight(fh);
+        // the room of a picture that is still read: what is under it must not move when it comes
+        var sure = p.w() > 0 && p.h() > 0 && Math.min(w, h) * scale >= 40;
+        pic.setMinSize(sure ? fw : Region.USE_COMPUTED_SIZE, sure ? fh : Region.USE_COMPUTED_SIZE);
         pic.setCursor(Cursor.HAND);
         if (drawable(p)) {
             var s = Math.max(1, Math.min(3, javafx.stage.Screen.getPrimary().getOutputScaleX()));
-            Thumbs.load(p.file(), (int) Math.ceil(fw * s), (int) Math.ceil(fh * s), img -> { if (shown == m) picView.setImage(img); });
+            Thumbs.load(p.file(), (int) Math.ceil(fw * s), (int) Math.ceil(fh * s), () -> shown == m && !pane.closed, img -> { if (shown == m) picView.setImage(img); });
         }
         return true;
     }

@@ -44,6 +44,8 @@ public final class App extends Application {
 
     public static void main(String[] args) {
         littlejlib.vertbar.VertBar.prepare();
+        // Windows puts the windows together itself; waiting for the screen as well cost two refreshes a frame: scrolling at 21 frames a second instead of 60 (PRP 002S)
+        if (!chatsgate.whatsappfx.wire.Os.MAC && System.getProperty("prism.vsync") == null) System.setProperty("prism.vsync", "false");
         launch(args);
     }
 
@@ -57,6 +59,7 @@ public final class App extends Application {
     public void start(Stage unused) throws Exception {
         accounts = DaemonMain.start();
         chatsgate.whatsappfx.ui.theme.Theme.init(accounts.config);
+        Keys.init(accounts.config);
         fonts();
         // The green window wears the colour (and the icon) of the number that is asked about: one window per colour, made when first needed.
         var rules = new WaRules();

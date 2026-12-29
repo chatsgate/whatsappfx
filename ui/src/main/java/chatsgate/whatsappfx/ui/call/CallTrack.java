@@ -1,5 +1,7 @@
 package chatsgate.whatsappfx.ui.call;
 
+import chatsgate.whatsappfx.ui.Tips;
+import chatsgate.whatsappfx.ui.Keys;
 import chatsgate.whatsappfx.daemon.call.CallPhase;
 
 import module java.base;
@@ -65,8 +67,8 @@ final class CallTrack {
     void switched(boolean on) {
         var now = System.currentTimeMillis();
         if (!w.transcriptLayout && !on) return;
-        w.model.note(sec(now), on ? (spans.isEmpty() ? "Transcription on at " : "Transcription on again at ") + hms(now) + " (F6)"
-                : "Transcription off at " + hms(now) + " (F6)" + (w.setup.audio.recording() ? " · the call's audio is still recorded" : ""), false);
+        w.model.note(sec(now), on ? (spans.isEmpty() ? "Transcription on at " : "Transcription on again at ") + hms(now)
+                : "Transcription off at " + hms(now) + (w.setup.audio.recording() ? " · the call's audio is still recorded" : ""), false);
     }
 
     /** The stretches transcribed, in seconds on the call clock, closed at {@code end}. */

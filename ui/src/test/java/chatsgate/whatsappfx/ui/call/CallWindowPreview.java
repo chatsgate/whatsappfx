@@ -21,6 +21,7 @@ public final class CallWindowPreview {
         Platform.startup(up::countDown);
         up.await();
         Platform.setImplicitExit(false);
+        chatsgate.whatsappfx.ui.Keys.preview(args.length > 1 && args[1].equals("keys"));
         try {
             ringingAndConnecting();
             talking();

@@ -1,5 +1,7 @@
 package chatsgate.whatsappfx.ui.chat;
 
+import chatsgate.whatsappfx.ui.Tips;
+import chatsgate.whatsappfx.ui.Keys;
 import chatsgate.whatsappfx.ui.emoji.EmojiData;
 import chatsgate.whatsappfx.ui.emoji.EmojiImages;
 import chatsgate.whatsappfx.wire.Paths2;
@@ -52,7 +54,8 @@ final class EmojiPicker extends VBox {
         scroll.setFocusTraversable(false);
         scroll.getStyleClass().add("emoji-scroll");
         var hint = new Label("Type to search   ←↑↓→ choose   Enter puts it in   PgUp PgDn category   Esc closes");
-        hint.getStyleClass().add("emoji-hint");
+        hint.getStyleClass().addAll("emoji-hint", "key-hint");
+        Keys.show(hint);
         tabs.setAlignment(Pos.CENTER_LEFT);
         getChildren().addAll(search, tabs, scroll, hint);
         setSpacing(6);
@@ -73,7 +76,7 @@ final class EmojiPicker extends VBox {
             var t = new StackPane(picture(icons.get(i), 22));
             t.getStyleClass().add("emoji-tab");
             t.setPadding(new Insets(3, 6, 3, 6));
-            Tooltip.install(t, new Tooltip(i == 0 ? "Recent" : EmojiData.CATEGORIES.get(i - 1)));
+            Tips.on(t, i == 0 ? "Recent" : EmojiData.CATEGORIES.get(i - 1));
             t.setOnMouseClicked(e -> { tab = at; search.clear(); fill(); search.requestFocus(); });
             tabs.getChildren().add(t);
         }

@@ -28,6 +28,9 @@ public final class Launcher {
             }
         }
         // the program's own commands: before anything that would show or start the app
+        // a server may send this much ahead of what was read, for every download: Java's own 16 MB each filled the memory while the disk was slow (PRP 002R)
+        System.setProperty("jdk.httpclient.windowsize", "2097152");
+        System.setProperty("jdk.httpclient.connectionWindowSize", "2097152");
         if (args.length == 1 && args[0].equals("install")) System.exit(SelfInstall.run());
         if (args.length == 1 && args[0].equals("uninstall")) System.exit(SelfInstall.uninstall());
         if (args.length == 1 && args[0].equals("update")) {

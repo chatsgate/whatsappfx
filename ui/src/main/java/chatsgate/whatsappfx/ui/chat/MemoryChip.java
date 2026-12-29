@@ -1,5 +1,6 @@
 package chatsgate.whatsappfx.ui.chat;
 
+import chatsgate.whatsappfx.ui.Tips;
 import chatsgate.whatsappfx.core.Log;
 import chatsgate.whatsappfx.daemon.memory.FreeMemory;
 import chatsgate.whatsappfx.daemon.memory.Reading;
@@ -19,7 +20,7 @@ final class MemoryChip extends Label {
     static final long PERIOD_MS = 3_000;
 
     private final Circle dot = new Circle(4);
-    private final Tooltip tip = new Tooltip();
+    private final Tooltip tip = Tips.of("");
     private volatile Thread reader;
     private volatile boolean freeing;
 

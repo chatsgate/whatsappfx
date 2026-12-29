@@ -40,6 +40,7 @@ public final class ContactPreview {
             var note = ContactShots.noteAfterReopening(h, ben);
             if (!note.equals("Met at the spring fair.\nPrefers calls after 6.")) failed.add("note after reopening: " + note);
             ContactShots.close();
+            ThemePreview.save(ContactShots.group(h), t + " group");
         }
         System.out.println(failed.isEmpty() ? "ALL PASSED" : "FAILED: " + failed);
         System.exit(failed.isEmpty() ? 0 : 1);

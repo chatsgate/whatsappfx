@@ -40,7 +40,7 @@ final class MsgKeys {
         // while ticking the write box is hidden: Enter from elsewhere (the search box) brings the keys back to the messages
         if (c == KeyCode.ENTER && sel.on && !pane.view.isFocused()) { pane.view.requestFocus(); e.consume(); return true; }
         if (!pane.view.isFocused()) return false;
-        var at = pane.view.getSelectionModel().getSelectedIndex();
+        var at = pane.view.selectedIndex();
         switch (c) {
             case UP -> cursor(at < 0 ? pane.items.size() - 1 : at - 1);
             case DOWN -> cursor(at < 0 ? pane.items.size() - 1 : at + 1);
@@ -71,16 +71,16 @@ final class MsgKeys {
     }
 
     Msg current() {
-        var i = pane.view.getSelectionModel().getSelectedIndex();
+        var i = pane.view.selectedIndex();
         return i < 0 || i >= pane.items.size() ? null : pane.items.get(i);
     }
 
     void cursor(int i) {
         if (pane.items.isEmpty()) return;
         var at = Math.clamp(i, 0, pane.items.size() - 1);
-        pane.view.getSelectionModel().select(at);
+        pane.view.select(at);
         pane.end.look();
-        Flows.reveal(pane.view, at);
+        pane.view.reveal(at);
     }
 
     /** The menu of the message under the cursor, at its bubble (Enter, or the Menu key). */

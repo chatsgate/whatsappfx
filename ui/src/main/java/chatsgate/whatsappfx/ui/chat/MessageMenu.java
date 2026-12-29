@@ -1,5 +1,6 @@
 package chatsgate.whatsappfx.ui.chat;
 
+import chatsgate.whatsappfx.ui.theme.Scale;
 import chatsgate.whatsappfx.ui.open.OpenMenu;
 import java.nio.file.Path;
 import javafx.scene.control.ContextMenu;
@@ -96,7 +97,7 @@ final class MessageMenu {
         var row = new HBox(4);
         for (var r : REACTIONS) {
             var face = new TextFlow();
-            face.getChildren().setAll(Emoji.texts(r, "-fx-font-size: 20px;"));
+            face.getChildren().setAll(Emoji.texts(r, Scale.HEAD));
             face.getStyleClass().add("quick-react");
             face.setOnMouseClicked(e -> { menu.hide(); w.react(m, r.equals(m.reaction()) ? "" : r); });
             row.getChildren().add(face);

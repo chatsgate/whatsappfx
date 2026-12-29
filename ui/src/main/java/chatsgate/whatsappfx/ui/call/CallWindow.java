@@ -1,5 +1,7 @@
 package chatsgate.whatsappfx.ui.call;
 
+import chatsgate.whatsappfx.ui.Tips;
+import chatsgate.whatsappfx.ui.Keys;
 import chatsgate.whatsappfx.daemon.transcribe.KeyFiles;
 import chatsgate.whatsappfx.ui.KeyHelp;
 import chatsgate.whatsappfx.core.Log;
@@ -33,6 +35,7 @@ public final class CallWindow {
     static String key(CallSession s) { return s.callId() + "|" + s.chat(); }
 
     final CallSession session;
+    private final java.util.function.Consumer<CallSession> changed = x -> Platform.runLater(this::refresh);
     final CallSetup setup;
     final Stage stage = new Stage();
     final TranscriptModel model;
@@ -70,7 +73,7 @@ public final class CallWindow {
         var w = OPEN.get(key(s));
         if (w == null) {
             w = new CallWindow(CallSetup.of(hub, who, s, hub.config.transcriptCorrections()), s);
-            Look.dress(hub, w.stage, w.layout.root, w::title, true);
+            Look.dress(hub, w.stage, w.stage.getScene().getRoot(), w::title, true);
         }
         w.present();
         Log.info("call " + s.callId() + " (" + hub.account + "): call window shown, " + s.phase().name().toLowerCase(Locale.ROOT));
@@ -85,7 +88,7 @@ public final class CallWindow {
         var w = OPEN.get(key(s));
         if (w == null) {
             w = new CallWindow(setup, s);
-            w.layout.root.setStyle(chatsgate.whatsappfx.ui.theme.Theme.css(setup.colour));
+            w.stage.getScene().getRoot().setStyle(chatsgate.whatsappfx.ui.theme.Theme.css(setup.colour));
             w.stage.setTitle(w.title());
         }
         w.present();
@@ -121,9 +124,10 @@ public final class CallWindow {
         if (s.video()) model.note(0, "Video comes later: this window shows the sound and the transcript only", true);
         var on = feed != null && feed.on();
         transcriptLayout = on;
-        var scene = new Scene(layout.root, on ? CallActions.SIZE[0] : CLASSIC_W, on ? CallActions.SIZE[1] : CLASSIC_H);
-        scene.getStylesheets().add(CallWindow.class.getResource("call.css").toExternalForm());
+        var scene = new Scene(Look.bar(stage, layout.root, false), on ? CallActions.SIZE[0] : CLASSIC_W, (on ? CallActions.SIZE[1] : CLASSIC_H) + 12);
+        scene.getStylesheets().setAll(chatsgate.whatsappfx.ui.theme.Scale.sheets("call/call.css"));
         scene.addEventFilter(KeyEvent.KEY_PRESSED, e -> CallWindowKeys.key(this, e));
+        Keys.watch(stage, () -> { Keys.sweep(scene.getRoot()); refresh(); });
         scene.widthProperty().addListener((o, was, now) -> arrange());
         stage.setScene(scene);
         stage.setMinWidth(320);
@@ -142,11 +146,12 @@ public final class CallWindow {
             header.transcribing.pulse.stop();
             layout.transcribing.pulse.stop();
             s.removeTap(levels);
+            s.offChange(changed);
             OPEN.remove(key(s), this);
         });
         tick.setCycleCount(Animation.INDEFINITE);
         meters.setCycleCount(Animation.INDEFINITE);
-        s.onChange(x -> Platform.runLater(this::refresh));
+        s.onChange(changed);
         arrange();
         refresh();
     }
@@ -223,8 +228,8 @@ public final class CallWindow {
         for (var p : new Pill[]{header.transcribing, layout.transcribing})
             p.set(indicator.text(setup.who, narrow), indicator.style, indicator.dot, indicator.dot && phase.live());
         var audio = setup.audio.recording() && phase == CallPhase.ACTIVE;
-        header.audio(audio, narrow);
-        layout.audio.set(audio ? "Audio recorded" : "", "pill-aud", true, false);
+        CallHeader.audio(header.transcribing, header.audio, audio, narrow);
+        CallHeader.audio(layout.transcribing, layout.audio, audio, false);
         banner.show(on && phase == CallPhase.ACTIVE, on ? feed.engine() : LiveEngine.CLOUD, on ? feed.trouble() : null, on && feed.enhancing(), setup.audio.recording());
         emptyState(phase, on);
         arrange();

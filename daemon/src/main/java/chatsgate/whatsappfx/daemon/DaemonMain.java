@@ -36,6 +36,7 @@ public final class DaemonMain {
 
     public static Accounts start() throws Exception {
         Files.createDirectories(Paths2.home());
+        Log.started();
         var accounts = new Accounts(Config.load());
         var token = Tokens.random();
         var app = Javalin.create(cfg -> cfg.showJavalinBanner = false);
@@ -51,6 +52,7 @@ public final class DaemonMain {
         writeHandshake(app.port(), token);
         Log.info("daemon listening on 127.0.0.1:" + app.port());
         accounts.start();
+        BugReports.start(accounts.config);
         return accounts;
     }
 

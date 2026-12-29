@@ -34,7 +34,7 @@ public final class OpenShots {
     public static Image viewerShot() throws Exception { return fx(() -> PhotoViewer.open.stage.getScene().snapshot(null)); }
 
     public static List<String> menu(Hub h, String id) throws Exception {
-        return fx(() -> MessageMenu.of(ChatWindow.current(h), msg(h, id)).getItems().stream().map(OpenShots::text).toList());
+        return fx(() -> MessageMenu.of(ChatWindow.current(h), msg(h, id)).getItems().stream().filter(i -> !(i instanceof javafx.scene.control.CustomMenuItem)).map(OpenShots::text).toList());
     }
 
     /** Each row: its id, with "x6" for an album of six. */
