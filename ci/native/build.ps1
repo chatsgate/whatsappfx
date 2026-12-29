@@ -1,0 +1,20 @@
+# Builds a native image of the published app's jar, for measuring only: the exe is never shipped.
+param([string]$Release = 'v0.4.0', [string]$Optimization = 'b')
+$ErrorActionPreference = 'Stop'; $PSNativeCommandUseErrorActionPreference = $true
+$w = "$env:RUNNER_TEMP/n"; New-Item -ItemType Directory -Force $w, "$w/out", "$w/classes" | Out-Null
+gh release download $Release --pattern 'whatsappfx-*.jar' --dir $w
+$jar = Get-ChildItem $w -Filter 'whatsappfx-*.jar' | Where-Object Name -NotMatch 'mac' | Select-Object -First 1
+Move-Item $jar.FullName "$w/app.jar"
+# JavaFX comes in the version StaticFX was built for; GraalJS and Truffle clash with the builder's own and the app never calls them; gRPC's shaded Netty is not loaded either
+7z d "$w/app.jar" 'javafx' 'com/sun/javafx' 'com/sun/glass' 'com/sun/prism' 'com/sun/scenario' 'com/sun/marlin' 'com/sun/pisces' 'com/sun/openpisces' 'org/graalvm' 'com/oracle/truffle' 'com/oracle/js' 'io/grpc/netty' 'META-INF/native-image' 'module-info.class' 'glass.dll' 'prism_*.dll' 'javafx_*.dll' 'decora_sse.dll' | Select-Object -Last 3
+$central = 'https://repo1.maven.org/maven2'
+foreach ($m in 'base', 'graphics', 'controls') { curl.exe -fsSL --retry 5 -o "$w/fx-$m.jar" "$central/org/openjfx/javafx-$m/27/javafx-$m-27-win.jar" }
+curl.exe -fsSL --retry 5 -o "$w/fx-static.jar" "$central/us/hebi/graalvm/jfx-static-libs/27-2/jfx-static-libs-27-2.jar"
+curl.exe -fsSL --retry 5 -o "$w/fx-feature.jar" "$central/us/hebi/graalvm/jfx-static-feature/1.1.1/jfx-static-feature-1.1.1.jar"
+$fx = (Get-ChildItem $w -Filter 'fx-*.jar').FullName -join ';'
+javac -proc:none -nowarn -d "$w/classes" -cp "$w/app.jar;$fx" ci/native/StartAtStandIn.java connector-cobalt/src/test/java/chatsgate/whatsappfx/cobalt/MainAtStandIn.java
+native-image "-O$Optimization" --exact-reachability-metadata -R:MissingRegistrationReportingMode=Warn -H:+UnlockExperimentalVMOptions -H:+ReportExceptionStackTraces -march=compatibility `
+    --enable-native-access=ALL-UNNAMED --enable-url-protocols=http,https -H:+AddAllCharsets -R:MaxHeapSize=384m `
+    "-H:ConfigurationFileDirectories=ci/native/metadata/arcadedb,ci/native/metadata/app" `
+    -cp "$w/classes;$fx;$w/app.jar" -o "$w/out/wfxnative" chatsgate.whatsappfx.core.StartAtStandIn
+Get-ChildItem "$w/out"

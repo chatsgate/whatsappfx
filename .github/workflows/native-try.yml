@@ -1,0 +1,32 @@
+# Purpose: a native image of the published jar, to measure its memory and size against the JVM (the developer's PC cannot carry the builder). Never shipped. Deleted with its branch.
+# Trigger: push to a branch named native-** (pushed on purpose).
+# Expected minutes: 15 to 25 (estimated, not yet run).
+name: native-try
+on:
+  push:
+    branches: ['native-**']
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    permissions: { contents: read }
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/cache@v4
+        with: { path: graal, key: graalvm-25.4.4.1.1-windows }
+      - name: Oracle GraalVM 25.4
+        shell: pwsh
+        run: |
+          if (-not (Test-Path graal)) {
+            curl.exe -fsSL --retry 10 --retry-all-errors -o graal.zip https://gds.oracle.com/download/graal/25i4/latest/graalvm-jdk-25i4-25_windows-x64_bin.zip
+            New-Item -ItemType Directory graal | Out-Null; tar -xf graal.zip -C graal; Remove-Item graal.zip
+          }
+          $h = (Get-ChildItem graal -Directory | Select-Object -First 1).FullName
+          "GRAALVM_HOME=$h" >> $env:GITHUB_ENV; "JAVA_HOME=$h" >> $env:GITHUB_ENV; "$h\bin" >> $env:GITHUB_PATH
+      - uses: ilammy/msvc-dev-cmd@v1
+      - name: Build
+        shell: pwsh
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: ./ci/native/build.ps1
+      - uses: actions/upload-artifact@v5
+        with: { name: wfxnative, path: '${{ runner.temp }}/n/out/', if-no-files-found: error, retention-days: 3 }
