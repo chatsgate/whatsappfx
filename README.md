@@ -15,6 +15,10 @@ Many numbers, each in its own colour and its own window. A fraction of the memor
 
 > **Please read before you link a number.** WhatsappFx is an independent open-source project. It is **not affiliated with, endorsed by or connected to WhatsApp or Meta**; "WhatsApp" is their trademark. It is an *unofficial* client: it joins your account as a linked device through [Cobalt], a reverse-engineered implementation of the WhatsApp protocol, not through any API WhatsApp offers. **Using an unofficial client is against WhatsApp's terms and your number can be restricted or banned for it.** Use it with a number you can afford to lose, link only accounts that are yours, keep your activity human (never bulk, never unsolicited, never fast loops of messages), and treat every automation you connect as a way to get banned if it misbehaves. Read *Staying on the right side of WhatsApp* below.
 
+## New in 0.4.1
+
+- **Logs that show trouble over time.** Every start writes its version to `wa.log`, the log no longer grows without end (5 MB, three older ones kept), errors nothing caught are written down, and `whatsappcli problems` lists what keeps going wrong, with ids, numbers and quoted names taken out. Nothing is sent anywhere.
+
 ## New in 0.4.0
 
 - **The app is one program now, all in Java.** What speaks WhatsApp used to be a program of its own beside the app, written in Go. Now it is part of the app and built on [Cobalt], in our own copy with many repairs. For each number one process less runs.
