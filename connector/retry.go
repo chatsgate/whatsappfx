@@ -7,6 +7,7 @@ import (
 	"sync"
 
 	"go.mau.fi/whatsmeow"
+	"go.mau.fi/whatsmeow/proto/waMmsRetry"
 	"go.mau.fi/whatsmeow/types/events"
 )
 
@@ -35,6 +36,11 @@ func takeRetry(id string) (pendingRetry, bool) {
 	return p, found
 }
 
+// SUCCESS is 1; 0 is GENERAL_ERROR.
+func retryRefused(n *waMmsRetry.MediaRetryNotification) bool {
+	return n.GetResult() != waMmsRetry.MediaRetryNotification_SUCCESS || n.GetDirectPath() == ""
+}
+
 // The phone answers a retry receipt with a fresh directPath rather than the file, so completing the
 // download is our job and it happens here rather than back in the daemon.
 func (s *session) onMediaRetry(e *events.MediaRetry) {
@@ -48,7 +54,7 @@ func (s *session) onMediaRetry(e *events.MediaRetry) {
 		emit("mediaretry", map[string]any{"id": e.MessageID, "status": "failed", "error": err.Error()})
 		return
 	}
-	if notif.GetResult() != 0 || notif.GetDirectPath() == "" {
+	if retryRefused(notif) {
 		emit("mediaretry", map[string]any{"id": e.MessageID, "status": "refused", "result": notif.GetResult().String()})
 		return
 	}

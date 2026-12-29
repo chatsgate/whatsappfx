@@ -55,7 +55,7 @@ func (s *session) handle(r request) {
 	case "status":
 		ok(r.ID, s.status())
 	case "connect":
-		if err = s.connect(); err == nil {
+		if err = s.userConnect(); err == nil {
 			ok(r.ID, s.status())
 		}
 	case "disconnect":
@@ -139,6 +139,12 @@ func (s *session) handle(r request) {
 // twenty seconds later succeeded, on a link where PowerShell resolved the name throughout. It cost
 // two failed re-pairs at the one moment re-pairing mattered.
 var dialBackoff = []time.Duration{3 * time.Second, 5 * time.Second, 7 * time.Second, 9 * time.Second}
+
+// userConnect is the "connect" command: it takes back an earlier "disconnect", so that a dropped link is dialled again.
+func (s *session) userConnect() error {
+	s.stayOffline.Store(false)
+	return s.connect()
+}
 
 // Connecting unpaired is legitimate — that is how pairing itself begins — so the only state refused
 // here is a device WhatsApp has removed, which whatsmeow answers with a phrase nobody can act on.
