@@ -216,16 +216,63 @@ class RowListLeakTest {
         });
     }
 
+    static void notch(RowList<?> on, double lines) {
+        Event.fireEvent(on, new ScrollEvent(ScrollEvent.SCROLL, 50, 5, 50, 5, false, false, false, false, false, false, 0, lines * 13, 0, lines * 13,
+                ScrollEvent.HorizontalTextScrollUnits.NONE, 0, ScrollEvent.VerticalTextScrollUnits.LINES, lines, 0, null));
+    }
+
+    double place() { return list.heights.before(list.firstVisible()) - list.firstOffset(); }
+
+    /** The places the list stands at, frame by frame, until the glide is over. */
+    List<Double> glided() throws Exception {
+        var seen = new ArrayList<Double>();
+        for (var i = 0; i < 400; i++) {
+            if (fx(() -> { list.layout(); seen.add(place()); return list.glide.left == 0; })) return seen;
+            Thread.sleep(8);
+        }
+        throw new AssertionError("still gliding: " + seen);
+    }
+
     @Test
-    void theWheel() throws Exception {
-        fx(() -> {
-            list.layout();
-            Event.fireEvent(list, new ScrollEvent(ScrollEvent.SCROLL, 50, 5, 50, 5, false, false, false, false, false, false, 0, -40, 0, -40,
-                    ScrollEvent.HorizontalTextScrollUnits.NONE, 0, ScrollEvent.VerticalTextScrollUnits.LINES, -3, 0, null));
-            list.layout();
-            var moved = list.heights.before(list.firstVisible()) - list.firstOffset();
-            assertTrue(moved > 90 && moved <= 3 * 500 / 8.0 + 1, "three lines: " + moved);
-            return null;
+    void theWheelGlides() throws Exception {
+        fx(() -> { list.layout(); notch(list, -3); return null; });
+        var seen = glided();
+        var moved = seen.getLast();
+        assertTrue(moved > 90 && moved <= 3 * 500 / 8.0 + 1, "three lines: " + moved);
+        assertTrue(seen.stream().distinct().count() >= 4, "in steps: " + seen);
+        assertEquals(seen.stream().sorted().toList(), seen, "never back");
+        fx(() -> { notch(list, 3); notch(list, 3); return null; });
+        assertEquals(0, glided().getLast(), 0.01, "the top is the end of it");
+        // the other way at once, and a chosen place ends it
+        fx(() -> { notch(list, -3); notch(list, 3); assertTrue(list.glide.left < 0); list.scrollTo(500); assertEquals(0, list.glide.left); return null; });
+        assertEquals(500, fx(() -> { list.layout(); return list.firstVisible(); }));
+    }
+
+    /** Gliding to the last row, the list is held there again; gliding away from it, it is not. */
+    @Test
+    void aGlideToTheEndIsHeldThere() throws Exception {
+        var end = fx(() -> {
+            var e = new EndHold(list);
+            // it follows the list into its window, so the list has to come in after it
+            stage.getScene().setRoot(new StackPane());
+            ((StackPane) stage.getScene().getRoot()).getChildren().add(list);
+            list.glide.moved = e::look;
+            e.hold();
+            return e;
         });
+        glided();
+        Thread.sleep(100);
+        assertTrue(fx(() -> end.held() && list.atEnd()));
+        fx(() -> { notch(list, 6); return null; });
+        glided();
+        Thread.sleep(100);
+        assertFalse(fx(() -> end.held() || list.atEnd()));
+        fx(() -> { notch(list, -20); return null; });
+        glided();
+        Thread.sleep(100);
+        assertTrue(fx(() -> end.held()), "held again");
+        fx(() -> { items.add(77); return null; });
+        Thread.sleep(100);
+        assertTrue(fx(() -> list.atEnd() && list.lastVisible() == items.size() - 1));
     }
 }

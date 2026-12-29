@@ -141,6 +141,7 @@ final class MessagePane {
 
         VBox.setVgrow(view, Priority.ALWAYS);
         view.addEventFilter(javafx.scene.input.ScrollEvent.SCROLL, e -> { if (e.getDeltaY() > 0) nearTop(); });
+        view.glide.moved = () -> { end.look(); if (view.glide.left < 0) nearTop(); };
         context.getStyleClass().add("context-bar");
         context.setMaxWidth(Double.MAX_VALUE);
         context.setPadding(new Insets(6, 16, 6, 16));
@@ -300,8 +301,9 @@ final class MessagePane {
                 // only what is new goes in, so the rows shown keep their height and are not filled again
                 Sync.to(items, Times.layout(all), Msg::equals);
                 end.look();
-                view.scrollTo(Math.max(0, Albums.rowOf(items, kept)));
-                view.pixels(-above);
+                var at = Math.max(0, Albums.rowOf(items, kept));
+                if (stay) view.hang(at, above);
+                else view.scrollTo(at);
                 say.accept(page.size() + " older messages");
             });
         });

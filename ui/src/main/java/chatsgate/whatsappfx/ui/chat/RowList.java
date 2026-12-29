@@ -28,12 +28,15 @@ final class RowList<T> extends Region {
 
     /** As in JavaFX's list: a wheel line is a row, but at most this part of the height. */
     static final int LINES = 8;
+    /** Wheel steps of fewer pixels go at once. */
+    static final int SMALL = 8;
 
     final ObservableList<T> items;
     final Function<RowList<T>, Row<T>> factory;
     final Heights heights;
     final ScrollBar bar = new ScrollBar();
     private final Rows<T> rows = new Rows<>(this);
+    final Glide glide = new Glide(this);
     private final Rectangle clip = new Rectangle();
     private int top;
     /** Where the row {@link #top} starts: 0 or less once laid out. */
@@ -93,14 +96,21 @@ final class RowList<T> extends Region {
         return cut() < 2 || rows.live.getLast().high > getHeight() && rows.live.getLast().getLayoutY() < 2;
     }
 
+    /** Nothing more to see in this direction. */
+    boolean standsAt(boolean end) {
+        if (rows.live.isEmpty()) return true;
+        return end ? lastVisible() >= items.size() - 1 && cut() < 0.5 : firstVisible() == 0 && firstOffset() >= 0;
+    }
+
     /** Row {@code i} to the upper edge, or as near as the end allows. */
-    void scrollTo(int i) { hang(Math.clamp(i, 0, Math.max(0, items.size() - 1)), 0); }
+    void scrollTo(int i) { glide.end(); hang(Math.clamp(i, 0, Math.max(0, items.size() - 1)), 0); }
 
     void pixels(double down) { hang(top, offset - down); }
 
-    void page(int direction) { pixels(direction * getHeight() * 0.85); }
+    void page(int direction) { glide.end(); pixels(direction * getHeight() * 0.85); }
 
-    private void hang(int row, double y) {
+    /** Row {@code row} so that it starts at {@code y}; a glide goes on from there. */
+    void hang(int row, double y) {
         stick = false;
         top = row;
         offset = y;
@@ -110,6 +120,7 @@ final class RowList<T> extends Region {
     /** Scrolls only as far as needed to show row {@code i} whole, unlike {@link #scrollTo}, which puts it at the top. */
     void reveal(int i) {
         if (i < 0 || i >= items.size()) return;
+        glide.end();
         layout();
         if (rows.live.isEmpty() || i < firstVisible()) { scrollTo(i); return; }
         var r = rows.showing(i);
@@ -127,12 +138,15 @@ final class RowList<T> extends Region {
             case NONE -> e.getDeltaY();
         };
         if (by == 0) return;
-        pixels(-by);
+        // a touch pad sends small steps, or pixels with a glide of their own
+        if (e.getTextDeltaYUnits() == ScrollEvent.VerticalTextScrollUnits.NONE || Math.abs(by) < SMALL) { glide.end(); pixels(-by); }
+        else glide.push(-by);
         e.consume();
     }
 
     /** The bar was moved. */
     private void toShare(double share) {
+        glide.end();
         // the heights are partly a guess: the end is the last row, wherever the guess puts it
         if (share >= 1) { scrollTo(items.size() - 1); return; }
         var y = share * Math.max(0, heights.total() - getHeight());
@@ -153,6 +167,7 @@ final class RowList<T> extends Region {
     }
 
     private void press(MouseEvent e) {
+        glide.end();
         if (e.getButton() != MouseButton.PRIMARY && e.getButton() != MouseButton.SECONDARY) return;
         for (var n = e.getTarget() instanceof Node t ? t : null; n != null && n != this; n = n.getParent())
             if (n instanceof Row<?> r && r.getParent() == this) { select(r.index); return; }
