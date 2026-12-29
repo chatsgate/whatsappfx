@@ -81,7 +81,9 @@ if ($LASTEXITCODE -ne 0) { throw 'tar failed' }
 Write-Host "building $tag from $(Sha HEAD)"
 
 # 0. Cobalt, from the commit this source names. Git's own bash: the one of Windows (WSL) has another home folder.
-$bash = Join-Path (Split-Path (Split-Path (Get-Command git).Source)) 'bin\bash.exe'
+# git says where it is installed; where git.exe was found depends on who started this script
+$bash = Join-Path (git --exec-path) '..\..\..\bin\bash.exe'
+if (-not (Test-Path $bash)) { throw "no Git bash at $bash" }
 $ErrorActionPreference = 'Continue'
 & $bash -l (Join-Path $src 'ci/build-cobalt.sh').Replace('\', '/')
 $cobaltExit = $LASTEXITCODE
