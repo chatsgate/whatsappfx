@@ -65,7 +65,7 @@ public final class WheelFrames {
     static double place() { return view.heights.before(view.firstVisible()) - view.firstOffset(); }
 
     static void notch(boolean glide) {
-        var px = 3 * Math.min(view.heights.average(), view.getHeight() / RowList.LINES);
+        var px = 3 * RowList.LINE;
         var units = glide ? ScrollEvent.VerticalTextScrollUnits.LINES : ScrollEvent.VerticalTextScrollUnits.NONE;
         Event.fireEvent(view, new ScrollEvent(ScrollEvent.SCROLL, 50, 5, 50, 5, false, false, false, false, false, false, 0, px, 0, px,
                 ScrollEvent.HorizontalTextScrollUnits.NONE, 0, units, glide ? 3 : 0, 0, null));
