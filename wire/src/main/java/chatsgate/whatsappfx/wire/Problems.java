@@ -79,11 +79,13 @@ public final class Problems {
      * which may name a person) begins; then the kinds of exception and the place in the code.
      */
     public static String sendable(String line) {
+        var place = PLACE.matcher(line);
+        var at = place.find() ? place.group() : "";
+        line = line.substring(0, line.length() - at.length());
         var colon = line.indexOf(':');
         var out = mask(colon < 0 ? line : line.substring(0, colon)).strip();
         var kinds = KIND.matcher(line).results().map(MatchResult::group).distinct().filter(k -> !out.contains(k)).limit(4).toList();
-        var place = PLACE.matcher(line);
-        return out + (kinds.isEmpty() ? "" : " [" + String.join(" ", kinds) + "]") + (place.find() ? place.group() : "");
+        return out + (kinds.isEmpty() ? "" : " [" + String.join(" ", kinds) + "]") + at;
     }
 
     /** The window thread of the newest freeze file, its code lines only; counted by how many such files are kept. */
@@ -105,6 +107,8 @@ public final class Problems {
     public static String mask(String s) {
         // what follows these is a list of names: of this PC's numbers, of its sound devices
         s = s.replaceAll("(has \\d+ numbers|there are):.*", "$1: <..>");
+        // file names are made from chats and contacts: nothing that looks like one goes through
+        s = s.replaceAll("\\S+\\.(?:ndjson|jsonl?|jpe?g|png|webp|gif|mp4|ogg|opus|m4a|mp3|wav|pdf|md|txt|zip|db|docx?|xlsx?|toml)\\b", "<file>");
         s = s.replaceAll("\\[[^\\[\\]]*\\]", "[..]").replaceAll("(?<=\\bnumber )(?!did\\b)\\S+", "<n>").replaceAll("\\S+@\\S+", "<id>")
                 .replaceAll("(?i)\\b[a-z]:\\\\[^:;]*|(?<![\\w.])/(?:Users|home)/[^:;]*", "<path>")
                 .replaceAll("(?<![A-Za-z])'[^']*'(?![A-Za-z])|\"[^\"]*\"", "<q>");

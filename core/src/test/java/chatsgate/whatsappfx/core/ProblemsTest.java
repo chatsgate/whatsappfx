@@ -11,6 +11,12 @@ import static org.junit.jupiter.api.Assertions.*;
 class ProblemsTest {
 
     @Test
+    void fileNamesDoNotGoIntoAReport() {
+        assertEquals("journal line not readable in <file> at N", Problems.sendable("journal line not readable in status-1f3.ndjson at 7"));
+        assertEquals("not filed <file> at Verbs.apply:12", Problems.sendable("not filed Ann-bill.pdf at Verbs.apply:12"));
+    }
+
+    @Test
     void theNewestFreezeGivesItsCodeLinesOnly(@TempDir Path run) throws IOException {
         assertNull(Problems.lastFreeze(run));
         Files.writeString(run.resolve("freeze-20260201-101010.txt"), "\"wa-x\" RUNNABLE\n    at x.Y.z(Y.java:1)\n\"JavaFX Application Thread\" RUNNABLE\n    at app//javafx.scene.Node.a(Node.java:1)\n    at app//chatsgate.whatsappfx.ui.B.c(B.java:2)\n\"other\" WAITING\n");
