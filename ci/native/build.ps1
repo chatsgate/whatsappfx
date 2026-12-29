@@ -1,5 +1,5 @@
 # Builds a native image of the published app's jar, for measuring only: the exe is never shipped.
-param([string]$Release = 'v0.4.0', [string]$Optimization = 'b')
+param([string]$Release = 'v0.4.2', [string]$Optimization = 'b')
 $ErrorActionPreference = 'Stop'; $PSNativeCommandUseErrorActionPreference = $true
 $w = "$env:RUNNER_TEMP/n"; New-Item -ItemType Directory -Force $w, "$w/out", "$w/classes" | Out-Null
 gh release download $Release --pattern 'whatsappfx-*.jar' --dir $w
@@ -12,9 +12,9 @@ foreach ($m in 'base', 'graphics', 'controls') { curl.exe -fsSL --retry 5 -o "$w
 curl.exe -fsSL --retry 5 -o "$w/fx-static.jar" "$central/us/hebi/graalvm/jfx-static-libs/27-2/jfx-static-libs-27-2.jar"
 curl.exe -fsSL --retry 5 -o "$w/fx-feature.jar" "$central/us/hebi/graalvm/jfx-static-feature/1.1.1/jfx-static-feature-1.1.1.jar"
 $fx = (Get-ChildItem $w -Filter 'fx-*.jar').FullName -join ';'
-javac -proc:none -nowarn -d "$w/classes" -cp "$w/app.jar;$fx" ci/native/StartAtStandIn.java ci/native/RuntimeIcons.java connector-cobalt/src/test/java/chatsgate/whatsappfx/cobalt/MainAtStandIn.java
+javac -proc:none -nowarn -d "$w/classes" -cp "$w/app.jar;$fx" ci/native/StartAtStandIn.java ci/native/RuntimeIcons.java ci/native/StartNative.java connector-cobalt/src/test/java/chatsgate/whatsappfx/cobalt/MainAtStandIn.java
 native-image "-O$Optimization" --exact-reachability-metadata -R:MissingRegistrationReportingMode=Warn -H:+UnlockExperimentalVMOptions -H:+ReportExceptionStackTraces -march=compatibility `
     --enable-native-access=ALL-UNNAMED --enable-url-protocols=http,https -H:+AddAllCharsets -R:MaxHeapSize=384m `
     "-H:ConfigurationFileDirectories=ci/native/metadata/arcadedb,ci/native/metadata/app" `
-    -cp "$w/classes;$fx;$w/app.jar" -o "$w/out/wfxnative" chatsgate.whatsappfx.core.StartAtStandIn
+    -cp "$w/classes;$fx;$w/app.jar" -o "$w/out/wfxnative" chatsgate.whatsappfx.core.StartNative
 Get-ChildItem "$w/out"
