@@ -42,6 +42,12 @@ if ($Publish) {
     if ($dirty) { throw "the working tree is not clean - commit first, so the release matches a public commit:`n$($dirty -join "`n")" }
     git fetch -q origin
     if ((Sha HEAD) -ne (Sha '@{u}')) { throw 'HEAD is not pushed - push first' }
+    # A copy of a release the update files do not list cannot tell what is newer: a beta left out was taken down to an older stable.
+    $listed = (Get-Content (Join-Path $site 'whatsappfx.json') -Raw | ConvertFrom-Json).releases.version
+    $recent = & $gh release list -R $repo -L 5 --json tagName | ConvertFrom-Json
+    if ($LASTEXITCODE -ne 0) { throw 'the published releases could not be read' }
+    $missing = @($recent.tagName | ForEach-Object { $_ -replace '^v', '' } | Where-Object { $_ -ne $Version -and $_ -notin $listed })
+    if ($missing) { throw "published but not in update/whatsappfx.json: $($missing -join ', ') - add them, commit and push" }
 }
 
 $work = Join-Path ([IO.Path]::GetTempPath()) "whatsappfx-release-$Version-$PID"

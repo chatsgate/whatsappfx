@@ -32,6 +32,19 @@
       }
     }
   }, {
+    "version" : "0.4.0-beta.1",
+    "released" : "2026-12-25T15:00:27Z",
+    "exe" : {
+      "windows-x86_64" : {
+        "sha256" : "9f4a05ac97074da070ccee24c35997c9ed5135fa73876403e4bd50a1021ad743",
+        "urls" : [ "https://github.com/chatsgate/whatsappfx/releases/download/v0.4.0-beta.1/whatsappcli.exe" ]
+      },
+      "macos-arm64" : {
+        "sha256" : "b32db71c8bc589e489e618267f051bc02c7c557917b5461084ca8ed7de0166f1",
+        "urls" : [ "https://github.com/chatsgate/whatsappfx/releases/download/v0.4.0-beta.1/whatsappcli-macos-arm64" ]
+      }
+    }
+  }, {
     "version" : "0.3.16",
     "released" : "2026-12-25T10:13:11Z",
     "exe" : {
