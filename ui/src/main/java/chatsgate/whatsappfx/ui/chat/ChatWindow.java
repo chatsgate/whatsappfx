@@ -20,6 +20,7 @@ import chatsgate.whatsappfx.core.Log;
 import chatsgate.whatsappfx.daemon.Hub;
 import chatsgate.whatsappfx.daemon.call.CallEngines;
 import chatsgate.whatsappfx.daemon.call.CallOps;
+import chatsgate.whatsappfx.daemon.memory.FreeMemory;
 import chatsgate.whatsappfx.ui.Look;
 import chatsgate.whatsappfx.ui.call.CallWindow;
 import chatsgate.whatsappfx.ui.theme.Theme;
@@ -53,6 +54,7 @@ public final class ChatWindow {
     final ChatFrame frame;
     javafx.scene.Node numbersChip;
     final Stage stage = new Stage();
+    volatile boolean minimised;
     String pendingJid;
     /** A reply or an edit under way from the message menu. */
     Msg replyTo, editing;
@@ -194,6 +196,7 @@ public final class ChatWindow {
         stage.setMinHeight(480);
         Look.dress(hub, stage, frame.root, this::title, true, this::redressed);
         stage.setOnHidden(e -> release());
+        stage.iconifiedProperty().addListener((o, was, now) -> { minimised = now; if (now) mayFree(); });
         hub.onProblem = () -> Platform.runLater(this::showProblem);
         showProblem();
         stage.focusedProperty().addListener((o, was, now) -> {
@@ -697,6 +700,11 @@ public final class ChatWindow {
         frame.trouble.setText(hub.problem() == null ? "" : hub.problem());
     }
 
+    /** Any thread: no chats window is in sight, so what working in them left behind can go. */
+    static void mayFree() {
+        FreeMemory.afterWindows(() -> OPEN.values().stream().allMatch(w -> w.minimised));
+    }
+
     void release() { // closed: drop everything so the memory can be trimmed
         hub.onProblem = null;
         voice.release();
@@ -708,6 +716,7 @@ public final class ChatWindow {
         stage.setScene(null);
         OPEN.remove(hub, this);
         if (OPEN.isEmpty()) chatsgate.whatsappfx.ui.emoji.EmojiImages.release();
+        mayFree();
         chatsgate.whatsappfx.ui.App.trimWhenHidden();
         Log.info("chat window closed and released");
     }

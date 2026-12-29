@@ -4,9 +4,11 @@ import chatsgate.whatsappfx.core.Log;
 import chatsgate.whatsappfx.daemon.call.LiveCalls;
 
 import java.util.List;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.BooleanSupplier;
 
 /**
@@ -18,7 +20,8 @@ public final class FreeMemory {
 
     /** With no window shown and this much in RAM, the app gives memory back. */
     static final long TOO_MUCH_MB = 120;
-    static final int CHECK_MINUTES = 5;
+    static final int CHECK_MINUTES = 5, AFTER_WINDOWS_SECONDS = 3;
+    private static final AtomicBoolean WAITING = new AtomicBoolean();
 
     /** Each drops something that can be made again; run before the collection. */
     public static final List<Runnable> CACHES = new CopyOnWriteArrayList<>();
@@ -37,6 +40,18 @@ public final class FreeMemory {
         var freed = new Freed(before, collected, Reading.now(), did);
         Log.info("memory freed (" + why + "): " + freed.map().entrySet().stream().filter(e -> !e.getKey().equals("summary")).toList());
         return freed;
+    }
+
+    /**
+     * The chats windows were just closed or minimised: one collection a few seconds later, if they still are. G1 hands heap back only at a
+     * collection, and an app nobody works in makes so little garbage that none comes: it kept 150 MB where 80 to 100 do (PRP 002S).
+     */
+    public static void afterWindows(BooleanSupplier stillGone) {
+        if (WAITING.getAndSet(true)) return;
+        CompletableFuture.delayedExecutor(AFTER_WINDOWS_SECONDS, TimeUnit.SECONDS).execute(() -> {
+            WAITING.set(false);
+            if (stillGone.getAsBoolean() && !LiveCalls.any()) System.gc();
+        });
     }
 
     private static void settle() {

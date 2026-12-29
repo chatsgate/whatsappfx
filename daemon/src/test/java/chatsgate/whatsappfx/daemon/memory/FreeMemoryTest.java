@@ -20,4 +20,13 @@ class FreeMemoryTest {
             FreeMemory.CACHES.remove(cache);
         }
     }
+
+    /** One collection for several windows that go together, and none when a window is back in time. */
+    @Test
+    void collectsOnceAfterTheWindowsWent() throws Exception {
+        var asked = new java.util.concurrent.atomic.AtomicInteger();
+        for (var i = 0; i < 3; i++) FreeMemory.afterWindows(() -> { asked.incrementAndGet(); return false; });
+        Thread.sleep(FreeMemory.AFTER_WINDOWS_SECONDS * 1000L + 1000);
+        assertEquals(1, asked.get());
+    }
 }
