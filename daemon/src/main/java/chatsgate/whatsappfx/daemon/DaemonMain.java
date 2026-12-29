@@ -52,6 +52,7 @@ public final class DaemonMain {
         writeHandshake(app.port(), token);
         Log.info("daemon listening on 127.0.0.1:" + app.port());
         accounts.start();
+        BugReports.start(accounts.config);
         return accounts;
     }
 

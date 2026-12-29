@@ -267,6 +267,9 @@ public final class SettingsWindow {
         rows.add(clickable(row("Command-line access", hub.walletOpen() ? "WALLET OPEN: no window asks until " + java.time.LocalTime.ofInstant(java.time.Instant.ofEpochMilli(hub.walletOpenUntilMillis()), java.time.ZoneId.systemDefault()).withNano(0)
                 : "Each program asks you", hub.walletOpen() ? "Every request passes with no window until then." : "Wallet open skips the window for up to four hours.", null, hub.walletOpen()), () -> CliAccessWindow.show(hub)));
         rows.add(row("Access log", chatsgate.whatsappfx.wire.Paths2.home().resolve("run").resolve("access.log").toString(), null, false));
+        var reports = hub.config.bugReports();
+        rows.add(clickable(row("Anonymous bug reports: " + (reports ? "on" : "off"), reports ? "Once a day, counts of what went wrong: no names, numbers or messages. The last one sent is in run/last-report.json" : "Nothing is sent", null, false),
+                () -> { hub.config.bugReports(!reports); refresh(); }));
         acts.add(new Act(KeyCode.F5, "Approved programs", () -> new AccessListWindow<>(hub.callers.engine, App.NO_PASSPHRASE, App.BRAND).show()));
         acts.add(new Act(KeyCode.F6, "Revoke all", () -> { hub.callers.revokeAll(); say("Every program approval revoked: the next use of whatsappcli asks again."); refresh(); }));
         acts.add(new Act(KeyCode.F2, "Wallet open…", () -> CliAccessWindow.show(hub)));
