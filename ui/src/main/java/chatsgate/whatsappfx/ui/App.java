@@ -44,6 +44,8 @@ public final class App extends Application {
 
     public static void main(String[] args) {
         littlejlib.vertbar.VertBar.prepare();
+        // Windows puts the windows together itself; waiting for the screen as well cost two refreshes a frame: scrolling at 21 frames a second instead of 60 (PRP 002S)
+        if (!chatsgate.whatsappfx.wire.Os.MAC && System.getProperty("prism.vsync") == null) System.setProperty("prism.vsync", "false");
         launch(args);
     }
 
