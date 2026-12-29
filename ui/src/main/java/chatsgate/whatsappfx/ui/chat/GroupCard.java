@@ -13,7 +13,6 @@ import javafx.geometry.Pos;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
-import javafx.scene.control.ListView;
 import javafx.scene.control.TextField;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
@@ -43,7 +42,8 @@ final class GroupCard {
     final Stage stage = new Stage();
     final String jid;
     final Label title = new Label(), sub = new Label(), topic = new Label(), note = new Label("Asking WhatsApp …");
-    final ListView<Member> members = new ListView<>();
+    final javafx.collections.ObservableList<Member> people = javafx.collections.FXCollections.observableArrayList();
+    final RowList<Member> members = new RowList<>(people, true, v -> new MemberRow());
     final TextField number = new TextField();
     final Button add = new Button(Keys.label("Add", "Enter")), remove = new Button(Keys.label("Remove", "Delete"));
     final HBox adminRow = new HBox(8, number, add, remove);
@@ -69,14 +69,10 @@ final class GroupCard {
         topic.setWrapText(true);
         topic.setTextAlignment(javafx.scene.text.TextAlignment.CENTER);
         note.setWrapText(true);
-        members.setPlaceholder(new Label("No members shown yet."));
+        members.getStyleClass().add("member-list");
+        members.placeholder(new Label("No members shown yet."));
         members.setPrefHeight(260);
-        members.setCellFactory(v -> new javafx.scene.control.ListCell<>() {
-            @Override protected void updateItem(Member m, boolean empty) {
-                super.updateItem(m, empty);
-                setText(empty || m == null ? null : m.shown());
-            }
-        });
+        keyed(members);
         number.setPromptText("Phone number with its country code, digits only");
         HBox.setHgrow(number, Priority.ALWAYS);
         add.setFocusTraversable(false);
@@ -156,11 +152,44 @@ final class GroupCard {
         }
         // admins first, then by name, so the people who can change the group are on top
         list.sort(Comparator.comparing((Member m) -> !m.admin()).thenComparing(m -> m.shown().toLowerCase(Locale.ROOT)));
-        members.getItems().setAll(list);
+        people.setAll(list);
+        members.select(-1); // the one chosen before is not taken for whoever stands there now
         sub.setText(list.size() + (list.size() == 1 ? " member" : " members"));
         iAmAdmin = Boolean.TRUE.equals(Json.bool(info, "iAmAdmin"));
         adminRow.setVisible(iAmAdmin);
         note.setText(iAmAdmin ? "" : "Only an admin of the group can add or remove people, and this number is not one.");
+    }
+
+    /** The keys a list of JavaFX brings: without them a member could be chosen with the mouse only. */
+    static <T> void keyed(RowList<T> list) {
+        list.setFocusTraversable(true);
+        list.addEventHandler(javafx.scene.input.MouseEvent.MOUSE_PRESSED, e -> list.requestFocus());
+        list.addEventHandler(javafx.scene.input.KeyEvent.KEY_PRESSED, e -> {
+            var last = list.items.size() - 1;
+            var at = list.selectedIndex();
+            var to = switch (e.getCode()) {
+                case DOWN -> at + 1;
+                case UP -> at - 1;
+                case HOME -> 0;
+                case END -> last;
+                case PAGE_DOWN -> at + 8;
+                case PAGE_UP -> at - 8;
+                default -> Integer.MIN_VALUE;
+            };
+            if (to == Integer.MIN_VALUE || last < 0) return;
+            list.select(Math.clamp(to, 0, last));
+            list.reveal(list.selectedIndex());
+            e.consume();
+        });
+    }
+
+    private static final class MemberRow extends Row<Member> {
+        private final Label text = new Label();
+
+        @Override void show(Member m) {
+            if (m != null) text.setText(m.shown());
+            setGraphic(m == null ? null : text);
+        }
     }
 
     private void addNumber() {
@@ -170,7 +199,7 @@ final class GroupCard {
     }
 
     private void removeChosen() {
-        var m = members.getSelectionModel().getSelectedItem();
+        var m = members.selected();
         if (m == null) { note.setText("Choose a member to remove first."); return; }
         if (m.me()) { note.setText("To leave the group use WhatsApp on the phone."); return; }
         if (!confirmRemove(m)) return;

@@ -280,5 +280,5 @@
 .round-action { -fx-background-color: -wa-chip; -fx-background-radius: $r-full; }
 .round-action:hover { -fx-background-color: -wa-chip, -wa-hover; }
 .info-rows { -fx-padding: 12 0 12 0; -fx-border-color: -wa-line transparent -wa-line transparent; -fx-border-width: 1 0 1 0; }
-.info-rows .list-view { -fx-background-color: transparent; }
+.member-list .placeholder .label { -fx-text-fill: -wa-muted; }
 .ai-what { -fx-text-fill: -wa-link; -fx-font-size: $t-small; -fx-padding: 2 0 2 0; }
