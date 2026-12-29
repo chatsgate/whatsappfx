@@ -23,6 +23,8 @@ A report holds: a random number made once on your PC (so one PC is not counted a
 
 ## New in 0.4.2
 
+- `whatsappcli problems` and the reports mask file names too.
+
 - **Anonymous bug reports**, on by default, with a switch in Settings: see *Anonymous bug reports* above for exactly what is sent.
 
 ## New in 0.4.1

@@ -44,8 +44,12 @@ if ($Publish) {
     if ((Sha HEAD) -ne (Sha '@{u}')) { throw 'HEAD is not pushed - push first' }
     # A copy of a release the update files do not list cannot tell what is newer: a beta left out was taken down to an older stable.
     $listed = (Get-Content (Join-Path $site 'whatsappfx.json') -Raw | ConvertFrom-Json).releases.version
-    $recent = & $gh release list -R $repo -L 5 --json tagName | ConvertFrom-Json
-    if ($LASTEXITCODE -ne 0) { throw 'the published releases could not be read' }
+    # gh prints an ACCOUNT notice on stderr, which Windows PowerShell 5.1 turns into an error under 'Stop'
+    $ErrorActionPreference = 'Continue'
+    $recent = (& $gh release list -R $repo -L 5 --json tagName) -join "" | ConvertFrom-Json
+    $listExit = $LASTEXITCODE
+    $ErrorActionPreference = 'Stop'
+    if ($listExit -ne 0) { throw 'the published releases could not be read' }
     $missing = @($recent.tagName | ForEach-Object { $_ -replace '^v', '' } | Where-Object { $_ -ne $Version -and $_ -notin $listed })
     if ($missing) { throw "published but not in update/whatsappfx.json: $($missing -join ', ') - add them, commit and push" }
 }
@@ -77,7 +81,9 @@ if ($LASTEXITCODE -ne 0) { throw 'tar failed' }
 Write-Host "building $tag from $(Sha HEAD)"
 
 # 0. Cobalt, from the commit this source names. Git's own bash: the one of Windows (WSL) has another home folder.
-$bash = Join-Path (Split-Path (Split-Path (Get-Command git).Source)) 'bin\bash.exe'
+# git says where it is installed; where git.exe was found depends on who started this script
+$bash = Join-Path (git --exec-path) '..\..\..\bin\bash.exe'
+if (-not (Test-Path $bash)) { throw "no Git bash at $bash" }
 $ErrorActionPreference = 'Continue'
 & $bash -l (Join-Path $src 'ci/build-cobalt.sh').Replace('\', '/')
 $cobaltExit = $LASTEXITCODE
@@ -204,5 +210,3 @@ if ($isPrivate) { Write-Host 'PRIVATE repository: checked with a signed-in downl
 New-Item -ItemType Directory -Force -Path $site | Out-Null
 foreach ($n in $names) { Copy-Item (Join-Path $out "$n.update.json") (Join-Path $site "$n.json") -Force }
 Write-Host "update files written to $site - test the update path, then commit and push them (the exes read them from main) to offer $Version to -Xjr:update"
-# The work folder is about 0.75 GB; everything of it that is still needed is on the release or in $site. A dry run keeps it.
-Remove-Item -Recurse -Force $work
