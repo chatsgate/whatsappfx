@@ -15,6 +15,6 @@ $fx = (Get-ChildItem $w -Filter 'fx-*.jar').FullName -join ';'
 javac -proc:none -nowarn -d "$w/classes" -cp "$w/app.jar;$fx" ci/native/StartAtStandIn.java ci/native/RuntimeIcons.java ci/native/StartNative.java ci/native/AudioCheck.java connector-cobalt/src/test/java/chatsgate/whatsappfx/cobalt/MainAtStandIn.java
 native-image "-O$Optimization" --exact-reachability-metadata -R:MissingRegistrationReportingMode=Warn -H:+UnlockExperimentalVMOptions -H:+ReportExceptionStackTraces -march=compatibility `
     --enable-native-access=ALL-UNNAMED --enable-url-protocols=http,https -H:+AddAllCharsets -R:MaxHeapSize=384m `
-    "-H:ConfigurationFileDirectories=ci/native/metadata/arcadedb,ci/native/metadata/app,ci/native/metadata/more" `
+    "-H:ConfigurationFileDirectories=ci/native/metadata/arcadedb,ci/native/metadata/app,ci/native/metadata/more,ci/native/metadata/calls,ci/native/metadata/files" `
     -cp "$w/classes;$fx;$w/app.jar" -o "$w/out/wfxnative" chatsgate.whatsappfx.core.StartNative
 Get-ChildItem "$w/out"
