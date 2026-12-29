@@ -44,8 +44,12 @@ if ($Publish) {
     if ((Sha HEAD) -ne (Sha '@{u}')) { throw 'HEAD is not pushed - push first' }
     # A copy of a release the update files do not list cannot tell what is newer: a beta left out was taken down to an older stable.
     $listed = (Get-Content (Join-Path $site 'whatsappfx.json') -Raw | ConvertFrom-Json).releases.version
-    $recent = & $gh release list -R $repo -L 5 --json tagName | ConvertFrom-Json
-    if ($LASTEXITCODE -ne 0) { throw 'the published releases could not be read' }
+    # gh prints an ACCOUNT notice on stderr, which Windows PowerShell 5.1 turns into an error under 'Stop'
+    $ErrorActionPreference = 'Continue'
+    $recent = (& $gh release list -R $repo -L 5 --json tagName) -join "" | ConvertFrom-Json
+    $listExit = $LASTEXITCODE
+    $ErrorActionPreference = 'Stop'
+    if ($listExit -ne 0) { throw 'the published releases could not be read' }
     $missing = @($recent.tagName | ForEach-Object { $_ -replace '^v', '' } | Where-Object { $_ -ne $Version -and $_ -notin $listed })
     if ($missing) { throw "published but not in update/whatsappfx.json: $($missing -join ', ') - add them, commit and push" }
 }
