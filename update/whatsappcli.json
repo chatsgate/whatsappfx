@@ -3,9 +3,22 @@
   "app" : "io.github.chatsgate:whatsappcli",
   "channels" : {
     "beta" : "0.3.0-beta.1",
-    "stable" : "0.4.0"
+    "stable" : "0.4.1"
   },
   "releases" : [ {
+    "version" : "0.4.1",
+    "released" : "2026-12-29T11:17:17Z",
+    "exe" : {
+      "windows-x86_64" : {
+        "sha256" : "9cea4c40e78139110fdcaeaa1eef13b7e83b257ef112214b8fa91ae476924ecf",
+        "urls" : [ "https://github.com/chatsgate/whatsappfx/releases/download/v0.4.1/whatsappcli.exe" ]
+      },
+      "macos-arm64" : {
+        "sha256" : "88c43303c05c4f1c5d319de62b5b802f54987af2a3bd9c529eef9013e39050d2",
+        "urls" : [ "https://github.com/chatsgate/whatsappfx/releases/download/v0.4.1/whatsappcli-macos-arm64" ]
+      }
+    }
+  }, {
     "version" : "0.4.0",
     "released" : "2026-12-29T10:22:26Z",
     "exe" : {
