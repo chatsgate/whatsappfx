@@ -12,7 +12,7 @@ foreach ($m in 'base', 'graphics', 'controls') { curl.exe -fsSL --retry 5 -o "$w
 curl.exe -fsSL --retry 5 -o "$w/fx-static.jar" "$central/us/hebi/graalvm/jfx-static-libs/27-2/jfx-static-libs-27-2.jar"
 curl.exe -fsSL --retry 5 -o "$w/fx-feature.jar" "$central/us/hebi/graalvm/jfx-static-feature/1.1.1/jfx-static-feature-1.1.1.jar"
 $fx = (Get-ChildItem $w -Filter 'fx-*.jar').FullName -join ';'
-javac -proc:none -nowarn -d "$w/classes" -cp "$w/app.jar;$fx" ci/native/StartAtStandIn.java ci/native/RuntimeIcons.java ci/native/StartNative.java connector-cobalt/src/test/java/chatsgate/whatsappfx/cobalt/MainAtStandIn.java
+javac -proc:none -nowarn -d "$w/classes" -cp "$w/app.jar;$fx" ci/native/StartAtStandIn.java ci/native/RuntimeIcons.java ci/native/StartNative.java ci/native/AudioCheck.java connector-cobalt/src/test/java/chatsgate/whatsappfx/cobalt/MainAtStandIn.java
 native-image "-O$Optimization" --exact-reachability-metadata -R:MissingRegistrationReportingMode=Warn -H:+UnlockExperimentalVMOptions -H:+ReportExceptionStackTraces -march=compatibility `
     --enable-native-access=ALL-UNNAMED --enable-url-protocols=http,https -H:+AddAllCharsets -R:MaxHeapSize=384m `
     "-H:ConfigurationFileDirectories=ci/native/metadata/arcadedb,ci/native/metadata/app" `

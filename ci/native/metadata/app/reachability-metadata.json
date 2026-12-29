@@ -12378,6 +12378,14 @@
     {
      "name": "TRUE"
     }
+   ],
+   "methods": [
+    {
+     "name": "getBoolean",
+     "parameterTypes": [
+      "java.lang.String"
+     ]
+    }
    ]
   },
   {
@@ -19437,6 +19445,12 @@
   },
   {
    "glob": "META-INF/services/**"
+  },
+  {
+   "glob": "META-INF/services/javax.sound.sampled.spi.AudioFileReader"
+  },
+  {
+   "glob": "META-INF/services/javax.sound.sampled.spi.AudioFileWriter"
   }
  ],
  "foreign": {
