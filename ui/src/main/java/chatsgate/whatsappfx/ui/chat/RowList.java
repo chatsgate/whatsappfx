@@ -26,10 +26,8 @@ import java.util.function.Function;
  */
 final class RowList<T> extends Region {
 
-    /** As in JavaFX's list: a wheel line is a row, but at most this part of the height. */
-    static final int LINES = 8;
-    /** Wheel steps of fewer pixels go at once. */
-    static final int SMALL = 8;
+    /** Pixels of a wheel line, as in Chrome on Windows: 100 for a notch of three lines, whatever stands in the rows. */
+    static final double LINE = 100 / 3.0;
 
     final ObservableList<T> items;
     final Function<RowList<T>, Row<T>> factory;
@@ -131,15 +129,14 @@ final class RowList<T> extends Region {
     }
 
     private void wheel(ScrollEvent e) {
-        var line = Math.min(heights.average(), getHeight() / LINES);
         var by = switch (e.getTextDeltaYUnits()) {
             case PAGES -> e.getTextDeltaY() * getHeight();
-            case LINES -> e.getTextDeltaY() * line;
+            case LINES -> e.getTextDeltaY() * LINE;
             case NONE -> e.getDeltaY();
         };
         if (by == 0) return;
-        // a touch pad sends small steps, or pixels with a glide of their own
-        if (e.getTextDeltaYUnits() == ScrollEvent.VerticalTextScrollUnits.NONE || Math.abs(by) < SMALL) { glide.end(); pixels(-by); }
+        // a Mac sends pixels that already slow down by themselves
+        if (e.getTextDeltaYUnits() == ScrollEvent.VerticalTextScrollUnits.NONE) { glide.end(); pixels(-by); }
         else glide.push(-by);
         e.consume();
     }

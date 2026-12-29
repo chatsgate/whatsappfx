@@ -238,7 +238,7 @@ class RowListLeakTest {
         fx(() -> { list.layout(); notch(list, -3); return null; });
         var seen = glided();
         var moved = seen.getLast();
-        assertTrue(moved > 90 && moved <= 3 * 500 / 8.0 + 1, "three lines: " + moved);
+        assertEquals(100, moved, 0.6, "a notch");
         assertTrue(seen.stream().distinct().count() >= 4, "in steps: " + seen);
         assertEquals(seen.stream().sorted().toList(), seen, "never back");
         fx(() -> { notch(list, 3); notch(list, 3); return null; });
@@ -246,6 +246,34 @@ class RowListLeakTest {
         // the other way at once, and a chosen place ends it
         fx(() -> { notch(list, -3); notch(list, 3); assertTrue(list.glide.left < 0); list.scrollTo(500); assertEquals(0, list.glide.left); return null; });
         assertEquals(500, fx(() -> { list.layout(); return list.firstVisible(); }));
+    }
+
+    /** It starts slowly, is fastest on the way and ends slowly; the way is the same in long frames and short ones. */
+    @Test
+    void theSpring() {
+        for (var t : new double[]{1 / 240.0, 1 / 60.0, 1 / 20.0}) {
+            var g = new Glide(null);
+            g.left = 100;
+            var steps = new ArrayList<Double>();
+            for (var sum = 0.0; sum < 1; sum += t) steps.add(g.step(t));
+            assertEquals(100, steps.stream().mapToDouble(s -> s).sum(), 0.01);
+            assertTrue(steps.stream().allMatch(s -> s >= 0), "never back");
+            if (t < 0.03) assertTrue(steps.getFirst() < Collections.max(steps) && steps.indexOf(Collections.max(steps)) > 0, "picks up speed: " + steps);
+        }
+    }
+
+    /** A touch pad's many small steps, ever smaller: none is lost. */
+    @Test
+    void smallStepsAddUp() throws Exception {
+        fx(() -> { list.layout(); return null; });
+        var sum = 0.0;
+        for (var lines = 0.9; lines > 0.02; lines *= 0.8) {
+            var one = -lines;
+            sum += lines * RowList.LINE;
+            fx(() -> { notch(list, one); return null; });
+            Thread.sleep(12);
+        }
+        assertEquals(sum, glided().getLast(), 0.6);
     }
 
     /** Gliding to the last row, the list is held there again; gliding away from it, it is not. */
