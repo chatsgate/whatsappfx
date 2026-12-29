@@ -15,6 +15,16 @@ Many numbers, each in its own colour and its own window. A fraction of the memor
 
 > **Please read before you link a number.** WhatsappFx is an independent open-source project. It is **not affiliated with, endorsed by or connected to WhatsApp or Meta**; "WhatsApp" is their trademark. It is an *unofficial* client: it joins your account as a linked device through [Cobalt], a reverse-engineered implementation of the WhatsApp protocol, not through any API WhatsApp offers. **Using an unofficial client is against WhatsApp's terms and your number can be restricted or banned for it.** Use it with a number you can afford to lose, link only accounts that are yours, keep your activity human (never bulk, never unsolicited, never fast loops of messages), and treat every automation you connect as a way to get banned if it misbehaves. Read *Staying on the right side of WhatsApp* below.
 
+## Anonymous bug reports
+
+Once a day the app sends the project's server a count of what went wrong in the last two weeks, so faults can be found and fixed. It is on by default. **To turn it off:** Settings, "Anonymous bug reports", or `bugReports = false` in `whatsappfx_settings.toml`.
+
+A report holds: a random number made once on your PC (so one PC is not counted as many), the app's version, the operating system, and for each warning or error its fixed wording, the kind of exception, the place in the code, a count and the first and last day; also the code lines where the window last froze. It holds no name, phone number, message, file name, or the text of an exception. The server keeps no IP addresses and drops a report's rows 90 days after they were last sent. The last report sent is in `run/last-report.json` in the data folder.
+
+## New in 0.4.2
+
+- **Anonymous bug reports**, on by default, with a switch in Settings: see *Anonymous bug reports* above for exactly what is sent.
+
 ## New in 0.4.1
 
 - **Logs that show trouble over time.** Every start writes its version to `wa.log`, the log no longer grows without end (5 MB, three older ones kept), errors nothing caught are written down, and `whatsappcli problems` lists what keeps going wrong, with ids, numbers and quoted names taken out. Nothing is sent anywhere.

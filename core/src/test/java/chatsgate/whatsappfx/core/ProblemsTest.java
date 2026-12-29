@@ -11,6 +11,23 @@ import static org.junit.jupiter.api.Assertions.*;
 class ProblemsTest {
 
     @Test
+    void theNewestFreezeGivesItsCodeLinesOnly(@TempDir Path run) throws IOException {
+        assertNull(Problems.lastFreeze(run));
+        Files.writeString(run.resolve("freeze-20260201-101010.txt"), "\"wa-x\" RUNNABLE\n    at x.Y.z(Y.java:1)\n\"JavaFX Application Thread\" RUNNABLE\n    at app//javafx.scene.Node.a(Node.java:1)\n    at app//chatsgate.whatsappfx.ui.B.c(B.java:2)\n\"other\" WAITING\n");
+        var p = Problems.lastFreeze(run);
+        assertEquals("FREEZE", p.level());
+        assertEquals("2026-02-01", p.last());
+        assertTrue(p.what().startsWith("javafx.scene.Node.a(Node.java:1) < "), p.what());
+        assertFalse(p.what().contains("x.Y.z"), p.what());
+    }
+
+    @Test
+    void aReportThatLeavesThePcDropsWhatAnExceptionSaid() {
+        var out = Problems.sendable("chat window send failed: no such person Ann :: java.io.IOException: Ann is gone at Verbs.apply:12 from Hub.send:3");
+        assertEquals("chat window send failed [IOException] at Verbs.apply:12 from Hub.send:3", out);
+    }
+
+    @Test
     void groupsByShapeAndTellsTheVersion() {
         var found = Problems.group(List.of(
                 "2026-01-01 10:00:00 WARN  too old to be counted",
@@ -18,7 +35,7 @@ class ProblemsTest {
                 "2026-02-01 10:00:01 WARN  journal of 15550001111@s.whatsapp.net not read: null",
                 "    at a.line.of.a.trace(X.java:1)",
                 "2026-02-02 10:00:01 WARN  journal of 15550002222@s.whatsapp.net not read: null",
-                "2026-02-02 10:00:02 ERROR uncaught in thread x :: java.io.IOException: C:\\Users\\someone\\a.txt"), LocalDate.of(2026, 2, 1));
+                "2026-02-02 10:00:02 ERROR uncaught in thread x :: java.io.IOException: C:\\Users\\someone\\a.txt"), LocalDate.of(2026, 2, 1), Problems::mask);
         assertEquals(2, found.size());
         assertEquals("journal of <id> not read: null", found.getFirst().what());
         assertEquals(2, found.getFirst().count());
