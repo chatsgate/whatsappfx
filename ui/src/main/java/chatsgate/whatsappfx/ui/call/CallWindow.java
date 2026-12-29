@@ -35,6 +35,7 @@ public final class CallWindow {
     static String key(CallSession s) { return s.callId() + "|" + s.chat(); }
 
     final CallSession session;
+    private final java.util.function.Consumer<CallSession> changed = x -> Platform.runLater(this::refresh);
     final CallSetup setup;
     final Stage stage = new Stage();
     final TranscriptModel model;
@@ -145,11 +146,12 @@ public final class CallWindow {
             header.transcribing.pulse.stop();
             layout.transcribing.pulse.stop();
             s.removeTap(levels);
+            s.offChange(changed);
             OPEN.remove(key(s), this);
         });
         tick.setCycleCount(Animation.INDEFINITE);
         meters.setCycleCount(Animation.INDEFINITE);
-        s.onChange(x -> Platform.runLater(this::refresh));
+        s.onChange(changed);
         arrange();
         refresh();
     }

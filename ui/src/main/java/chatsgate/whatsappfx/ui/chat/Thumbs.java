@@ -3,6 +3,7 @@ package chatsgate.whatsappfx.ui.chat;
 import chatsgate.whatsappfx.core.Log;
 import com.twelvemonkeys.imageio.plugins.webp.WebPImageReaderSpi;
 import chatsgate.whatsappfx.daemon.memory.FreeMemory;
+import chatsgate.whatsappfx.daemon.memory.HeapWatch;
 import javafx.application.Platform;
 import javafx.scene.image.Image;
 import javafx.scene.image.PixelFormat;
@@ -24,13 +25,18 @@ final class Thumbs {
 
     /** Decoded pictures kept, all windows together: some 40 of a bubble's size. */
     static final long KEEP_BYTES = 24L << 20;
+    /** A larger WebP is not drawn: its preview stays and it opens in its own app. A sticker is a quarter of a million. */
+    static final long WEBP_MOST = 4L << 20;
     /** How many were decoded since the start: a test counts them. */
     static final AtomicInteger DECODED = new AtomicInteger();
     static final ExecutorService DECODE = Executors.newFixedThreadPool(2, Thread.ofVirtual().name("wa-thumbs-", 0).factory());
     /** FX thread only. */
     static final Kept<Image> KEPT = new Kept<>(KEEP_BYTES, i -> (long) (i.getWidth() * i.getHeight() * 4));
 
-    static { FreeMemory.CACHES.add(Thumbs::releaseNow); }
+    static {
+        FreeMemory.CACHES.add(Thumbs::releaseNow);
+        HeapWatch.FACTS.add(() -> "pictures: " + KEPT.map.size() + " kept (" + (KEPT.bytes >> 20) + " MB), " + DECODED + " decoded since the start");
+    }
 
     /** For the clean-up, on its own thread: the pictures are gone when it returns, so the collection after it finds them. */
     private static void releaseNow() {
@@ -90,6 +96,8 @@ final class Thumbs {
         BufferedImage src;
         try (var in = new FileImageInputStream(f.toFile())) {
             reader.setInput(in);
+            // the library builds the whole frame however small it is asked for: 9 million pixels ran out of 128 MB
+            if ((long) reader.getWidth(0) * reader.getHeight(0) > WEBP_MOST) return null;
             src = reader.read(0);
         } finally {
             reader.dispose();

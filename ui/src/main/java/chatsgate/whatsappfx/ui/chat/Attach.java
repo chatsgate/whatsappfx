@@ -68,7 +68,9 @@ final class Attach {
         files.addAll(now);
         var one = files.size() == 1 ? files.getFirst() : null;
         var image = one != null && isImage(one);
-        thumb.setImage(image ? new Image(one.toUri().toString(), 128, 128, true, true, true) : null);
+        thumb.setImage(null);
+        // read as the bubbles read it: a large PNG is not unpacked whole for a thumbnail
+        if (image) Thumbs.load(one.toString(), 128, 128, () -> true, img -> { if (files.equals(List.of(one))) thumb.setImage(img); });
         thumb.setVisible(image);
         thumb.setManaged(image);
         mark.setVisible(!image);

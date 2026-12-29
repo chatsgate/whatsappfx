@@ -46,6 +46,16 @@ class HeavyTest {
         }
     }
 
+    /** Nothing here writes WebP, so the large one, 3000 pixels square, is a file of its own. */
+    @Test
+    void aLargeWebpIsLeftToItsOwnApp() throws Exception {
+        assumeTrue(headless(), "needs JavaFX: only with -Pheadless");
+        start();
+        var webp = dir.resolve("large.webp");
+        try (var in = HeavyTest.class.getResourceAsStream("/large.webp")) { Files.copy(in, webp); }
+        assertNull(Thumbs.decode(webp, 375, 375));
+    }
+
     Path png(int side) throws IOException {
         var f = dir.resolve(side + ".png");
         ImageIO.write(red(side, 0), "png", f.toFile());
