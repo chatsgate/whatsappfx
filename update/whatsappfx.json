@@ -3,9 +3,35 @@
   "app" : "io.github.chatsgate:whatsappfx",
   "channels" : {
     "beta" : "0.3.0-beta.1",
-    "stable" : "0.3.16"
+    "stable" : "0.4.1"
   },
   "releases" : [ {
+    "version" : "0.4.1",
+    "released" : "2026-12-29T11:16:28Z",
+    "exe" : {
+      "windows-x86_64" : {
+        "sha256" : "e49843cd1740e00ef4c652e6e7e05288976fdedcb26064b9b37845b8583edfa8",
+        "urls" : [ "https://github.com/chatsgate/whatsappfx/releases/download/v0.4.1/whatsappfx.exe" ]
+      },
+      "macos-arm64" : {
+        "sha256" : "92dd91a41c929618489a70a7aaa113b6d7ef6ecc396b0887de212f42020942af",
+        "urls" : [ "https://github.com/chatsgate/whatsappfx/releases/download/v0.4.1/whatsappfx-macos-arm64" ]
+      }
+    }
+  }, {
+    "version" : "0.4.0",
+    "released" : "2026-12-29T10:21:56Z",
+    "exe" : {
+      "windows-x86_64" : {
+        "sha256" : "b79e229f36bbeddf732bab9e8074537a369ab73bcacc39448aa1b2422c6fdeb3",
+        "urls" : [ "https://github.com/chatsgate/whatsappfx/releases/download/v0.4.0/whatsappfx.exe" ]
+      },
+      "macos-arm64" : {
+        "sha256" : "f0e41e1814ced294b29b8a35f2f63c9264a99489e12d5427b827b328a6a76692",
+        "urls" : [ "https://github.com/chatsgate/whatsappfx/releases/download/v0.4.0/whatsappfx-macos-arm64" ]
+      }
+    }
+  }, {
     "version" : "0.3.16",
     "released" : "2026-12-25T10:12:43Z",
     "exe" : {
