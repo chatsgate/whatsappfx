@@ -21,6 +21,11 @@ Once a day the app sends the project's server a count of what went wrong in the 
 
 A report holds: a random number made once on your PC (so one PC is not counted as many), the app's version, the operating system, and for each warning or error its fixed wording, the kind of exception, the place in the code, a count and the first and last day; also the code lines where the window last froze. It holds no name, phone number, message, file name, or the text of an exception. The server keeps no IP addresses and drops a report's rows 90 days after they were last sent. The last report sent is in `run/last-report.json` in the data folder.
 
+## New in 0.4.4
+
+- **Saved profile pictures appear at once**: they no longer wait behind the requests to WhatsApp for new ones, and stay when you scroll back.
+- **No more grey placeholders**: a chat without a picture shows the initials of its name on a coloured disc, as WhatsApp does. A chat known only by its number keeps the silhouette.
+
 ## New in 0.4.3
 
 - **Less memory**: about a fifth less while you work and over a quarter less with the windows closed, measured on one PC with invented chats. The windows are cleaned up after three seconds when they are minimised or closed, not after minutes.
