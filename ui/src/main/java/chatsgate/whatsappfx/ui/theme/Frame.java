@@ -45,7 +45,5 @@ final class Frame {
         r.put("link", dark ? "#53bdeb" : "#0a5c99");
         r.put("scroll", dark ? "#3a3c40" : "#c4c6ca");
         r.put("strike", dark ? "#e5534b" : "#c62f28");
-        r.put("disc", dark ? "#6a7175" : "#c8cbcf");
-        r.put("figure", dark ? "#d1d7db" : "#f7f8fa");
     }
 }

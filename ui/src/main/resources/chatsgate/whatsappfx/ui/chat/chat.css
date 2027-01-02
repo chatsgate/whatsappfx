@@ -231,8 +231,6 @@
 .ink-accent { -fx-fill: -wa-accent-ink; }
 .ink-on-accent { -fx-fill: -wa-on-accent; }
 .ink-strike { -fx-stroke: -wa-strike; }
-.avatar-disc { -fx-fill: -wa-disc; }
-.avatar-figure { -fx-fill: -wa-figure; }
 /* the emoji panel over the write pill (PRP 0016) */
 .emoji-panel { -fx-background-color: -wa-pop; -fx-background-radius: 14; -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.25), 10, 0, 0, 2); }
 .emoji-panel .emoji-search { -fx-background-color: -wa-input; -fx-background-radius: 16; -fx-text-fill: -wa-text; -fx-prompt-text-fill: -wa-muted; -fx-padding: 5 12 5 12; }
