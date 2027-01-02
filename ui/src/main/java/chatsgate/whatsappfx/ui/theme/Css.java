@@ -27,7 +27,7 @@ final class Css {
             {"-wa-warn", "warn"}, {"-wa-warn-text", "warnText"}, {"-wa-danger", "danger"}, {"-wa-danger-text", "dangerText"}, {"-wa-link", "link"},
             {"-wa-scroll", "scroll"}, {"-wa-strike", "strike"}, {"-wa-switch-off", "switchOff"}, {"-wa-knob", "knob"}, {"-wa-card-stack", "cardStack"},
             {"-wa-cc", "ccBg"}, {"-wa-cc-text", "ccText"}, {"-wa-reply", "replyBg"}, {"-wa-ok", "okBg"}, {"-wa-ok-text", "okText"}, {"-wa-no", "noBg"},
-            {"-wa-no-text", "noText"}, {"-wa-loc", "locBg"}, {"-wa-loc-text", "locText"}, {"-wa-disc", "disc"}, {"-wa-figure", "figure"},
+            {"-wa-no-text", "noText"}, {"-wa-loc", "locBg"}, {"-wa-loc-text", "locText"},
             {"-c-in", "callIn"}, {"-c-out", "callOut"}, {"-c-chat", "callChat"}, {"-c-head", "callHead"}, {"-c-text", "callText"}, {"-c-dim", "callDim"},
             {"-c-line", "callLine"}, {"-c-btn-ink", "callBtnInk"}, {"-c-avatar", "callAvatar"}, {"-c-key", "keyBg"}, {"-c-key-text", "keyText"},
             {"-c-amber", "cAmber"}, {"-c-teal", "cTeal"}, {"-c-you", "cYou"}, {"-c-panel", "cPanel"}, {"-c-panel-2", "cPanel2"}, {"-c-panel-line", "cPanelLine"},

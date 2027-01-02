@@ -11,6 +11,8 @@ import java.net.http.*;
 import java.nio.file.*;
 import java.nio.file.attribute.FileTime;
 import java.time.*;
+import java.util.List;
+import java.util.Optional;
 
 import static chatsgate.whatsappfx.cobalt.Messages.*;
 
@@ -43,7 +45,7 @@ final class Pictures {
         }
         var id = have == null ? "" : have.getFileName().toString().substring(base.length() + 1).replaceFirst("\\.jpg$", "");
         var phone = pn(session.store(), jid); // WhatsApp answers for the number
-        var answer = ask(phone.isEmpty() ? jid : Jid.of(phone), id);
+        var answer = ask(phone.isEmpty() ? jid : Jid.of(phone), jid, id);
         if ("error".equals(answer.getAttributeAsString("type", ""))) {
             var error = answer.getChild("error").orElse(answer);
             return switch (error.getAttributeAsInt("code", 0)) {
@@ -68,17 +70,27 @@ final class Pictures {
         return Out.of("path", out.toString(), "id", now);
     }
 
-    private synchronized Stanza ask(Jid whom, String have) throws InterruptedException {
+    private synchronized Stanza ask(Jid whom, Jid chat, String have) throws InterruptedException {
         var wait = last + GAP_MS - System.currentTimeMillis();
         if (wait > 0) Thread.sleep(wait);
         last = System.currentTimeMillis();
         var picture = new StanzaBuilder().description("picture").attribute("query", "url").attribute("type", "preview").attribute("id", have, !have.isEmpty());
-        session.store().chatStore().findChatByJid(session.store().contactStore().findLidByPhone(whom).orElse(whom)).flatMap(chat -> chat.tcToken())
-                .ifPresent(token -> picture.content(new StanzaBuilder().description("tctoken").content(token).build()));
+        privacyToken(whom, chat).ifPresent(token -> picture.content(new StanzaBuilder().description("tctoken").content(token).build()));
         var answer = session.linked().sendNode(new StanzaBuilder().description("iq").attribute("xmlns", "w:profile:picture").attribute("type", "get").attribute("to", Jid.of("s.whatsapp.net"))
                 .attribute("target", whom).content(picture.build()));
         if (answer == null) throw new IllegalStateException("the connection was closed before an answer came");
         return answer;
+    }
+
+    /** The token WhatsApp wants before it shows some people's pictures. One person can have a chat under the internal id (LID) and one under the
+     * phone number, and either of them may be the one holding it, so every address we know is tried, the LID first. */
+    private Optional<byte[]> privacyToken(Jid whom, Jid chat) {
+        var lid = session.store().contactStore().findLidByPhone(whom).orElse(whom);
+        for (var address : List.of(lid, whom, chat)) {
+            var token = session.store().chatStore().findChatByJid(address).flatMap(found -> found.tcToken());
+            if (token.isPresent()) return token;
+        }
+        return Optional.empty();
     }
 
     private static JsonObject none(Path none, Path have, String kind) throws IOException {
